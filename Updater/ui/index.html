@@ -1,0 +1,158 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>魔兽插件更新器 · BigFace 2026.12.20.07</title>
+<style>
+@font-face{font-family:Song;src:url(song.woff)}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse,#493425,#180f0b 75%);color:#261607;font:700 16px Song,serif;min-height:100svh;display:grid;place-items:center}main{width:min(98vw,151svh,1240px);container-type:inline-size}article{position:relative;aspect-ratio:1122/702;background:url(paper.png) center/100% 100% no-repeat;box-shadow:0 2cqw 6cqw #000c;border-radius:1.3cqw;clip-path:inset(0.4cqw 0 0 round 1cqw);overflow:hidden}button{cursor:pointer;color:inherit;font:inherit;border:0;padding:0;background:transparent}button:focus-visible{outline:3px solid #d18a07;outline-offset:-3px}button:hover:not(:disabled){filter:brightness(1.24)}button:active:not(:disabled){translate:0 1px}button:disabled{cursor:default}.piece{position:absolute;display:flex;align-items:center;justify-content:center;background-image:url(art.png);background-size:100cqw auto;background-repeat:no-repeat}.green{color:#fff4c2;font-size:2.18cqw;text-shadow:0 2px 2px black;isolation:isolate;transition:filter .15s}.green:before{content:'';position:absolute;inset:18% 8%;background:linear-gradient(#173e1b,#081c09);z-index:-1;border-radius:.4cqw}.green:disabled{filter:saturate(.4)}.green.busy:before{background:linear-gradient(90deg,#547530 var(--p),#102b12 var(--p))}.line{position:absolute;left:0;width:100%;height:6.7cqw;display:flex;align-items:center;font-size:2.16cqw}.line:hover{box-shadow:inset 0 0 0 10cqw #f7a70012}.name{position:absolute;left:19.6%;font:bold 2.8cqw Georgia,serif;text-align:left;width:19%;text-shadow:0 1px #fff9}.num,.state,.arr{position:absolute;text-align:center}.num{left:39%;width:7%}.next{left:53%}.arr{left:47.5%;font: bold 3cqw Georgia;color:#714105}
+.state{left:65%;display:grid;grid-template-columns:2.1cqw 6.48cqw;gap:.6cqw;align-items:center;white-space:nowrap}
+.state svg{display:block;width:2.1cqw;height:2.1cqw;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.state .spin{transform-box:view-box;transform-origin:center;animation:turn 1.2s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.state .spin{animation:none}}
+footer{color:#e1c79b;display:flex;align-items:center;justify-content:center;gap:18px;margin:14px 0;font:14px system-ui}footer button{color:#ffdf97;border-bottom:1px solid}dialog{background:#ffedc5;color:#36210a;border:5px double #a47938;border-radius:10px;padding:24px;width:min(400px,92vw)}dialog::backdrop{background:#130a04ad}dialog button,#back{background:#13381c;color:#ffe8ad;border:3px double #d2a150;padding:7px 19px;border-radius:6px}h2{margin:0}#back{margin:auto}main.fold article{height:6.5cqw}main.fold article{background-position:0 100%;background-size:100% auto}.fold article>*:not(.window){display:none}.fold article:before{content:"魔兽插件更新器";position:absolute;inset:0;background:#eed39d;text-align:center;font-size:3cqw;line-height:6.5cqw}.window{z-index:5}
+@media(max-width:740px){main{width:740px}body{display:block;overflow:auto}footer{width:100vw;position:sticky;left:0}article{margin-top:5vh}}
+
+
+.heading,.version,.columns,.sync{position:absolute;display:flex;align-items:center;justify-content:center}
+.heading{inset:12% 0 auto 1%;height:10%;font-size:4.34cqw;letter-spacing:.24cqw;color:#14260f;text-shadow:0 1px #fff8,0 2px 2px #673d1844}
+.version{inset:21.2% 0 auto 1%;height:5%;font-size:2.09cqw;gap:1cqw}
+.version:before,.version:after{content:"";width:9cqw;height:.33cqw;background:linear-gradient(90deg,transparent,#825c29);clip-path:polygon(0 50%,90% 23%,94% 0,100% 50%,94% 100%,90% 77%)}
+.version:after{rotate:180deg}
+.plugin-list{position:absolute;inset:0;transform-origin:8% 37.1%;transform:scale(.895);clip-path:inset(37% 5% 8% 8%)}
+.columns{left:8%;right:5%;top:37.1%;height:6.5%;font-size:2cqw;border-top:1px solid #74471999;border-bottom:1px solid #74471999}
+.columns span{position:absolute;translate:-50% 0}
+.sync{left:8%;top:27.7%;height:9%;font-size:2.03cqw;gap:1cqw}
+.sync svg{width:3.2cqw;height:3.2cqw}
+.line:hover{box-shadow:none}
+.line:before,.line:after{content:"";position:absolute;left:8%;right:5%;pointer-events:none}
+.line:before{inset-block:0;border-radius:.85cqw}
+.line:after{bottom:-.22cqw;height:1px;background:linear-gradient(90deg,transparent,#7746147a 9%,#7746147a 83%,transparent)}
+.line:hover:before{background-color:#cc830e20}
+.icon{clip-path:polygon(15% 6%,86% 6%,94% 15%,94% 85%,85% 94%,15% 94%,6% 85%,6% 15%)}
+.window{background:none;font:2.8cqw Georgia;border:1px solid #6b3f17;border-radius:.4cqw;box-shadow:inset 0 0 .6cqw #79460d6b}
+.window:hover{background-color:#a55a1722}
+.green{
+ --k:.95cqw;--shape:polygon(var(--k) 0,calc(100% - var(--k)) 0,100% var(--k),100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,var(--k) 100%,0 calc(100% - var(--k)),0 var(--k));
+ isolation:isolate;clip-path:var(--shape);background:linear-gradient(157deg,#351e06,#ffde79 12%,#925319 23%,#ffed9e 45%,#784008 65%,#fdd66c 89%,#57340b);
+ text-shadow:0 .14cqw .22cqw #000;color:#fff0bd;
+}
+.green:before{content:"";position:absolute;inset:.27cqw;z-index:-1;clip-path:var(--shape);background:linear-gradient(#335424,#183c19 15%,#06230f 85%,#041407);box-shadow:inset 0 0 0 .18cqw #241800,inset 0 0 0 .25cqw #bb9348,inset 0 0 1cqw #000}
+.green:focus-visible{outline-offset:-.8cqw}
+.green:active:not(:disabled){translate:none;filter:brightness(.89)}
+.green.busy:before{background:linear-gradient(90deg,#547530 var(--p),#102b12 var(--p))}
+
+.scroll-list{position:absolute;left:0;right:5%;top:43.8%;height:28.52cqw;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-color:#85511d #a6702d30;scrollbar-width:thin}
+.scroll-list:focus-visible{outline:0;box-shadow:inset 0 0 0 1px #916127}
+.scroll-list .line{width:100cqw}
+.insignia{font:bold 3.3cqw Georgia,serif;color:#ffe09b;text-shadow:0 2px 2px #190b02;background:radial-gradient(ellipse at 40% 24%,var(--tone),#170e09 73%);box-shadow:inset 0 0 0 .48cqw #49290b,inset 0 0 0 .67cqw #d7a853,inset 0 0 0 .84cqw #563510}
+
+body{user-select:none;overflow:hidden}
+main{width:100vw}
+article{margin:0}
+footer{margin:0;height:42px;width:100%;padding:0 2vw}
+#msg,.name,.num,.sync{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#msg{min-width:0}footer button,footer>span:first-child{flex-shrink:0}
+.name{width:18.4%}.num{width:9%;margin-left:-1%}
+.sync{font-size:1.85cqw}
+dialog p{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.empty{margin:7cqw 0 0 9%;text-align:center;font-size:2.1cqw}
+.heading{cursor:move}
+</style>
+<main><article aria-label="魔兽插件更新器 1.12.1">
+<div class="heading">魔兽插件更新器</div>
+<div class="version">魔兽世界 1.12.1</div>
+<div class="sync"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1A11 11 0 0 0 8.5 22.45c.6.1.75-.25.75-.55v-2c-3.2.7-3.85-1.35-3.85-1.35-.5-1.3-1.25-1.65-1.25-1.65-1-.7.1-.7.1-.7 1.1.1 1.75 1.15 1.75 1.15 1 1.8 2.65 1.25 3.3.95.1-.7.4-1.25.75-1.5-2.55-.3-5.2-1.25-5.2-5.65 0-1.25.45-2.3 1.2-3.1-.1-.3-.5-1.45.1-3.05 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.3 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.75.1 3.05.75.8 1.2 1.85 1.2 3.1 0 4.4-2.65 5.35-5.2 5.65.4.35.8 1.05.8 2.15v2.85c0 .3.15.65.75.55A11 11 0 0 0 12 1"/></svg>GitHub 未连接</div>
+<div class="plugin-list"><div class="columns"><span style="left:17%">插件名称</span><span style="left:39.65%">当前版本</span><span style="left:55.75%">最新版本</span><span style="left:70.79%">状态 / 操作</span></div></div></article><footer><span>2026.12.20.07</span><span aria-live="polite" id="msg">正在连接 GitHub…</span><button id="choose">选择游戏目录</button></footer></main>
+<dialog><h2></h2><p></p><button onclick="this.parentNode.close()">关闭</button></dialog>
+<script>
+const $=s=>document.querySelector(s),page=$('article'),main=$('main'),dlg=$('dialog'),u=n=>n/11.22+'cqw';
+function el(tag,cn,parent=page,txt=''){let a=document.createElement(tag);a.className=cn;a.textContent=txt;parent.append(a);return a}
+function box(a,x,y,w,h,sx=x,sy=y){Object.assign(a.style,{left:u(x),top:u(y-700),width:u(w),height:u(h),backgroundPosition:u(-sx)+' '+u(-sy)});return a}
+function piece(x,y,w,h,label,fn,cn='window'){let b=box(el('button','piece '+cn),x,y,w,h);if(cn!=='green')b.title=label;b.setAttribute('aria-label',label);b.onclick=fn;return b}
+function info(t,d){$('h2').textContent=t;$('dialog p').textContent=d;dlg.showModal()}
+
+const send=cmd=>window.chrome.webview.postMessage(cmd)
+piece(986,715,49,42,'最小化',()=>send('min')).textContent='−'
+piece(1040,715,48,42,'关闭',()=>send('close')).textContent='×'
+page.onmousedown=e=>{if(e.button===0&&!e.target.closest('button,.plugin-list,dialog'))send('drag')}
+$('#choose').onclick=()=>send('choose')
+let check=piece(583,903,179,51,'检查更新',()=>send('scan'),'green')
+let all=piece(787,894,287,64,'全部更新',()=>send('all'),'green')
+const list=el('div','scroll-list',$('.plugin-list'))
+list.tabIndex=0;list.setAttribute('role','region');list.setAttribute('aria-label','插件列表')
+const statuses={
+  missing:['未安装','<path stroke="#754515" d="M4 12h16M12 4v16"/>'],
+  unset:['待检测','<circle cx="12" cy="12" r="9" stroke="#826442"/>'],
+  newer:['本地新','<path stroke="#236517" d="M5 12l5 5 9-10"/>'],
+  conflict:['有冲突','<path stroke="#8a241a" d="M12 4v10m0 4v1"/>'],
+  latest:['已最新','<circle cx="12" cy="12" r="12" fill="#236517"/><path d="m6.5 12 4 4 7-8" stroke="white"/>'],
+  available:['可更新','<g stroke="#65300c"><circle cx="12" cy="12" r="10.8"/><path d="M12 17V7m-4 4 4-4 4 4"/></g>'],
+  busy:['更新中','<circle cx="12" cy="12" r="12" fill="#085b9c"/><g class="spin" stroke="white"><path d="M18.6 10A7 7 0 1 0 18 15.6"/><path d="M18.6 5.5V10h-4.5"/></g>']
+}
+function showStatus(state,key){
+  if(state.dataset.status===key)return
+  state.dataset.status=key
+  const [text,icon]=statuses[key]
+  const marker='<svg aria-hidden="true" viewBox="0 0 24 24">'+icon+'</svg>'
+  state.innerHTML=marker+'<span>'+text+'</span>'
+}
+let rows=[],items=[],folder=null,connected=false
+function fit(el,value){
+  el.textContent=value;el.title=value
+  if(value.length>6)el.style.fontSize=Math.max(1.3,13/value.length)+'cqw'
+}
+function draw(){
+ const top=list.scrollTop
+ list.replaceChildren();rows=[]
+ if(!items.length)el('div','empty',list,connected?'Addons 分支暂无插件':'尚未获取插件清单')
+ items.forEach((d,i)=>{
+  const y=740+80*i,line=el('div','line',list)
+  line.style.top=u(y-738)
+  const more=()=>info(d.name,[d.notes,'本地版本 '+d.local,'仓库版本 '+d.remote,folder||'尚未选择游戏目录',d.status==='conflict'?'同名目录缺少插件清单，已跳过。':''].filter(Boolean).join('\n'))
+  const icon=piece(129,y-36,81,73,d.name+' 详情',more,'icon')
+  const k=['pfui','questie','atlasloot','bigwigs'].indexOf(d.name.toLowerCase())
+  if(k<0){
+    icon.classList.add('insignia');icon.style.backgroundPosition='center'
+    icon.style.setProperty('--tone',['#8b5122','#326435','#326f99','#704187'][i%4])
+    icon.textContent=d.name[0]
+  }else icon.style.backgroundPositionY=u(36-[1046,1126,1207,1286][k])
+  list.append(icon)
+  const name=el('button','name',line,d.name);name.title=d.name;name.onclick=more
+  if(d.name.length>10)name.style.fontSize='2.15cqw'
+  fit(el('span','num',line),d.local)
+  if(d.status==='available')el('span','arr',line,'→')
+  fit(el('span','num next',line),d.remote)
+  const state=el('span','state',line);showStatus(state,d.status)
+  let btn=null
+  if(['available','missing'].includes(d.status)){
+    const label=d.status==='missing'?'安装':'更新'
+    btn=piece(889,y-28,141,56,label+' '+d.name,()=>send('one:'+i),'green')
+    btn.textContent=label;list.append(btn)
+  }
+  rows.push({state,btn})
+ })
+ list.scrollTop=top
+}
+function lock(busy){
+ const count=items.filter(d=>d.status==='available').length
+ check.textContent='⟳ 检查更新';all.textContent='⇩ 全部更新 ('+count+')'
+ all.disabled=busy||!count;check.disabled=$('#choose').disabled=busy
+ rows.forEach(r=>{if(r.btn)r.btn.disabled=busy})
+}
+window.chrome.webview.addEventListener('message',({data:m})=>{
+ if('message' in m){$('#msg').textContent=m.message;$('#msg').title=m.message}
+ if('folder' in m){folder=m.folder;$('#choose').title=folder||'选择魔兽世界目录';$('#choose').textContent=folder?'更换游戏目录':'选择游戏目录'}
+ if('connected' in m){
+  connected=m.connected
+  $('.sync').lastChild.textContent=connected?'GitHub 已连接':'GitHub 未连接'
+ }
+ if(m.items){items=m.items;draw()}
+ if('busy' in m)lock(m.busy)
+ if('percent' in m){
+  const row=rows[m.index];if(!row||!row.btn)return
+  showStatus(row.state,m.percent===100?'latest':'busy')
+  row.btn.classList.add('busy');row.btn.style.setProperty('--p',m.percent+'%')
+  row.btn.textContent=m.percent+'%'
+  if(m.percent===100)row.btn.style.display="none"
+ }
+ if(m.error)info('操作未完成',m.message)
+})
+lock(true);send('scan')
+</script></html>

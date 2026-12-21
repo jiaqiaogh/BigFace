@@ -1,0 +1,124 @@
+using System;
+using System.Drawing;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using System.Web.Script.Serialization;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+static class App {
+    internal static readonly string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"BigFaceUpdater");
+    internal static string files;
+    internal static string version;
+    [DllImport("kernel32",CharSet=CharSet.Unicode)] static extern IntPtr LoadLibrary(string path);
+    [DllImport("user32")] static extern bool SetProcessDPIAware();
+    [STAThread] static int Main(string[] args) {
+        bool test=args.Length==1 && args[0]=="--test";
+        bool first;
+        using(var mutex=new Mutex(true,"Local\\BigFaceUpdater1121"+(test?"Test":""),out first)){
+          if(!first)return 1;
+          try {
+            var asm=Assembly.GetExecutingAssembly();
+            using(var reader=new StreamReader(asm.GetManifestResourceStream("version.txt")))version=reader.ReadToEnd().Trim();
+            files=Path.Combine(root,version);
+            Directory.CreateDirectory(files);
+            foreach(var name in asm.GetManifestResourceNames()){
+                using(var src=asm.GetManifestResourceStream(name))
+                using(var dest=File.Create(Path.Combine(files,name)))src.CopyTo(dest);
+            }
+            AppDomain.CurrentDomain.AssemblyResolve+=(s,e)=>{
+                string name=new AssemblyName(e.Name).Name;
+                if(name!="Microsoft.Web.WebView2.Core" && name!="Microsoft.Web.WebView2.WinForms")return null;
+                return Assembly.LoadFrom(Path.Combine(files,name+".dll"));
+            };
+            if(LoadLibrary(Path.Combine(files,"WebView2Loader.dll"))==IntPtr.Zero)throw new Exception("WebView2Loader 加载失败");
+            SetProcessDPIAware();
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            if(test){Tests.Run();return 0;}
+            Start();
+            GC.KeepAlive(mutex);
+            return 0;
+          }catch(Exception ex){
+            if(test)File.WriteAllText(Tests.Log,ex.ToString());
+            else MessageBox.Show(ex.Message,"插件更新器");
+            return 1;
+          }
+        }
+    }
+    static void Start(){ Application.Run(new Window()); }
+}
+
+class Window:Form {
+    const string Host="https://bigface.local/index.html";
+    readonly WebView2 view=new WebView2();
+    readonly JavaScriptSerializer json=new JavaScriptSerializer();
+    readonly Engine engine=new Engine();
+    readonly string config=Path.Combine(App.root,"game.txt");
+    bool working;
+    [DllImport("user32")] static extern bool ReleaseCapture();
+    [DllImport("user32")] static extern IntPtr SendMessage(IntPtr h,int msg,IntPtr w,IntPtr l);
+    public Window(){
+        Text="插件更新器 "+App.version;StartPosition=FormStartPosition.CenterScreen;
+        FormBorderStyle=FormBorderStyle.None;MaximizeBox=false;BackColor=Color.FromArgb(26,16,11);
+        var bounds=Screen.PrimaryScreen.WorkingArea;
+        int width=(int)Math.Min(1160,Math.Min(bounds.Width*.94,(bounds.Height-70)*1.48));
+        ClientSize=new Size(width,(int)(width*.626)+45);
+        view.Dock=DockStyle.Fill;Controls.Add(view);
+        FormClosing+=(s,e)=>{if(working && engine.Installing){e.Cancel=true;Send(new{message="正在写入插件，请稍候再关闭"});}};
+        Shown+=Init;
+    }
+    async void Init(object sender,EventArgs args){
+      try{
+        var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(App.root,"WebView"));
+        await view.EnsureCoreWebView2Async(env);
+        var web=view.CoreWebView2;
+        web.SetVirtualHostNameToFolderMapping("bigface.local",App.files,CoreWebView2HostResourceAccessKind.Deny);
+        web.Settings.AreDefaultContextMenusEnabled=false;web.Settings.AreDevToolsEnabled=false;web.Settings.IsZoomControlEnabled=false;
+        web.NewWindowRequested+=(s,e)=>e.Handled=true;
+        web.NavigationStarting+=(s,e)=>e.Cancel=e.Uri!=Host;
+        web.WebMessageReceived+=(s,e)=>{if(e.Source==Host)Command(e.TryGetWebMessageAsString());};
+        engine.Folder=Engine.Resolve(AppDomain.CurrentDomain.BaseDirectory);
+        if(File.Exists(config)&&Engine.Resolve(File.ReadAllText(config))!=null)engine.Folder=Engine.Resolve(File.ReadAllText(config));
+        web.Navigate(Host);
+      }catch(Exception ex){MessageBox.Show("启动失败，请确认已安装 Microsoft Edge WebView2 运行时。\n"+ex.Message,Text);Close();}
+    }
+    void Send(object data){
+        if(IsDisposed||Disposing)return;
+        if(InvokeRequired){BeginInvoke(new Action(()=>Send(data)));return;}
+        view.CoreWebView2.PostWebMessageAsJson(json.Serialize(data));
+    }
+    async void Command(string cmd){
+      if(cmd=="min"){WindowState=FormWindowState.Minimized;return;}
+      if(cmd=="close"){Close();return;}
+      if(cmd=="drag"){ReleaseCapture();SendMessage(Handle,161,(IntPtr)2,IntPtr.Zero);return;}
+      if(working)return;
+      working=true;
+      try{
+        if(cmd=="choose"){
+          using(var dlg=new FolderBrowserDialog{Description="选择魔兽世界 1.12.1 游戏根目录，或 Interface 下的 AddOns 文件夹",ShowNewFolderButton=false}){
+            if(dlg.ShowDialog(this)!=DialogResult.OK)return;
+            var folder=Engine.Resolve(dlg.SelectedPath);
+            if(folder==null)throw new Exception("请选择含 WoW.exe 的游戏目录或 Interface\\AddOns 文件夹");
+            File.WriteAllText(config,folder);engine.Folder=folder;
+          }
+        }
+        if(cmd=="scan"||cmd=="choose"){
+            Send(new{busy=true,folder=engine.Folder,message="正在检查 GitHub…"});
+            await Task.Run(()=>engine.Scan());
+            Send(new{message=engine.Summary()});
+        } else if(cmd=="all"||cmd.StartsWith("one:")){
+            int i=-1;
+            if(cmd!="all"&&(!int.TryParse(cmd.Substring(4),out i)||i<0))return;
+            Send(new{busy=true,message="正在更新插件…"});
+            int count=await Task.Run(()=>engine.Install(i,(index,percent)=>Send(new{index,percent})));
+            Send(new{message="已完成 "+count+" 项，原插件已按需备份"});
+        }
+      }catch(Exception ex){Send(new{message=ex.Message,error=true});}
+      finally{working=false;Send(new{busy=false,connected=engine.Connected,folder=engine.Folder,items=engine.Items});}
+    }
+}

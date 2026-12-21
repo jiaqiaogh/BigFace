@@ -1,7 +1,7 @@
 name: BigFace Windows
 on:
   push:
-    branches: [Addons]
+    branches: [AddOns]
     paths: ['Updater/**']
   workflow_dispatch:
 permissions:
@@ -31,4 +31,4 @@ jobs:
           if ($LASTEXITCODE -eq 0) { exit 0 }
           git commit -m "发布 插件更新器 $version ($env:GITHUB_SHA)"
           if ($LASTEXITCODE -ne 0) { throw 'commit failed' }
-          git push origin HEAD:Addons
+          git push origin HEAD:AddOns
