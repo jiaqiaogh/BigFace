@@ -88,6 +88,26 @@ class Engine {
         var m=Regex.Match(Encoding.UTF8.GetString(body).TrimStart('\uFEFF'),@"(?im)^##[ \t]*"+field+@":[ \t]*([^\r\n]*)");
         return m.Groups[1].Value.Trim();
     }
+    internal static string AddonVersion(byte[] toc){
+        var title=Regex.Replace(VersionOf(toc,"Title"),@"(?i)\|(?:c[0-9a-f]{8}|r)","").TrimEnd();
+        var value=Regex.Match(title,@"\[([^\[\]]+)\]$").Groups[1].Value.Trim();
+        return value.Length==0?"未标注":value;
+    }
+    static bool SplitVersion(string value,out string original,out DateTime date){
+        int split=value.LastIndexOf('-');
+        original=split<0?value:value.Substring(0,split).Trim();
+        date=DateTime.MinValue;
+        return split<0||DateTime.TryParseExact(value.Substring(split+1).Trim(),"yyyy.MM.dd",
+            System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.None,out date);
+    }
+    internal static bool LocalNewer(string local,string remote){
+        string a,b;DateTime x,y;
+        if(!SplitVersion(local,out a,out x)||!SplitVersion(remote,out b,out y))return false;
+        if(CI.Equals(a,b))return x>y;
+        Version va,vb;
+        if(!Version.TryParse(a.TrimStart('v','V'),out va)||!Version.TryParse(b.TrimStart('v','V'),out vb))return false;
+        return va==vb?x>y:va>vb;
+    }
     byte[] Read(ZipArchiveEntry e,bool compressed){
         if(e.Length>64*1024*1024||(!compressed && (total+=checked((int)e.Length))>Limit))throw new Exception("插件包过大");
         using(var s=e.Open())using(var buffer=new MemoryStream()){
@@ -136,8 +156,7 @@ class Engine {
             var toc=item.files[name+".toc"];
             var api=VersionOf(toc,"Interface");
             if(api!=""&&api!="11200"&&api!="11201")continue;
-            item.remote=VersionOf(toc,"Version");
-            if(item.remote=="")item.remote="未标注";
+            item.remote=AddonVersion(toc);
             item.notes=VersionOf(toc,"Notes-zhCN");
             if(item.notes=="")item.notes=VersionOf(toc,"Notes");
             result.Add(item);
@@ -153,8 +172,7 @@ class Engine {
         Plain(dest);
         string toc=Path.Combine(dest,item.name+".toc");
         if(!File.Exists(toc))return "conflict";
-        Plain(toc);version=VersionOf(File.ReadAllBytes(toc),"Version");
-        if(version=="")version="未标注";
+        Plain(toc);version=AddonVersion(File.ReadAllBytes(toc));
         bool same=true;
         using(var hash=SHA256.Create()){
           var fingerprint=new StringBuilder();
@@ -174,8 +192,7 @@ class Engine {
           item.original=fingerprint.ToString();
         }
         if(same)return "latest";
-        Version a,b;
-        if(Version.TryParse(version.TrimStart('v','V'),out a)&&Version.TryParse(item.remote.TrimStart('v','V'),out b)&&a>b)return "newer";
+        if(LocalNewer(version,item.remote))return "newer";
         return "available";
     }
     internal void CompareLocal(){
