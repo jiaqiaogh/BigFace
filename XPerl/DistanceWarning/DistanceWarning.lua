@@ -56,6 +56,13 @@ function DistanceWarning_OnLoad()
 	end
 end
 
+local function PositionDistanceWarning()
+	local p, f = UIParent, DistanceWarningBar
+	local s = p:GetEffectiveScale() / f:GetEffectiveScale()
+	f:ClearAllPoints()
+	f:SetPoint("CENTER", p, "BOTTOM", 0, p:GetHeight() * s * 0.35)
+end
+
 function DistanceWarning_LoadCfg()
 	if(DISTANCEWARNING_SAVE[DISTANCEWARNING_PROFILE]==nil) then
 		DISTANCEWARNING_SAVE[DISTANCEWARNING_PROFILE]={};
@@ -114,9 +121,8 @@ function DistanceWarning_SlashCommanHandler(msg)
  			end
  			if(DW_SCALE and DW_SCALE>=0.5 and DW_SCALE<=3) then
 				DISTANCEWARNING_SAVE[DISTANCEWARNING_PROFILE].scale=DW_SCALE; 
-				DistanceWarningBar:ClearAllPoints();
-				DistanceWarningBar:SetPoint("CENTER","UIParent",0,0);
 				DistanceWarningBar:SetScale(DW_SCALE*UIParent:GetScale());
+				PositionDistanceWarning()
 				ChatFrame1:AddMessage("DistanceWarning 缩放比例:"..DW_SCALE,1,1,0);
 			else
 				DistanceWarning_ShowCmd();
@@ -128,9 +134,8 @@ function DistanceWarning_SlashCommanHandler(msg)
 			
 			DW_SCALE=1;
 			DISTANCEWARNING_SAVE[DISTANCEWARNING_PROFILE].scale=0.8;
-			DistanceWarningBar:ClearAllPoints();
-			DistanceWarningBar:SetPoint("CENTER","UIParent",0,0);
 			DistanceWarningBar:SetScale(DW_SCALE*UIParent:GetScale());
+			PositionDistanceWarning()
 			ChatFrame1:AddMessage("DistanceWarning 缩放比例:"..DW_SCALE,1,1,0);
 			
 			DW_SHOWMOD=1;
@@ -581,6 +586,7 @@ function DistanceWarning_OnUpdate()
 		DISTANCEWARNING_PROFILE=UnitName("player").." 在 "..GetCVar("RealmName");
 		if(UnitName("player") and GetCVar("RealmName")) then
 			DistanceWarning_LoadCfg();
+			PositionDistanceWarning()
 			DW_CFG_LOADED=true;
 		end
 	end
