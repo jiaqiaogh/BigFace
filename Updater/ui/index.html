@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>插件更新器 · BigFace 2026.12.21.03</title>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>插件更新器 · BigFace 2026.12.21.04</title>
 <style>
 @font-face{font-family:Song;src:url(song.woff)}*{box-sizing:border-box}body{margin:0;background:#ebc88c;color:#261607;font:700 16px Song,serif;min-height:100svh;display:grid;place-items:center}main{width:min(98vw,151svh,1240px);container-type:inline-size}article{position:relative;height:100vh;background:url(paper.png) center/100% 100% no-repeat;overflow:hidden}button{cursor:pointer;color:inherit;font:inherit;border:0;padding:0;background:transparent}button:focus-visible{outline:3px solid #d18a07;outline-offset:-3px}button:hover:not(:disabled){filter:brightness(1.24)}button:active:not(:disabled){translate:0 1px}button:disabled{cursor:default}.piece{position:absolute;display:flex;align-items:center;justify-content:center;background-image:url(art.png);background-size:100cqw auto;background-repeat:no-repeat}.green{color:#fff4c2;font-size:2.18cqw;text-shadow:0 2px 2px black;isolation:isolate;transition:filter .15s}.green:before{content:'';position:absolute;inset:18% 8%;background:linear-gradient(#173e1b,#081c09);z-index:-1;border-radius:.4cqw}.green:disabled{filter:saturate(.4)}.green.busy:before{background:linear-gradient(90deg,#547530 var(--p),#102b12 var(--p))}.line{position:absolute;left:0;width:100%;height:6.7cqw;display:flex;align-items:center;font-size:2.16cqw}.line:hover{box-shadow:inset 0 0 0 10cqw #f7a70012}.name{position:absolute;left:19.6%;font:bold 2.8cqw Georgia,serif;text-align:left;width:19%;text-shadow:0 1px #fff9}.num,.state,.arr{position:absolute;text-align:center}.num{left:39%;width:7%}.next{left:53%}.arr{left:47.5%;font: bold 3cqw Georgia;color:#714105}
 .state{left:65%;display:grid;grid-template-columns:2.1cqw 6.48cqw;gap:.6cqw;align-items:center;white-space:nowrap}
@@ -57,15 +57,17 @@ article{margin:0}
 dialog p{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
 .empty{margin:7cqw 0 0 9%;text-align:center;font-size:2.1cqw}
 .heading{cursor:move}
-#selfUpdate{position:absolute;top:2.14%;right:13.2%;height:5.98%;padding:0 1cqw;z-index:6;border-radius:.45cqw;border:1px solid #305014;color:#ffefb6;background:linear-gradient(#327537,#11401d);box-shadow:inset 0 0 0 1px #d1b969,0 .1cqw .2cqw #513d2288;font:700 1.48cqw Song,serif}
+#appVersion{position:absolute;left:7.7%;top:3.3%;font:700 1.55cqw/1.2 Song,serif;color:#51300f;letter-spacing:.04cqw;text-shadow:0 1px 1px #fff2cc;pointer-events:none}
+#selfUpdate{top:2.14%;right:13.2%;height:5.98%;width:10.7%;z-index:6;font-size:1.48cqw;white-space:nowrap}
 #selfUpdate:disabled{cursor:wait}
 #selfUpdate[hidden]{display:none}
 </style>
 <main><article aria-label="插件更新器 魔兽世界1.12.X">
+<span id="appVersion"></span>
 <div class="heading">插件更新器</div>
 <div class="version">魔兽世界1.12.X</div>
 <div class="sync"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1A11 11 0 0 0 8.5 22.45c.6.1.75-.25.75-.55v-2c-3.2.7-3.85-1.35-3.85-1.35-.5-1.3-1.25-1.65-1.25-1.65-1-.7.1-.7.1-.7 1.1.1 1.75 1.15 1.75 1.15 1 1.8 2.65 1.25 3.3.95.1-.7.4-1.25.75-1.5-2.55-.3-5.2-1.25-5.2-5.65 0-1.25.45-2.3 1.2-3.1-.1-.3-.5-1.45.1-3.05 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.3 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.75.1 3.05.75.8 1.2 1.85 1.2 3.1 0 4.4-2.65 5.35-5.2 5.65.4.35.8 1.05.8 2.15v2.85c0 .3.15.65.75.55A11 11 0 0 0 12 1"/></svg>GitHub 未连接</div>
-<div class="plugin-list"><div class="columns"><span style="left:17%">插件名称</span><span style="left:39.65%">当前版本</span><span style="left:55.75%">最新版本</span><span style="left:70.79%">状态 / 操作</span></div></div><button id="selfUpdate" hidden>更新器升级</button><button id="choose">选择游戏目录</button><span hidden id="msg" aria-live="polite"></span></article></main>
+<div class="plugin-list"><div class="columns"><span style="left:17%">插件名称</span><span style="left:39.65%">当前版本</span><span style="left:55.75%">最新版本</span><span style="left:70.79%">状态 / 操作</span></div></div><button id="selfUpdate" class="piece green" hidden>更新器升级</button><button id="choose">选择游戏目录</button><span hidden id="msg" aria-live="polite"></span></article></main>
 <dialog><h2></h2><p></p><button onclick="this.parentNode.close()">关闭</button></dialog>
 <script>
 const $=s=>document.querySelector(s),page=$('article'),main=$('main'),dlg=$('dialog'),u=n=>n/11.22+'cqw';
@@ -78,6 +80,7 @@ const send=cmd=>window.chrome.webview.postMessage(cmd)
 piece(986,715,49,42,'最小化',()=>send('min')).textContent='−'
 piece(1040,715,48,42,'关闭',()=>send('close')).textContent='×'
 page.onmousedown=e=>{if(e.button===0&&!e.target.closest('button,.plugin-list,dialog'))send('drag')}
+$('#appVersion').textContent=new URLSearchParams(location.search).get('v')||document.title.split(' ').pop()
 const selfButton=$('#selfUpdate')
 selfButton.onclick=()=>send('self-update')
 $('#choose').onclick=()=>send('choose')
