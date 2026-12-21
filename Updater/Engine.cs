@@ -166,6 +166,14 @@ class Engine {
     static void Plain(string path){
         if((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)throw new IOException("不能写入链接目录："+path);
     }
+    static IEnumerable<string> LocalFiles(string directory){
+        foreach(var path in Directory.EnumerateFileSystemEntries(directory)){
+            Plain(path);
+            if(Directory.Exists(path)){
+                foreach(var file in LocalFiles(path))yield return file;
+            }else yield return path;
+        }
+    }
     static string CheckLocal(Item item,string dest,out string version){
         version="未安装";
         if(!Directory.Exists(dest))return "missing";
@@ -188,6 +196,15 @@ class Engine {
                 fingerprint.Append(Convert.ToBase64String(local));
                 if(!local.SequenceEqual(hash.ComputeHash(f.Value)))same=false;
             }
+          }
+          // Include local-only paths and their contents in the pre-install change check.
+          foreach(var file in LocalFiles(dest).OrderBy(path=>path,CI)){
+              var relative=file.Substring(dest.Length+1).Replace(Path.DirectorySeparatorChar,'/');
+              if(item.files.ContainsKey(relative))continue;
+              same=false;
+              fingerprint.Append('|').Append(relative.Length).Append(':').Append(relative);
+              using(var stream=File.OpenRead(file))
+                  fingerprint.Append(Convert.ToBase64String(hash.ComputeHash(stream)));
           }
           item.original=fingerprint.ToString();
         }

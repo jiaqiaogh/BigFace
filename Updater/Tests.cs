@@ -67,6 +67,42 @@ static class Tests {
         Assert(SelfUpdate.Hash(target)==sha&&File.ReadAllText(settings)=="D:\\魔兽世界","restart and retain settings");
         File.Delete(target);File.Delete(source);
     }
+    static void TestMirror(string folder,string body){
+        var engine=new Engine{Folder=folder,Connected=true};
+        var files=new List<object>{"repo/Mirror/Mirror.toc",body};
+        for(int i=1;i<=10;i++){
+            files.Add("repo/Mirror/Sub/"+i+".lua");
+            files.Add("data"+i);
+        }
+        Action<int,int> progress=(i,n)=>{};
+        engine.Items=engine.ReadRelease(Pack(files.ToArray()));
+        engine.CompareLocal();
+        Assert(engine.Install(0,progress)==1,"install ten files");
+        string dir=Path.Combine(folder,"Mirror","Sub"),extra=Path.Combine(dir,"10.lua");
+        string other=Path.Combine(folder,"Test","file.lua");
+        Assert(Directory.GetFiles(dir,"*.lua").Length==10,"initial ten");
+        files.RemoveRange(files.Count-2,2);
+        engine.Items=engine.ReadRelease(Pack(files.ToArray()));
+        engine.CompareLocal();
+        Assert(engine.Items.Single().status=="available"&&File.Exists(extra),"deletion only, unchanged TOC");
+        File.WriteAllText(extra,"edited");
+        bool blocked=false;
+        try{engine.Install(-1,progress);}catch(IOException){blocked=true;}
+        Assert(blocked&&File.ReadAllText(extra)=="edited","protect changes since scan");
+        engine.CompareLocal();
+        Assert(engine.Install(-1,progress)==1&&!File.Exists(extra)&&Directory.GetFiles(dir,"*.lua").Length==9,"ten to nine");
+        var backup=Path.Combine(Directory.GetParent(folder).FullName,"BigFaceBackups");
+        Assert(File.ReadAllText(Directory.GetFiles(backup,"10.lua",SearchOption.AllDirectories).Single())=="edited","backup removed file");
+        engine.CompareLocal();
+        Assert(engine.Items.Single().status=="latest","stable mirror");
+        files[2]="repo/Mirror/Sub/renamed.lua";
+        files.Add("repo/Mirror/new.lua");files.Add("new");
+        engine.Items=engine.ReadRelease(Pack(files.ToArray()));
+        engine.CompareLocal();
+        Assert(engine.Install(0,progress)==1&&!File.Exists(Path.Combine(dir,"1.lua"))&&
+            File.Exists(Path.Combine(dir,"renamed.lua"))&&File.Exists(Path.Combine(folder,"Mirror","new.lua")),"rename and add");
+        Assert(File.ReadAllText(other)=="good","unrelated addon unchanged");
+    }
     internal static void Run(){
         var temp=Path.Combine(Path.GetTempPath(),"BigFace-"+Guid.NewGuid().ToString("N"));
         string folder=Path.Combine(temp,"Interface","AddOns");
@@ -108,6 +144,7 @@ static class Tests {
             Assert(File.ReadAllText(lua)=="good","installed");
             Assert(File.ReadAllText(Directory.GetFiles(Path.Combine(temp,"Interface","BigFaceBackups"),"file.lua",SearchOption.AllDirectories).Single())=="old","backup");
             e.CompareLocal();Assert(!e.Items.Any(i=>i.status=="available"),"stable");
+            TestMirror(folder,body);
             bool rejected=false;
             try{e.ReadRelease(Pack("repo/Main/Main.toc",body,"repo/Main/../escape.lua","bad"));}catch{rejected=true;}
             Assert(rejected,"traversal");

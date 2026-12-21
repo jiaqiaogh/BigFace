@@ -1,4 +1,4 @@
-# 插件更新器 2026.12.21.06
+# 插件更新器 2026.12.21.07
 
 Windows x64，.NET Framework 4.8，Microsoft Edge WebView2 Runtime。下载 AddOns-Update 分支根目录的 插件更新器.EXE，放在 WoW.exe 旁或在启动后点击“选择游戏目录”。无需提供 GitHub 密码。启动和“检查更新”会访问 jiaqiaogh/BigFace 的 AddOns 分支。
 
@@ -8,7 +8,7 @@ Windows x64，.NET Framework 4.8，Microsoft Edge WebView2 Runtime。下载 AddO
 
 ## 更新范围
 
-- 本地未安装需单独点击安装。全部更新只更新本地已有且仓库文件内容不同的插件。同版本文件有变化也会提示，先比较数字母版号，同母版再比较日期，跳过较新的本地版本。
+- 本地未安装需单独点击安装。按插件递归比对双方文件路径和 SHA256。新增、删除、重命名、内容变化均会提示更新，包括仅本地存在的自定义文件。空目录不参与比较。全部更新只处理已安装且可更新的插件。同版本文件有变化也会提示，先比较数字母版号，同母版再比较日期，跳过较新的本地版本。
 - 更新会替换整个插件目录。先退出游戏，自定义修改也会随旧目录移到 Interface/BigFaceBackups/日期-编号/，可退出游戏后将旧目录拷回 AddOns 恢复。WTF 不在写入范围。
 - 首次发现插件取该提交的完整 ZIP 快照。上限 256 MiB，单文件 64 MiB。未认证请求受 GitHub 限流。仅检查当前分支提供的插件。
 - 编译需要 Windows x64、Visual Studio 2022 C# 工具、NuGet 和 PowerShell 7。执行 ./Updater/build.ps1。源码变动会触发 Windows 工作流生成 EXE 及 SHA256.txt。
