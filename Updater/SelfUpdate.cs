@@ -11,7 +11,7 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
 internal static class SelfUpdate {
-    const string Raw="https://raw.githubusercontent.com/jiaqiaogh/BigFace/AddOns-Update/";
+    const string Raw="https://raw.githubusercontent.com/jiaqiaogh/BigFace/";
     const string Signal=@"Local\BigFaceSwap-";
     static readonly HttpClient client=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false}){
         Timeout=TimeSpan.FromSeconds(45), MaxResponseContentBufferSize=64*1024*1024
@@ -31,7 +31,7 @@ internal static class SelfUpdate {
     }
     internal static async Task<Release> Check(){
         string minute=DateTime.UtcNow.ToString("yyyyMMddHHmm",System.Globalization.CultureInfo.InvariantCulture);
-        string json=await client.GetStringAsync(Raw+"updater.json?t="+minute).ConfigureAwait(false);
+        string json=await client.GetStringAsync(Raw+"AddOns-Update/updater.json?t="+minute).ConfigureAwait(false);
         return Parse(json,App.version);
     }
     internal static string Hash(string path){
@@ -39,20 +39,56 @@ internal static class SelfUpdate {
         using(var sha=SHA256.Create())return BitConverter.ToString(sha.ComputeHash(file)).Replace("-","");
     }
     internal static void Verify(string path,Release r){
-        if(new FileInfo(path).Length!=r.bytes||!String.Equals(Hash(path),r.sha256,StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("更新文件校验失败，已保留当前版本，请稍后重试。");
+        if(new FileInfo(path).Length!=r.bytes)
+            throw new InvalidDataException("更新文件校验失败，已保留当前版本。预期 "+r.bytes+" 字节，实际 "+new FileInfo(path).Length+" 字节。");
+        if(!String.Equals(Hash(path),r.sha256,StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("更新文件 SHA256 不匹配，已保留当前版本。");
     }
     static Process Launch(string path,string args){
         return Process.Start(new ProcessStartInfo(path,args){UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(path)});
     }
     static string Suffix(string id){return "."+id+".upgrade.exe";}
+    static async Task<byte[]> Fetch(string url){
+        using(var req=new HttpRequestMessage(HttpMethod.Get,url)){
+            req.Headers.UserAgent.ParseAdd("BigFaceUpdater/1.0");
+            req.Headers.CacheControl=new System.Net.Http.Headers.CacheControlHeaderValue{NoCache=true};
+            if(req.RequestUri.Host=="api.github.com")req.Headers.Accept.ParseAdd("application/vnd.github.raw+json");
+            using(var response=await client.SendAsync(req).ConfigureAwait(false)){
+                response.EnsureSuccessStatusCode();
+                return await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
+            }
+        }
+    }
+    internal static async Task DownloadVerified(string commit,Release notice,string stage,Func<string,Task<byte[]>> fetch){
+        string root=Raw+commit+"/",name=Uri.EscapeDataString("插件更新器.EXE");
+        var json=await fetch(root+"updater.json").ConfigureAwait(false);
+        var pinned=Parse(System.Text.Encoding.UTF8.GetString(json),App.version);
+        if(pinned==null||pinned.version!=notice.version||pinned.bytes!=notice.bytes||
+           !String.Equals(pinned.sha256,notice.sha256,StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("发布版本已变化，请重新检查更新。");
+        for(int attempt=0;attempt<3;attempt++){
+            string url=attempt==2
+                ?"https://api.github.com/repos/jiaqiaogh/BigFace/contents/"+name+"?ref="+commit
+                :root+name+"?request="+Guid.NewGuid().ToString("N");
+            try{
+                var data=await fetch(url).ConfigureAwait(false);
+                using(var f=new FileStream(stage,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+                    f.Write(data,0,data.Length);
+                Verify(stage,pinned);
+                return;
+            }catch(Exception ex) when(ex is InvalidDataException||ex is HttpRequestException||ex is TaskCanceledException){
+                TryDelete(stage);
+                if(attempt==2)throw;
+                await Task.Delay(500*(attempt+1)).ConfigureAwait(false);
+            }
+        }
+    }
     internal static async Task Prepare(Release r){
-        var bytes=await client.GetByteArrayAsync(Raw+Uri.EscapeDataString("插件更新器.EXE")+"?sha="+r.sha256).ConfigureAwait(false);
+        var commit=await Task.Run(()=>Engine.BranchCommit("AddOns-Update")).ConfigureAwait(false);
         string id=Guid.NewGuid().ToString("N"),stage=Current+Suffix(id);
         bool handed=false;
         try{
-            using(var f=new FileStream(stage,FileMode.CreateNew,FileAccess.Write,FileShare.None))f.Write(bytes,0,bytes.Length);
-            Verify(stage,r);
+            await DownloadVerified(commit,r,stage,Fetch).ConfigureAwait(false);
             using(var ready=new EventWaitHandle(false,EventResetMode.ManualReset,Signal+id))
             using(var child=Launch(stage,"--apply "+Process.GetCurrentProcess().Id+" "+id+" "+r.sha256)){
                 if(!ready.WaitOne(15000))throw new IOException("新版未响应，当前版本继续运行。");

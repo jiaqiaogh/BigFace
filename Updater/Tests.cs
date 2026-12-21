@@ -33,6 +33,26 @@ static class Tests {
         Assert(release!=null && SelfUpdate.Parse(manifest,"2026.12.20.10")==null &&
                SelfUpdate.Parse(manifest,"2026.12.21.01")==null,"numeric version order");
         SelfUpdate.Verify(source,release);
+        string pinnedJson=manifest.Replace("2026.12.20.10","9999.12.31.01");
+        var next=SelfUpdate.Parse(pinnedJson,App.version);
+        string commit=new string('a',40),stage=source+".download";
+        foreach(bool recover in new[]{true,false}){
+            int tries=0;
+            bool failed=false;
+            try{
+                SelfUpdate.DownloadVerified(commit,next,stage,url=>{
+                    Assert(url.Contains(commit),"immutable download");
+                    if(url.EndsWith("/updater.json"))return System.Threading.Tasks.Task.FromResult(Encoding.UTF8.GetBytes(pinnedJson));
+                    tries++;
+                    Assert((tries==3)==url.Contains("api.github.com"),"fallback route");
+                    return System.Threading.Tasks.Task.FromResult(tries==1?new byte[2]:
+                        tries==3&&recover?File.ReadAllBytes(source):new byte[next.bytes]);
+                }).GetAwaiter().GetResult();
+            }catch(InvalidDataException){failed=true;}
+            Assert(tries==3&&failed!=recover&&File.ReadAllText(target)=="previous","bounded retries preserve target");
+            Assert(recover?SelfUpdate.Hash(stage)==sha:!File.Exists(stage),"verified file or cleanup");
+            File.Delete(stage);
+        }
         bool rejected=false;
         release.sha256=new string('0',64);
         try{SelfUpdate.Verify(source,release);}catch(InvalidDataException){rejected=true;}

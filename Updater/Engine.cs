@@ -51,11 +51,15 @@ class Engine {
     public class EntryCommit { public Tree commit{get;set;} }
     public class Tree {public string sha{get;set;}public bool truncated{get;set;}public Entry[] tree{get;set;}}
     public class Entry {public string path{get;set;}}
+    internal static string BranchCommit(string branch){
+        var commit=new JavaScriptSerializer{MaxJsonLength=16777216}.Deserialize<EntryCommit>(Encoding.UTF8.GetString(Download("https://api.github.com/repos/jiaqiaogh/BigFace/branches/"+branch))).commit.sha;
+        if(!Regex.IsMatch(commit,"^[0-9a-f]{40}$"))throw new Exception("提交号无效");
+        return commit;
+    }
     internal void Scan(){
         Connected=false;
         try{
-            var commit=new JavaScriptSerializer{MaxJsonLength=16777216}.Deserialize<EntryCommit>(Encoding.UTF8.GetString(Download("https://api.github.com/repos/jiaqiaogh/BigFace/branches/AddOns"))).commit.sha;
-            if(!Regex.IsMatch(commit,"^[0-9a-f]{40}$"))throw new Exception("提交号无效");
+            var commit=BranchCommit("AddOns");
             var raw=Download("https://api.github.com/repos/jiaqiaogh/BigFace/git/trees/"+commit+"?recursive=1");
             var tree=new JavaScriptSerializer{MaxJsonLength=16777216}.Deserialize<Tree>(Encoding.UTF8.GetString(raw));
             if(tree.truncated||tree.tree==null||!Regex.IsMatch(tree.sha,"^[0-9a-f]{40}$"))throw new Exception("GitHub 插件清单不完整");
