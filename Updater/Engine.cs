@@ -19,6 +19,8 @@ class Item {
     public string notes{get;set;}
     internal Dictionary<string,byte[]> files=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);
     internal string original;
+    internal List<Engine.Change> plan;
+    internal Dictionary<string,string> hashes;
 }
 class Engine {
     internal string Folder;
@@ -137,7 +139,7 @@ class Engine {
         var entries=new Dictionary<string,ZipArchiveEntry>(CI);
         foreach(var entry in z.Entries){
             var path=entry.FullName;
-            if(path.EndsWith("/"))continue;
+            if(path.EndsWith("/")||IsDocs(path))continue;
             if(outer)path=path.Substring(path.IndexOf('/')+1);
             if(path.StartsWith("Updater/",StringComparison.OrdinalIgnoreCase)||path.StartsWith(".github/")||path.StartsWith("__MACOSX/"))continue;
             if(path.StartsWith("Interface/AddOns/",StringComparison.OrdinalIgnoreCase))path=path.Substring(17);
@@ -177,98 +179,213 @@ class Engine {
     static void Plain(string path){
         if((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)throw new IOException("不能写入链接目录："+path);
     }
-    static IEnumerable<string> LocalFiles(string directory){
-        foreach(var path in Directory.EnumerateFileSystemEntries(directory)){
-            Plain(path);
-            if(Directory.Exists(path)){
-                foreach(var file in LocalFiles(path))yield return file;
-            }else yield return path;
+    static bool IsDocs(string path){return Regex.IsMatch(path,@"(^|/)Docs/",RegexOptions.IgnoreCase);}
+    internal class Change {
+        internal string path,old,next;
+        internal bool conflict;
+    }
+    internal Func<string,string,bool?> ResolveConflict;
+    static void Retry(string path,Action action){
+        for(int n=0;;n++){
+            try{action();return;}
+            catch(Exception e) when(e is IOException||e is UnauthorizedAccessException){
+                if(n==3)throw new IOException("无法操作文件 "+path+"\n"+e.Message,e);
+                System.Threading.Thread.Sleep(180*(n+1));
+            }
         }
     }
-    static string CheckLocal(Item item,string dest,out string version){
-        version="未安装";
-        if(!Directory.Exists(dest))return "missing";
-        Plain(dest);
-        string toc=Path.Combine(dest,item.name+".toc");
-        if(!File.Exists(toc))return "conflict";
-        Plain(toc);version=AddonVersion(File.ReadAllBytes(toc));
-        bool same=true;
-        using(var hash=SHA256.Create()){
-          var fingerprint=new StringBuilder();
-          foreach(var f in item.files.OrderBy(k=>k.Key,CI)){
-            var file=dest;
-            foreach(var part in f.Key.Split('/')){
-                file=Path.Combine(file,part);
-                if(Directory.Exists(file)||File.Exists(file))Plain(file);
-            }
-            if(!File.Exists(file)){same=false;fingerprint.Append("-");continue;}
-            using(var stream=File.OpenRead(file)){
-                var local=hash.ComputeHash(stream);
-                fingerprint.Append(Convert.ToBase64String(local));
-                if(!local.SequenceEqual(hash.ComputeHash(f.Value)))same=false;
-            }
-          }
-          // Include local-only paths and their contents in the pre-install change check.
-          foreach(var file in LocalFiles(dest).OrderBy(path=>path,CI)){
-              var relative=file.Substring(dest.Length+1).Replace(Path.DirectorySeparatorChar,'/');
-              if(item.files.ContainsKey(relative))continue;
-              same=false;
-              fingerprint.Append('|').Append(relative.Length).Append(':').Append(relative);
-              using(var stream=File.OpenRead(file))
-                  fingerprint.Append(Convert.ToBase64String(hash.ComputeHash(stream)));
-          }
-          item.original=fingerprint.ToString();
+    static string Digest(byte[] bytes){
+        using(var sha=SHA256.Create())return Convert.ToBase64String(sha.ComputeHash(bytes));
+    }
+    static string FileHash(string path){
+        string result=null;
+        Retry(path,()=>{
+            Plain(path);
+            using(var f=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
+            using(var sha=SHA256.Create())result=Convert.ToBase64String(sha.ComputeHash(f));
+        });
+        return result;
+    }
+    static string SafePath(string root,string relative){
+        Plain(root);
+        foreach(var part in Validate(relative).Split('/')){
+            root=Path.Combine(root,part);
+            if(File.Exists(root)||Directory.Exists(root))Plain(root);
         }
-        if(same)return "latest";
-        if(LocalNewer(version,item.remote))return "newer";
-        return "available";
+        return root;
+    }
+    static string StatePath(string dest){
+        return SafePath(Directory.GetParent(dest).Parent.FullName,"BigFaceState/"+Path.GetFileName(dest)+".json");
+    }
+    static JavaScriptSerializer Json(){return new JavaScriptSerializer{MaxJsonLength=16777216};}
+    static Dictionary<string,string> LoadState(string path){
+        if(!File.Exists(path))return new Dictionary<string,string>(CI);
+        var data=Json().Deserialize<Dictionary<string,string>>(File.ReadAllText(path));
+        foreach(var pair in data){
+            Validate(pair.Key);
+            if(Convert.FromBase64String(pair.Value).Length!=32)throw new InvalidDataException("文件清单无效 "+path);
+        }
+        return new Dictionary<string,string>(data,CI);
+    }
+    static void SaveState(string path,Dictionary<string,string> hashes){
+        Directory.CreateDirectory(Path.GetDirectoryName(path));
+        string temp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
+        try{
+            File.WriteAllText(temp,Json().Serialize(hashes));
+            Retry(path,()=>{if(File.Exists(path))File.Replace(temp,path,null);else File.Move(temp,path);});
+        }finally{if(File.Exists(temp))File.Delete(temp);}
+    }
+    static IEnumerable<string> DocsFiles(string dir,bool inside){
+        Plain(dir);
+        foreach(var sub in Directory.EnumerateDirectories(dir))
+            foreach(var f in DocsFiles(sub,inside||CI.Equals(Path.GetFileName(sub),"Docs")))yield return f;
+        if(inside)foreach(var f in Directory.EnumerateFiles(dir)){Plain(f);yield return f;}
+    }
+    static string CheckLocal(Item item,string dest,out string version,bool initialize=false){
+        item.plan=new List<Change>();
+        item.original=null;
+        item.hashes=item.files.ToDictionary(k=>k.Key,k=>Digest(k.Value),CI);
+        version="未安装";
+        bool exists=Directory.Exists(dest);
+        if(exists){
+            Plain(dest);
+            string toc=SafePath(dest,item.name+".toc");
+            if(!File.Exists(toc))return "conflict";
+            byte[] bytes=null;
+            Retry(toc,()=>{using(var f=new FileStream(toc,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
+                using(var m=new MemoryStream()){f.CopyTo(m);bytes=m.ToArray();}});
+            version=AddonVersion(bytes);
+            if(LocalNewer(version,item.remote))return "newer";
+        }
+        var state=StatePath(dest);
+        var baseline=exists?LoadState(state):new Dictionary<string,string>(CI);
+        var paths=new HashSet<string>(item.files.Keys,CI);
+        if(exists){
+            paths.UnionWith(baseline.Keys);
+            foreach(var f in DocsFiles(dest,false))paths.Add(f.Substring(dest.Length+1).Replace(Path.DirectorySeparatorChar,'/'));
+        }
+        bool custom=false;
+        var stamp=new StringBuilder();
+        foreach(var rel in paths.OrderBy(k=>k,CI)){
+            string prior,next,local=null;
+            baseline.TryGetValue(rel,out prior);
+            item.hashes.TryGetValue(rel,out next);
+            if(exists){
+                var path=SafePath(dest,rel);
+                if(File.Exists(path))local=FileHash(path);
+            }
+            stamp.Append(rel.Length).Append(':').Append(rel).Append('|').Append(local).Append('|').Append(prior).Append(';');
+            if(local==next)continue;
+            if(prior==next&&!IsDocs(rel)){custom=true;continue;}
+            bool clash=!IsDocs(rel)&&local!=prior&&(local!=null||prior!=null&&next!=prior);
+            item.plan.Add(new Change{path=rel,old=local,next=next,conflict=clash});
+        }
+        item.original=Digest(Encoding.UTF8.GetBytes(stamp.ToString()));
+        if(!exists)return "missing";
+        if(item.plan.Any(c=>c.conflict))return "review";
+        if(item.plan.Count>0)return "available";
+        if(initialize&&!File.Exists(state)){
+            SaveState(state,item.hashes);
+            return CheckLocal(item,dest,out version);
+        }
+        return custom?"custom":"latest";
     }
     internal void CompareLocal(){
         foreach(var i in Items){
             if(Folder==null){i.status="unset";i.local="—";continue;}
-            string v;i.status=CheckLocal(i,Path.Combine(Folder,i.name),out v);i.local=v;
+            Plain(Directory.GetParent(Folder).FullName);
+            if(Directory.Exists(Folder))Plain(Folder);
+            string v;i.status=CheckLocal(i,Path.Combine(Folder,i.name),out v,true);i.local=v;
         }
-        Items=Items.OrderBy(x=>x.status=="available"?0:x.status=="missing"?1:2).ThenBy(x=>x.name,CI).ToList();
+        Items=Items.OrderBy(x=>x.status=="available"?0:x.status=="review"?1:2).ThenBy(x=>x.name,CI).ToList();
+    }
+    static void Put(string path,byte[] bytes,bool replace){
+        var parent=Path.GetDirectoryName(path);
+        Directory.CreateDirectory(parent);
+        string tmp=Path.Combine(parent,".bf-"+Guid.NewGuid().ToString("N"));
+        try{
+            File.WriteAllBytes(tmp,bytes);
+            if(FileHash(tmp)!=Digest(bytes))throw new IOException("写入校验失败 "+path);
+            Retry(path,()=>{if(replace)File.Replace(tmp,path,null);else File.Move(tmp,path);});
+        }finally{if(File.Exists(tmp))File.Delete(tmp);}
     }
     internal int Install(int index,Action<int,int> notify){
       if(!Connected||Folder==null||index>=Items.Count)throw new Exception("请先选择游戏目录并检查更新");
       Installing=true;
       try{
-        Directory.CreateDirectory(Folder);
-        Plain(Folder);Plain(Directory.GetParent(Folder).FullName);
+        var parent=Directory.GetParent(Folder).FullName;
+        Plain(parent);Directory.CreateDirectory(Folder);Plain(Folder);
         int completed=0;
         for(int j=0;j<Items.Count;j++){
             var item=Items[j];
-            if(index==-1?item.status!="available":(j!=index||(item.status!="available"&&item.status!="missing")))continue;
+            if(index==-1?item.status!="available":(j!=index||(item.status!="available"&&item.status!="missing"&&item.status!="review")))continue;
             string dest=Path.Combine(Folder,item.name),version;
             var before=item.original;
-            if(CheckLocal(item,dest,out version)!=item.status||before!=item.original)throw new IOException(item.name+" 已变动，请重新检查");
-            string id=Guid.NewGuid().ToString("N");
-            string stage=Path.Combine(Folder,".BigFace-"+id);
-            string backup=Path.Combine(Directory.GetParent(Folder).FullName,"BigFaceBackups",DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+id,item.name);
+            if(CheckLocal(item,dest,out version)!=item.status||before!=item.original){
+                item.original=before;
+                throw new IOException(item.name+" 已变动，请重新检查");
+            }
+            var work=new List<Change>();
+            foreach(var change in item.plan){
+                if(change.conflict){
+                    bool? useRemote=ResolveConflict==null?null:ResolveConflict(Path.Combine(dest,change.path),change.next==null?"删除本地文件":change.old==null?"恢复仓库文件":"覆盖本地文件");
+                    if(!useRemote.HasValue)return completed;
+                    if(!useRemote.Value)continue;
+                }
+                work.Add(change);
+            }
+            string backup=SafePath(parent,"BigFaceBackups/"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N")+"/"+item.name);
+            bool fresh=!Directory.Exists(dest);
+            Directory.CreateDirectory(dest);Plain(dest);
+            var done=new Stack<Change>();
+            notify(j,0);
             try{
-                Directory.CreateDirectory(stage);
-                notify(j,0);int done=0;
-                foreach(var file in item.files){
-                    var target=Path.Combine(stage,file.Key);
-                    Directory.CreateDirectory(Path.GetDirectoryName(target));
-                    File.WriteAllBytes(target,file.Value);
-                    done++;if(done==item.files.Count||done*90/item.files.Count!=(done-1)*90/item.files.Count)notify(j,done*90/item.files.Count);
+                foreach(var c in work){
+                    var file=SafePath(dest,c.path);
+                    if((File.Exists(file)?FileHash(file):null)!=c.old)throw new IOException("文件已变动，请重新检查 "+file);
+                    if(c.old!=null){
+                        string copy=Path.Combine(backup,c.path);
+                        Directory.CreateDirectory(Path.GetDirectoryName(copy));
+                        Retry(file,()=>File.Copy(file,copy,true));
+                        if(FileHash(copy)!=c.old)throw new IOException("备份校验失败 "+file);
+                    }
+                    if(c.next==null)Retry(file,()=>File.Delete(file));
+                    else Put(file,item.files[c.path],c.old!=null);
+                    done.Push(c);
+                    if(c.next!=null&&FileHash(file)!=c.next)throw new IOException("更新校验失败 "+file);
+                    notify(j,done.Count*95/work.Count);
                 }
-                if(CheckLocal(item,stage,out version)!="latest")throw new IOException("写入校验失败");
-                bool old=item.status=="available";
-                if(old){
-                    var root=Directory.GetParent(backup).Parent.FullName;
-                    Directory.CreateDirectory(root);Plain(root);
-                    Directory.CreateDirectory(Path.GetDirectoryName(backup));
-                    Directory.Move(dest,backup);
+                SaveState(StatePath(dest),item.hashes);
+            }catch(Exception failure){
+                var failed=new List<string>();
+                foreach(var c in done){
+                    try{
+                        var file=SafePath(dest,c.path);
+                        if((File.Exists(file)?FileHash(file):null)!=c.next)throw new IOException(file);
+                        if(c.old==null)File.Delete(file);
+                        else Put(file,File.ReadAllBytes(Path.Combine(backup,c.path)),c.next!=null);
+                    }catch{failed.Add(c.path);}
                 }
-                try{Directory.Move(stage,dest);}
-                catch{if(old&&!Directory.Exists(dest))Directory.Move(backup,dest);throw;}
-                item.local=item.remote;item.status="latest";completed++;notify(j,100);
-            }finally{if(Directory.Exists(stage))Directory.Delete(stage,true);}
+                if(fresh&&failed.Count==0)try{RemoveEmpty(dest);}catch(IOException){}
+                if(failed.Count>0)throw new IOException(failure.Message+"\n未能回滚 "+string.Join(", ",failed)+"\n备份 "+backup);
+                throw;
+            }
+            foreach(var c in work.Where(k=>k.next==null)){
+                var dir=Path.GetDirectoryName(Path.Combine(dest,c.path));
+                while(!CI.Equals(dir,dest)){
+                    try{Directory.Delete(dir,false);}catch(IOException){break;}catch(UnauthorizedAccessException){break;}
+                    dir=Path.GetDirectoryName(dir);
+                }
+            }
+            item.status=CheckLocal(item,dest,out version);item.local=version;
+            completed++;notify(j,100);
         }
         return completed;
       }finally{Installing=false;}
+    }
+    static void RemoveEmpty(string dir){
+        Plain(dir);
+        foreach(var sub in Directory.GetDirectories(dir))RemoveEmpty(sub);
+        if(!Directory.EnumerateFileSystemEntries(dir).Any())Directory.Delete(dir,false);
     }
 }

@@ -117,7 +117,16 @@ class Window:Form {
     }
     [DllImport("user32")] static extern bool ReleaseCapture();
     [DllImport("user32")] static extern IntPtr SendMessage(IntPtr h,int msg,IntPtr w,IntPtr l);
+    bool? ChooseFile(string path,string action){
+        if(InvokeRequired)return (bool?)Invoke(new Func<string,string,bool?>(ChooseFile),path,action);
+        var choice=MessageBox.Show(this,"无法安全合并此文件，可能是首次升级或双方都已修改。\n"+path+
+            "\n\n是：保留本地改动\n否：按仓库版本"+action+"\n取消：跳过整个插件","选择冲突文件的处理方式",
+            MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question,MessageBoxDefaultButton.Button1);
+        if(choice==DialogResult.Cancel)return null;
+        return choice==DialogResult.No;
+    }
     public Window(){
+        engine.ResolveConflict=ChooseFile;
         Text="插件更新器 "+App.version;StartPosition=FormStartPosition.CenterScreen;
         Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         FormBorderStyle=FormBorderStyle.None;MaximizeBox=false;BackColor=Color.FromArgb(235,200,140);
