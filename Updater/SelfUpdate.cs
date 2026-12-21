@@ -11,7 +11,7 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
 internal static class SelfUpdate {
-    const string Raw="https://raw.githubusercontent.com/jiaqiaogh/BigFace/AddOns/";
+    const string Raw="https://raw.githubusercontent.com/jiaqiaogh/BigFace/AddOns-Update/";
     const string Signal=@"Local\BigFaceSwap-";
     static readonly HttpClient client=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false}){
         Timeout=TimeSpan.FromSeconds(45), MaxResponseContentBufferSize=64*1024*1024

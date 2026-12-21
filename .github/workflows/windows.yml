@@ -1,7 +1,7 @@
 name: BigFace Windows
 on:
   push:
-    branches: [AddOns]
+    branches: [AddOns-Update]
     paths: ['Updater/**']
   workflow_dispatch:
 permissions:
@@ -18,6 +18,7 @@ jobs:
           ./Updater/build.ps1
           if ($LASTEXITCODE -ne 0) { throw 'build failed' }
       - name: Publish EXE and checksum
+        if: github.ref == 'refs/heads/AddOns-Update'
         shell: pwsh
         run: |
           $version = (Get-Content Updater/version.txt -Raw).Trim()
@@ -33,4 +34,4 @@ jobs:
           if ($LASTEXITCODE -eq 0) { exit 0 }
           git commit -m "发布 插件更新器 $version ($env:GITHUB_SHA)"
           if ($LASTEXITCODE -ne 0) { throw 'commit failed' }
-          git push origin HEAD:AddOns
+          git push origin HEAD:AddOns-Update
