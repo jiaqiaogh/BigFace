@@ -2,7 +2,7 @@
 	..\FrameXML\UI.xsd">
 	
 	<Script file="DistanceWarning.lua"/>
-	<Frame name="DistanceWarning" parent="UIParent">
+	<Frame name="DistanceWarning" parent="UIparent">
 		<Scripts>
 			<OnLoad>
 				DistanceWarning_OnLoad();
@@ -15,20 +15,20 @@
 			</OnUpdate>
 		</Scripts>
 	</Frame>
-	<Frame name="DistanceWarningBar" parent="UIParent" hidden="true" movable="true" enableMouse="true">
+	<Frame name="DistanceWarningBar" parent="UIParent" hidden="true" movable="true">
 		<Size>
-			<AbsDimension x="124" y="30"/>
+			<AbsDimension x="70" y="20"/>
 		</Size>
 		<Anchors>
 			<Anchor point="CENTER">
 				<Offset>
-					<AbsDimension x="0" y="0"/>
+					<AbsDimension x="0" y="-200"/>
 				</Offset>
 			</Anchor>
 		</Anchors>
 		<Layers>
 			<Layer level="OVERLAY">
-				<FontString name="DistanceWarningText" font="Fonts\FRIZQT__.TTF">
+				<FontString name="DistanceWarningText" font="Fonts\FRIZQT__.TTF" virtual="true">
 					<FontHeight>
 						<AbsValue val="25"/>
 					</FontHeight>
@@ -39,9 +39,9 @@
 						<Color r="0" g="0" b="0"/>
 					</Shadow>			
 					<Anchors>
-						<Anchor point="CENTER">
+						<Anchor point="TOP">
 							<Offset>
-								<AbsDimension x="0" y="0"/>
+								<AbsDimension x="0" y="-4"/>
 							</Offset>
 						</Anchor>
 					</Anchors>
@@ -62,13 +62,12 @@
  			<OnMouseDown>
 				if ( arg1 == "LeftButton" and IsShiftKeyDown() ) then
 					DW_LOCK = 0
- 					this.dwMoving = true
-					this:StartMoving()
+ 					this:StartMoving()
  				end
  			</OnMouseDown>
  			<OnMouseUp>
  				if( arg1 == "LeftButton" ) then
- 					DistanceWarning_EndDrag(this)
+ 					this:StopMovingOrSizing()
 					DW_LOCK = 1
  				end
  			</OnMouseUp>

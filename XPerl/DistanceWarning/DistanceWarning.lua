@@ -34,52 +34,6 @@ DW_MSG1="于动作栏探测到--";
 DW_MSG2="--可对敌对目标提示";
 DW_MSG3="--可对友方目标提示";
 
--- 2026.12.21.02 水平居中，底边对齐目标血蓝条。偏移量以 UIParent 为单位。
-local DW_OFFSET_X, DW_OFFSET_Y = 0, 0
-local dwNextLayout, dwLastX, dwLastY = 0, nil, nil
-local dwDragX, dwDragY = 0, 0
-
-local function DW_Layout(force)
-    local bar = DistanceWarningBar
-    if not bar or bar.dwMoving then return end
-    local now = GetTime()
-    if not force and now < dwNextLayout then return end
-    dwNextLayout = now + 0.1
-    local w, h = UIParent:GetWidth(), UIParent:GetHeight()
-    local ui = UIParent:GetEffectiveScale()
-    local scale = bar:GetEffectiveScale()
-    if not w or not h or w <= 0 or h <= 0 or scale <= 0 then return end
-    local stats = XPerl_Target_StatsFrame
-    if not stats or not stats:IsVisible() or not stats:GetBottom() then
-        stats = XPerl_Player_StatsFrame
-    end
-    local bottom = stats and stats:GetBottom()
-    local y = bottom and bottom * stats:GetEffectiveScale() / ui or h * 0.35
-    local x = w * 0.5 + DW_OFFSET_X
-    y = y + DW_OFFSET_Y
-    bar.dwX, bar.dwY = x, y
-    x = (x + dwDragX) * ui / scale
-    y = (y + dwDragY) * ui / scale
-    if force or x ~= dwLastX or y ~= dwLastY then
-        bar:ClearAllPoints()
-        bar:SetPoint("BOTTOM", UIParent, "BOTTOMLEFT", x, y)
-        dwLastX, dwLastY = x, y
-    end
-end
-
-function DistanceWarning_EndDrag(bar)
-    if not bar.dwMoving then return end
-    bar:StopMovingOrSizing()
-    bar.dwMoving = nil
-    local cx = bar:GetCenter()
-    local bottom = bar:GetBottom()
-    local k = bar:GetEffectiveScale() / UIParent:GetEffectiveScale()
-    if cx and bottom and bar.dwX and bar.dwY then
-        dwDragX, dwDragY = cx * k - bar.dwX, bottom * k - bar.dwY
-    end
-    DW_Layout(true)
-end
-
 function DistanceWarning_OnLoad()
 	this:RegisterEvent("PLAYER_TARGET_CHANGED");
 	this:RegisterEvent("ACTIONBAR_SLOT_CHANGED");
@@ -160,9 +114,9 @@ function DistanceWarning_SlashCommanHandler(msg)
  			end
  			if(DW_SCALE and DW_SCALE>=0.5 and DW_SCALE<=3) then
 				DISTANCEWARNING_SAVE[DISTANCEWARNING_PROFILE].scale=DW_SCALE; 
-				dwDragX, dwDragY = 0, 0
+				DistanceWarningBar:ClearAllPoints();
+				DistanceWarningBar:SetPoint("CENTER","UIParent",0,0);
 				DistanceWarningBar:SetScale(DW_SCALE*UIParent:GetScale());
-				DW_Layout(true)
 				ChatFrame1:AddMessage("DistanceWarning 缩放比例:"..DW_SCALE,1,1,0);
 			else
 				DistanceWarning_ShowCmd();
@@ -174,9 +128,9 @@ function DistanceWarning_SlashCommanHandler(msg)
 			
 			DW_SCALE=1;
 			DISTANCEWARNING_SAVE[DISTANCEWARNING_PROFILE].scale=0.8;
-			dwDragX, dwDragY = 0, 0
+			DistanceWarningBar:ClearAllPoints();
+			DistanceWarningBar:SetPoint("CENTER","UIParent",0,0);
 			DistanceWarningBar:SetScale(DW_SCALE*UIParent:GetScale());
-			DW_Layout(true)
 			ChatFrame1:AddMessage("DistanceWarning 缩放比例:"..DW_SCALE,1,1,0);
 			
 			DW_SHOWMOD=1;
@@ -296,7 +250,7 @@ function DistanceWarning_OnEvent(event,arg1)
 		end
 	end
 		
-	if(event=="PLAYER_TARGET_CHANGED" or event=="PLAYER_ENTERING_WORLD") then
+	if(event=="PLAYER_TARGET_CHANGED") then
 		if(UnitExists("target")) then
 			local melee_mod1,melee_mod2,range_mod1,range_mod2;
 			if(UnitIsPlayer("target")) then
@@ -323,7 +277,6 @@ function DistanceWarning_OnEvent(event,arg1)
 			DW_MELEE_MODIFYER=melee_mod1+melee_mod2;
 			DW_RANGE_MODIFYER=range_mod1+range_mod2;
 			DistanceWarningBar:Show();
-			DW_Layout(true)
 		else
 			DistanceWarningBar:Hide();
 		end
@@ -623,8 +576,6 @@ function DistanceWarning_OnEvent(event,arg1)
 end
 	
 function DistanceWarning_OnUpdate()
-	if DistanceWarningBar:IsShown() then DW_Layout(false) end
-	if not UnitName("player") or not GetCVar("RealmName") then return end
 	--装载配置变量 
 	if(DW_CFG_LOADED==false) then
 		DISTANCEWARNING_PROFILE=UnitName("player").." 在 "..GetCVar("RealmName");
@@ -920,7 +871,7 @@ function DistanceWarning_GetDistance()
 				MinDistance=8;
 			end
 			local i=9;
-			while(i<=41 and (not DW_ATTACK_ACTION_SLOT[i] or IsActionInRange(DW_ATTACK_ACTION_SLOT[i])~=1)) do 
+			while(i<=42 and IsActionInRange(DW_ATTACK_ACTION_SLOT[i])~=1) do 
 				if(DW_ATTACK_ACTION_SLOT[i]~=nil and IsActionInRange(DW_ATTACK_ACTION_SLOT[i])==0 and MinDistance<i) then
 					MinDistance=i;
 				end
@@ -937,7 +888,7 @@ function DistanceWarning_GetDistance()
 	--对可援助目标进行技能距离判定
 	if(UnitCanAssist("player","target")) then
 		local i=15;
-		while(i<=41 and (not DW_ASSIST_ACTION_SLOT[i] or IsActionInRange(DW_ASSIST_ACTION_SLOT[i])~=1)) do
+		while(i<=42 and IsActionInRange(DW_ASSIST_ACTION_SLOT[i])~=1) do
 			if(DW_ASSIST_ACTION_SLOT[i]~=nil and IsActionInRange(DW_ASSIST_ACTION_SLOT[i])==0 and MinDistance<i) then
 				MinDistance=i;
 			end
