@@ -18,6 +18,11 @@ static class App {
     [DllImport("kernel32",CharSet=CharSet.Unicode)] static extern IntPtr LoadLibrary(string path);
     [DllImport("user32")] static extern bool SetProcessDPIAware();
     [STAThread] static int Main(string[] args) {
+        if(args.Length==1&&args[0]=="--version-probe"){
+            using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("version.txt"))
+                return stream!=null&&stream.Length>0?0:1;
+        }
+        if(args.Length>0&&args[0]=="--apply")return SelfUpdate.Apply(args);
         bool test=args.Length==1 && args[0]=="--test";
         bool first;
         using(var mutex=new Mutex(true,"Local\\BigFaceUpdater1121"+(test?"Test":""),out first)){
@@ -76,12 +81,40 @@ static class BookOutline {
 }
 
 class Window:Form {
-    const string Host="https://bigface.local/index.html";
+    static readonly string Host="https://bigface.local/index.html?v="+App.version;
     readonly WebView2 view=new WebView2();
     readonly JavaScriptSerializer json=new JavaScriptSerializer();
     readonly Engine engine=new Engine();
     readonly string config=Path.Combine(App.root,"game.txt");
-    bool working;
+    bool working,checkingSelf,upgrading;
+    SelfUpdate.Release available;
+    readonly System.Windows.Forms.Timer updaterTimer=new System.Windows.Forms.Timer{Interval=60000};
+    async void CheckSelf(){
+        if(checkingSelf||upgrading||IsDisposed||Disposing)return;
+        checkingSelf=true;
+        try{
+            var next=await SelfUpdate.Check();
+            if(IsDisposed||Disposing||upgrading)return;
+            available=next;
+            Send(new{selfVersion=next==null?"":next.version});
+        }catch(Exception ex){System.Diagnostics.Trace.WriteLine(ex.Message);}
+        finally{checkingSelf=false;}
+    }
+    async Task Upgrade(){
+        if(available==null||working||upgrading)return;
+        var next=available;
+        upgrading=true;
+        try{
+            Send(new{busy=true,selfInstalling=true});
+            await SelfUpdate.Prepare(next);
+        }catch(Exception ex){
+            upgrading=false;
+            Send(new{busy=false,selfInstalling=false,error=true,message="升级失败："+ex.Message});
+            return;
+        }
+        upgrading=false;
+        Close();
+    }
     [DllImport("user32")] static extern bool ReleaseCapture();
     [DllImport("user32")] static extern IntPtr SendMessage(IntPtr h,int msg,IntPtr w,IntPtr l);
     public Window(){
@@ -96,7 +129,9 @@ class Window:Form {
                 Region=BookOutline.Create(ClientSize);
         };
         view.Dock=DockStyle.Fill;Controls.Add(view);
-        FormClosing+=(s,e)=>{if(working && engine.Installing){e.Cancel=true;Send(new{message="正在写入插件，请稍候再关闭"});}};
+        FormClosing+=(s,e)=>{if(upgrading){e.Cancel=true;return;}if(working && engine.Installing){e.Cancel=true;Send(new{message="正在写入插件，请稍候再关闭"});}};
+        updaterTimer.Tick+=(s,e)=>CheckSelf();
+        FormClosed+=(s,e)=>updaterTimer.Dispose();
         Shown+=Init;
     }
     async void Init(object sender,EventArgs args){
@@ -123,7 +158,13 @@ class Window:Form {
       if(cmd=="min"){WindowState=FormWindowState.Minimized;return;}
       if(cmd=="close"){Close();return;}
       if(cmd=="drag"){ReleaseCapture();SendMessage(Handle,161,(IntPtr)2,IntPtr.Zero);return;}
-      if(working)return;
+      if(working||upgrading)return;
+      if(cmd=="self-update"){await Upgrade();return;}
+      if(cmd=="scan"){
+          if(!updaterTimer.Enabled){SelfUpdate.SignalWindow();updaterTimer.Start();}
+          if(available!=null)Send(new{selfVersion=available.version});
+          CheckSelf();
+      }
       working=true;
       try{
         if(cmd=="choose"){

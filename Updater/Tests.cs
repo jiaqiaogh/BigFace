@@ -19,11 +19,40 @@ static class Tests {
         }
     }
     static void Assert(bool valid,string name){if(!valid)throw new Exception(name);}
+    static void TestUpgrade(string temp){
+        string target=Path.Combine(temp,"测试 插件更新器.EXE");
+        string source=Path.Combine(temp,"新版.exe");
+        string settings=Path.Combine(temp,"game.txt");
+        File.WriteAllText(settings,"D:\\魔兽世界");
+        File.Copy(System.Reflection.Assembly.GetExecutingAssembly().Location,source);
+        File.WriteAllText(target,"previous");
+        var sha=SelfUpdate.Hash(source);
+        var manifest=new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(
+            new{version="2026.12.20.10",sha256=sha,bytes=new FileInfo(source).Length});
+        var release=SelfUpdate.Parse(manifest,"2026.12.20.09");
+        Assert(release!=null && SelfUpdate.Parse(manifest,"2026.12.20.10")==null &&
+               SelfUpdate.Parse(manifest,"2026.12.21.01")==null,"numeric version order");
+        SelfUpdate.Verify(source,release);
+        bool rejected=false;
+        release.sha256=new string('0',64);
+        try{SelfUpdate.Verify(source,release);}catch(InvalidDataException){rejected=true;}
+        Assert(rejected&&File.ReadAllText(target)=="previous","reject corrupt candidate");
+        rejected=false;
+        try{SelfUpdate.Replace(source,target,sha,()=>false);}catch(IOException){rejected=true;}
+        Assert(rejected&&File.ReadAllText(target)=="previous","restore previous binary");
+        SelfUpdate.Replace(source,target,sha,()=>{
+            using(var process=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(target,"--version-probe"){UseShellExecute=false}))
+                return process.WaitForExit(15000)&&process.ExitCode==0;
+        });
+        Assert(SelfUpdate.Hash(target)==sha&&File.ReadAllText(settings)=="D:\\魔兽世界","restart and retain settings");
+        File.Delete(target);File.Delete(source);
+    }
     internal static void Run(){
         var temp=Path.Combine(Path.GetTempPath(),"BigFace-"+Guid.NewGuid().ToString("N"));
         string folder=Path.Combine(temp,"Interface","AddOns");
         Directory.CreateDirectory(folder);
         try{
+            TestUpgrade(temp);
             foreach(int width in new[]{760,980,1160}){
                 int height=(int)Math.Round(width*992.0/1586);
                 using(var region=BookOutline.Create(new System.Drawing.Size(width,height))){
@@ -54,7 +83,7 @@ static class Tests {
             try{e.ReadRelease(Pack("repo/Main/Main.toc",body,"repo/Main/../escape.lua","bad"));}catch{rejected=true;}
             Assert(rejected,"traversal");
             Assert(File.Exists(Path.Combine(App.files,"paper.png")),"assets");
-            File.WriteAllText(Log,"PASS: book corners and edges, folder, zip, directory, install, batch, content check, backup, stable rescan, path rejection, assets");
+            File.WriteAllText(Log,"PASS: version ordering, SHA256 rejection, replacement, process probe, rollback, settings, book corners and edges, folder, zip, directory, install, batch, content check, backup, stable rescan, path rejection, assets");
         }finally{Directory.Delete(temp,true);}
     }
 }

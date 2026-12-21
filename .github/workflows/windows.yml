@@ -23,10 +23,12 @@ jobs:
           $version = (Get-Content Updater/version.txt -Raw).Trim()
           $hash = (Get-FileHash './插件更新器.EXE' -Algorithm SHA256).Hash
           "$hash  插件更新器.EXE" | Set-Content -Encoding utf8NoBOM 'SHA256.txt'
+          $size = (Get-Item './插件更新器.EXE').Length
+          @{version=$version;sha256=$hash;bytes=$size} | ConvertTo-Json -Compress | Set-Content -Encoding utf8NoBOM updater.json
           Write-Host "SHA256 $hash"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- '插件更新器.EXE' SHA256.txt
+          git add -- '插件更新器.EXE' SHA256.txt updater.json
           git diff --cached --quiet
           if ($LASTEXITCODE -eq 0) { exit 0 }
           git commit -m "发布 插件更新器 $version ($env:GITHUB_SHA)"

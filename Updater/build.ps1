@@ -12,7 +12,7 @@ $libs = @("$lib/lib/net462/Microsoft.Web.WebView2.Core.dll","$lib/lib/net462/Mic
 $assets = $libs + @("$lib/runtimes/win-x64/native/WebView2Loader.dll","version.txt") + @(Get-ChildItem ui -File | ForEach-Object { $_.FullName })
 $flags = @($assets | ForEach-Object { "/resource:$_,$([IO.Path]::GetFileName($_))" }) + @($libs | ForEach-Object { "/reference:$_" })
 $exe=Join-Path (Split-Path $PSScriptRoot) '插件更新器.EXE'
-& $csc /nologo /codepage:65001 /target:winexe /platform:x64 /optimize+ /deterministic /langversion:latest /reference:System.Windows.Forms.dll,System.Drawing.dll,System.Web.Extensions.dll,System.IO.Compression.dll,System.Net.Http.dll,System.Core.dll /out:$exe @flags Main.cs Engine.cs Tests.cs
+& $csc /nologo /codepage:65001 /target:winexe /platform:x64 /optimize+ /deterministic /langversion:latest /reference:System.Windows.Forms.dll,System.Drawing.dll,System.Web.Extensions.dll,System.IO.Compression.dll,System.Net.Http.dll,System.Core.dll /out:$exe @flags Main.cs Engine.cs SelfUpdate.cs Tests.cs
 if ($LASTEXITCODE -ne 0) { throw 'C# compilation failed' }
 $proc=Start-Process -FilePath $exe -ArgumentList '--test' -PassThru -Wait
 if ($proc.ExitCode -ne 0) { Get-Content "$env:TEMP/BigFace-check.txt"; throw 'Self-test failed' }
