@@ -121,13 +121,16 @@ static class Tests {
             var e=new Engine{Folder=Engine.Resolve(temp),Connected=true};
             Assert(e.Folder==folder,"folder");
             var body="## Interface: 11200\r\n## Title: |CFFFF0000插件支持库:|RACE[2.0-2026.12.21]|r\r\n## Version: 9.9\r\nfile.lua";
+            string display;
+            Assert(Engine.AddonVersion(Encoding.UTF8.GetBytes("## Title: |CFF99FF99大脸插件:|RXPerl头像增强[1.9.6-2026.12.21]|CFFFF33FF(命令行:/xperl)"),out display)=="1.9.6-2026.12.21"&&display=="大脸插件:XPerl头像增强","XPerl command suffix");
+            Assert(Engine.AddonVersion(Encoding.UTF8.GetBytes("## Title: Test[2.0-2026.12.21] （命令行：/test）|r"))=="2.0-2026.12.21","full width command hint");
             Assert(Engine.AddonVersion(Encoding.UTF8.GetBytes("## Title: Ace2.0\n## Version: 2.0"))=="未标注","ignore legacy version");
             Assert(Engine.LocalNewer("2.0-2026.12.22","2.0-2026.12.21")&&
                 !Engine.LocalNewer("2.0-2026.12.20","2.0-2026.12.21")&&
                 Engine.LocalNewer("2.10-2026.01.01","2.9-2026.12.21"),"base and date order");
             var source=Pack("repo/AddOns/Test/Test.toc",body,"repo/AddOns/Test/file.lua","good","repo/Extra.zip",Pack("Extra.toc",body,"file.lua","extra"),"repo/Updater/ignored.toc",body);
             e.Items=e.ReadRelease(source);e.CompareLocal();
-            Assert(e.Items.Count==2&&e.Items.All(i=>i.status=="missing"&&i.remote=="2.0-2026.12.21"),"parse");
+            Assert(e.Items.Count==2&&e.Items.All(i=>i.status=="missing"&&i.remote=="2.0-2026.12.21"&&i.displayName=="插件支持库:ACE"),"parse");
             Action<int,int> p=(i,n)=>{};
             Assert(e.Install(-1,p)==0,"no unsolicited install");
             Assert(e.Install(1,p)==1,"single");

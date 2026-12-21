@@ -12,6 +12,7 @@ using System.Web.Script.Serialization;
 
 class Item {
     public string name{get;set;}
+    public string displayName{get;set;}
     public string local{get;set;}
     public string remote{get;set;}
     public string status{get;set;}
@@ -89,8 +90,16 @@ class Engine {
         return m.Groups[1].Value.Trim();
     }
     internal static string AddonVersion(byte[] toc){
-        var title=Regex.Replace(VersionOf(toc,"Title"),@"(?i)\|(?:c[0-9a-f]{8}|r)","").TrimEnd();
-        var value=Regex.Match(title,@"\[([^\[\]]+)\]$").Groups[1].Value.Trim();
+        string ignored;
+        return AddonVersion(toc,out ignored);
+    }
+    internal static string AddonVersion(byte[] toc,out string displayName){
+        var title=Regex.Replace(VersionOf(toc,"Title"),@"(?i)\|(?:c[0-9a-f]{8}|r)","").Trim();
+        // Ignore the optional character-selection command hint after the version.
+        title=Regex.Replace(title,@"\s*[(（]\s*(?:命令行\s*[:：]\s*)?/[^()（）]*[)）]$","");
+        var match=Regex.Match(title,@"\[([^\[\]]+)\]$");
+        displayName=match.Success?title.Substring(0,match.Index).Trim():title.Trim();
+        var value=match.Groups[1].Value.Trim();
         return value.Length==0?"未标注":value;
     }
     static bool SplitVersion(string value,out string original,out DateTime date){
@@ -156,7 +165,9 @@ class Engine {
             var toc=item.files[name+".toc"];
             var api=VersionOf(toc,"Interface");
             if(api!=""&&api!="11200"&&api!="11201")continue;
-            item.remote=AddonVersion(toc);
+            string title;
+            item.remote=AddonVersion(toc,out title);
+            item.displayName=title.Length==0?item.name:title;
             item.notes=VersionOf(toc,"Notes-zhCN");
             if(item.notes=="")item.notes=VersionOf(toc,"Notes");
             result.Add(item);
