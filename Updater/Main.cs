@@ -119,6 +119,7 @@ class Window:Form {
     [DllImport("user32")] static extern IntPtr SendMessage(IntPtr h,int msg,IntPtr w,IntPtr l);
     public Window(){
         Text="插件更新器 "+App.version;StartPosition=FormStartPosition.CenterScreen;
+        Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         FormBorderStyle=FormBorderStyle.None;MaximizeBox=false;BackColor=Color.FromArgb(235,200,140);
         var bounds=Screen.PrimaryScreen.WorkingArea;
         int width=(int)Math.Min(1160,Math.Min(bounds.Width*.94,(bounds.Height-70)*1.48));
