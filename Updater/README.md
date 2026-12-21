@@ -1,4 +1,4 @@
-# 插件更新器 2026.12.20.07
+# 插件更新器 2026.12.20.08
 
 Windows x64，.NET Framework 4.8，Microsoft Edge WebView2 Runtime。下载分支根目录的 插件更新器.EXE，放在 WoW.exe 旁或在启动后点击“选择游戏目录”。无需提供 GitHub 密码。启动和“检查更新”会访问 jiaqiaogh/BigFace 的 AddOns 分支。
 

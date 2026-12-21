@@ -24,6 +24,15 @@ static class Tests {
         string folder=Path.Combine(temp,"Interface","AddOns");
         Directory.CreateDirectory(folder);
         try{
+            foreach(int width in new[]{760,980,1160}){
+                int height=(int)Math.Round(width*992.0/1586);
+                using(var region=BookOutline.Create(new System.Drawing.Size(width,height))){
+                    Assert(!region.IsVisible(0,0)&&!region.IsVisible(width-1,0)&&
+                        !region.IsVisible(0,height-1)&&!region.IsVisible(width-1,height-1),"book corners");
+                    Assert(region.IsVisible(width/2,height-6)&&region.IsVisible(width-20,height/2)
+                        &&region.IsVisible(width/2,5)&&region.IsVisible(8,height/2),"book edges");
+                }
+            }
             var e=new Engine{Folder=Engine.Resolve(temp),Connected=true};
             Assert(e.Folder==folder,"folder");
             var body="## Interface: 11200\r\n## Version: 2.0\r\nfile.lua";
@@ -45,7 +54,7 @@ static class Tests {
             try{e.ReadRelease(Pack("repo/Main/Main.toc",body,"repo/Main/../escape.lua","bad"));}catch{rejected=true;}
             Assert(rejected,"traversal");
             Assert(File.Exists(Path.Combine(App.files,"paper.png")),"assets");
-            File.WriteAllText(Log,"PASS: folder, zip, directory, install, batch, content check, backup, stable rescan, path rejection, assets");
+            File.WriteAllText(Log,"PASS: book corners and edges, folder, zip, directory, install, batch, content check, backup, stable rescan, path rejection, assets");
         }finally{Directory.Delete(temp,true);}
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -53,6 +54,27 @@ static class App {
     static void Start(){ Application.Run(new Window()); }
 }
 
+static class BookOutline {
+    // Trace the original 1586 x 992 cover including its asymmetric spine.
+    internal static Region Create(Size size){
+        using(var path=new GraphicsPath())
+        using(var scale=new Matrix()){
+            path.StartFigure();
+            path.AddBezier(2,40, 5,11, 10,1, 42,1);
+            path.AddLine(42,1,1562,1);
+            path.AddBezier(1562,1,1578,1,1585,9,1585,25);
+            path.AddLine(1585,25,1585,959);
+            path.AddBezier(1585,959,1585,978,1576,988,1555,988);
+            path.AddLine(1555,988,53,988);
+            path.AddBezier(53,988,18,988,2,982,2,960);
+            path.CloseFigure();
+            scale.Scale(size.Width/1586f,size.Height/992f);
+            path.Transform(scale);
+            return new Region(path);
+        }
+    }
+}
+
 class Window:Form {
     const string Host="https://bigface.local/index.html";
     readonly WebView2 view=new WebView2();
@@ -64,10 +86,15 @@ class Window:Form {
     [DllImport("user32")] static extern IntPtr SendMessage(IntPtr h,int msg,IntPtr w,IntPtr l);
     public Window(){
         Text="插件更新器 "+App.version;StartPosition=FormStartPosition.CenterScreen;
-        FormBorderStyle=FormBorderStyle.None;MaximizeBox=false;BackColor=Color.FromArgb(26,16,11);
+        FormBorderStyle=FormBorderStyle.None;MaximizeBox=false;BackColor=Color.FromArgb(235,200,140);
         var bounds=Screen.PrimaryScreen.WorkingArea;
         int width=(int)Math.Min(1160,Math.Min(bounds.Width*.94,(bounds.Height-70)*1.48));
-        ClientSize=new Size(width,(int)(width*.626)+45);
+        ClientSize=new Size(width,(int)Math.Round(width*992.0/1586));
+        Region=BookOutline.Create(ClientSize);
+        ClientSizeChanged+=(s,e)=>{
+            if(WindowState==FormWindowState.Normal && ClientSize.Width>0 && ClientSize.Height>0)
+                Region=BookOutline.Create(ClientSize);
+        };
         view.Dock=DockStyle.Fill;Controls.Add(view);
         FormClosing+=(s,e)=>{if(working && engine.Installing){e.Cancel=true;Send(new{message="正在写入插件，请稍候再关闭"});}};
         Shown+=Init;
