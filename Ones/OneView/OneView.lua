@@ -558,17 +558,7 @@ end
 
 function OneView:CharSelect()
     self:BuildCharSelectOptions()
-    if not self.charMenu then self.charMenu=CreateFrame("Frame","OneViewNativeCharacters",UIParent,"UIDropDownMenuTemplate") end
-    local owner=self
-    UIDropDownMenu_Initialize(self.charMenu,function()
-        local level=UIDROPDOWNMENU_MENU_LEVEL or 1
-        local group=level==1 and owner.charOptions or UIDROPDOWNMENU_MENU_VALUE
-        if not group or not group.args then return end
-        for _,o in pairs(group.args) do
-            UIDropDownMenu_AddButton({text=o.name,notCheckable=1,hasArrow=o.type=="group",value=o,func=o.func},level)
-        end
-    end,"MENU")
-    OneCore:OpenLeftMenu(self.charMenu,OneViewFrameCharSelectButton)
+    OneCore:OpenCharacterSettings(self,OneViewFrameCharSelectButton)
 end
 
 function OneView:LoadCharacter(faction, characterId)

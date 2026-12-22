@@ -77,6 +77,7 @@ local function BigFace_CreateMenu(name, icon, caption, db, height, manual, exist
     local title=box:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
     title:SetPoint("TOPLEFT",box,"TOPLEFT",18,-16)
     title:SetText(caption)
+    box.BigFaceTitle=title
     local close=CreateFrame("Button",name.."Close",box,"UIPanelCloseButton")
     close:SetPoint("TOPRIGHT",box,"TOPRIGHT",-3,-3)
     close:SetScript("OnClick",hideMenu)
@@ -119,13 +120,14 @@ local function options(module)
     end)
 end
 local settingsMenus = {}
-local function openSettings(module, name, caption, group)
-    if not module or not module.nativeOptions then return end
+local function openSettings(module, name, caption, group, anchor, characters)
+    if not module or (not group and not module.nativeOptions) then return end
     if not settingsMenus[name] then
-        settingsMenus[name] = {menu=BigFace_CreateMenu(name,button,caption,{},216,true),items={}}
+        settingsMenus[name] = {menu=BigFace_CreateMenu(name,anchor or button,caption,{},216,true),items={}}
     end
     local bagMenu = settingsMenus[name].menu
     local bagItems = settingsMenus[name].items
+    if bagMenu.BigFaceTitle then bagMenu.BigFaceTitle:SetText(caption) end
     local list = {}
     for _,opt in pairs((group or module.nativeOptions).args) do tinsert(list,opt) end
     table.sort(list,function(a,b) return (a.order or 100)<(b.order or 100) end)
@@ -146,7 +148,18 @@ local function openSettings(module, name, caption, group)
         end
         item:SetScript("OnClick",function()
             bagMenu:Hide()
-            if not group and (module==OneBag or module==OneBank or module==OneView) and o==module.nativeOptions.args.Locale then
+            if characters and o.type=="group" then
+                openSettings(module,name.."Server",o.name,o,anchor,true)
+            elseif group and o.type=="color" then
+                local r,g,b,a=o.get()
+                ColorPickerFrame.hasOpacity=o.hasAlpha
+                ColorPickerFrame.opacity=a and 1-a
+                ColorPickerFrame.func=function() local x,y,z=ColorPickerFrame:GetColorRGB(); o.set(x,y,z,o.hasAlpha and 1-OpacitySliderFrame:GetValue() or nil) end
+                ColorPickerFrame.opacityFunc=ColorPickerFrame.func
+                ColorPickerFrame.cancelFunc=function() o.set(r,g,b,a) end
+                ColorPickerFrame:SetColorRGB(r,g,b)
+                ColorPickerFrame:Show()
+            elseif not group and (module==OneBag or module==OneBank or module==OneView) and o==module.nativeOptions.args.Locale then
                 local choices={args={}}
                 for index,value in ipairs(o.validate or {}) do
                     local v=value
@@ -186,6 +199,14 @@ local function openSettings(module, name, caption, group)
         item:Show()
     end
     bagMenu:Show()
+end
+function OneCore:OpenCharacterSettings(module, anchor)
+    for _,settings in pairs(settingsMenus) do settings.menu:Hide() end
+    menu:Hide()
+    openSettings(module,"OnesCharacterSettings","选择服务器",module.charOptions,anchor,true)
+end
+if ColorPickerFrame then
+    settingsMenus["OnesColorPicker"]={menu=BigFace_CreateMenu("OnesColorPicker",button,"颜色选择",{},nil,true,ColorPickerFrame)}
 end
 local capacityMenu = BigFace_CreateMenu("OnesCapacitySettings",button,"背包容量统计设置",{},nil,true,BSM_Options)
 settingsMenus["OnesCapacitySettings"] = {menu=capacityMenu}
