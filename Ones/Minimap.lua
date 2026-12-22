@@ -146,7 +146,14 @@ local function openSettings(module, name, caption, group)
         end
         item:SetScript("OnClick",function()
             bagMenu:Hide()
-            if not group and module==OneBag and (o==module.nativeOptions.args.colors or o==module.nativeOptions.args.frame or o==module.nativeOptions.args.show) then
+            if not group and module==OneBag and o==module.nativeOptions.args.Locale then
+                local choices={args={}}
+                for index,value in ipairs(o.validate or {}) do
+                    local v=value
+                    choices.args[index]={name=v,order=index,type="execute",func=function() o.set(v) end}
+                end
+                openSettings(module,name.."Locale",o.name,choices)
+            elseif not group and ((module==OneBag and (o==module.nativeOptions.args.colors or o==module.nativeOptions.args.frame or o==module.nativeOptions.args.show)) or (module==OneBank and (o==module.nativeOptions.args.colors or o==module.nativeOptions.args.frame))) then
                 openSettings(module,name.."Group",o.name,o)
             elseif group and o.type=="toggle" then
                 o.set(not o.get())
