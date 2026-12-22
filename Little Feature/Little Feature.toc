@@ -1,9 +1,9 @@
 ## Interface: 11200
-## Title: |CFF99FF99大脸插件:|R小功能集合[1.0.8-2026.12.22.4]
+## Title: |CFF99FF99大脸插件:|R小功能集合[1.0.8-2026.12.22.5]
 ## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\Little Feature" |CFF00BB00家雀制作(QQ:183855152)
 
 ## SavedVariables: BanzaiAlertStandaloneDB, DISTANCEWARNING_SAVE
-## SavedVariablesPerCharacter: BuffMasterSettings, BagManagementSettings, InfoEnhancementSettings, LittleFeatureDisplaySettings, SpellHelperSettings, CombatAlertSettings
+## SavedVariablesPerCharacter: BuffMasterSettings, InfoEnhancementSettings, LittleFeatureDisplaySettings, SpellHelperSettings, CombatAlertSettings
 ## OptionalDeps: XPerl, LunaUnitFrames, DUF, pfUI
 
 Minimap.lua
@@ -13,8 +13,6 @@ BuffMaster\Settings.lua
 BuffMaster\BuffMaster.xml
 BuffMaster\Debuffs.lua
 BuffMaster\DebuffTimers.lua
-
-BagManagement\BagManagement.lua
 
 InfoEnhancement\InfoEnhancement.lua
 
