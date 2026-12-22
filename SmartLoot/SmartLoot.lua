@@ -396,9 +396,9 @@ end
     for i = 1, framenum do
         self.frames[i]:SetWidth(fwidth)
         self.buttons[i]:SetHitRectInsets(0, bwidth, 0, -1)
-        self:QualityBorderResize(self.frames[i])
+        self:QualityBorderResize(self.frames[i], 1, 1, 0, 0)
     end
-    self.listContent:SetWidth(fwidth)
+    self.listContent:SetWidth(fwidth + 8)
     local width = ofwidth + (self.listOverflow and 22 or 0)
     self.frame:SetWidth(width)
     if self.headerMiddle then self.headerMiddle:SetWidth(math.max(1, width - 112)) end
@@ -406,16 +406,24 @@ end
 
 function SmartLoot:LayoutLootList(count)
     local stride = self.frames[1]:GetHeight() + 4
-    local contentHeight = math.max(1, count * stride)
-    local limit = math.max(stride, UIParent:GetHeight() * 0.7 / self.db.profile.scale - 83)
-    local height = math.min(contentHeight, limit)
+    local extra = self.preview and 32 or 0
+    local top = 80 + extra
+    local bottom = 14
+    local contentHeight = math.max(1, count * stride + 8)
+    local limit = math.max(1, math.floor((UIParent:GetHeight() * 0.7 / self.db.profile.scale - top - bottom - 8) / stride))
+    local height = math.max(1, math.min(count, limit) * stride + 8)
     self.listOverflow = contentHeight > height
-    self.frame:SetHeight(83 + height)
+    self.frame:SetHeight(top + bottom + height)
+    self.listScroll:ClearAllPoints()
+    self.listScroll:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 12, -top)
+    self.listScroll:SetPoint("TOPRIGHT", self.frame, "TOPRIGHT", self.listOverflow and -34 or -12, -top)
     self.listScroll:SetHeight(height)
+    if self.preview then self.previewSlider:Show() else self.previewSlider:Hide() end
     self.listContent:SetHeight(contentHeight)
     self.listScroll:UpdateScrollChildRect()
     local range = math.max(0, contentHeight - height)
     local value = math.min(self.listBar:GetValue(), range)
+    self.listBar:SetValueStep(stride)
     self.listBar:SetMinMaxValues(0, range)
     self.listBar:SetValue(value)
     self.listScroll:SetVerticalScroll(value)
@@ -435,8 +443,8 @@ function SmartLoot:SetupLootList()
     local bar = CreateFrame("Slider", "SmartLootListBar", self.frame)
     bar:SetOrientation("VERTICAL")
     bar:SetWidth(16)
-    bar:SetPoint("TOPRIGHT", self.frame, "TOPRIGHT", -6, -82)
-    bar:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMRIGHT", -6, 11)
+    bar:SetPoint("TOPLEFT", scroll, "TOPRIGHT", 4, -3)
+    bar:SetPoint("BOTTOMLEFT", scroll, "BOTTOMRIGHT", 4, 3)
     bar:SetMinMaxValues(0, 0)
     bar:SetValueStep(1)
     bar:SetBackdrop({bgFile="Interface\\ChatFrame\\ChatFrameBackground", edgeFile="Interface\\Tooltips\\UI-Tooltip-Border", edgeSize=8, insets={left=2,right=2,top=2,bottom=2}})
@@ -456,6 +464,25 @@ function SmartLoot:SetupLootList()
     self.frame:EnableMouseWheel(1)
     self.frame:SetScript("OnMouseWheel", wheel)
     self.listWheel = wheel
+    local slider = CreateFrame("Slider", "SmartLootPreviewCount", self.frame, "OptionsSliderTemplate")
+    slider:SetWidth(174)
+    slider:SetHeight(16)
+    slider:SetPoint("TOP", self.frame, "TOP", 0, -88)
+    slider:SetMinMaxValues(1, 4)
+    slider:SetValueStep(1)
+    local counts = {1, 5, 10, 30}
+    local label = getglobal("SmartLootPreviewCountText")
+    getglobal("SmartLootPreviewCountLow"):SetText("1")
+    getglobal("SmartLootPreviewCountHigh"):SetText("30")
+    slider:SetValue(4)
+    label:SetText("模拟物品：30")
+    slider:SetScript("OnValueChanged", function()
+        local index = math.floor(arg1 + 0.5)
+        label:SetText("模拟物品："..counts[index])
+        if self.preview then self:TestLootDisplay(counts[index]) end
+    end)
+    slider:Hide()
+    self.previewSlider = slider
 end
 
 function SmartLoot:UpdateFrameBorders()
@@ -507,6 +534,8 @@ function SmartLoot:AddLootFrame(id)
     buttontext:SetPoint("LEFT", button, "RIGHT", 8, 0)
     button:SetHitRectInsets(0, -165, 0, -1)
     local border = self:QualityBorder(button)
+    border:SetWidth(button:GetWidth()+6)
+    border:SetHeight(button:GetHeight()+6)
     local fborder = self:QualityBorder(frame)
     button.wrapper = self:ItemButtonWrapper(button, 6, 6)
     fborder:SetHeight(fborder:GetHeight() -3)
@@ -517,7 +546,7 @@ function SmartLoot:AddLootFrame(id)
     button:ClearAllPoints()
     frame:ClearAllPoints()
     if (id == 1) then 
-        frame:SetPoint("TOPLEFT", self.listContent, "TOPLEFT", 4, -3)
+        frame:SetPoint("TOPLEFT", self.listContent, "TOPLEFT", 4, -4)
     else
         frame:SetPoint("TOPLEFT", self.frames[id-1], "BOTTOMLEFT", 0, -4)
     end
@@ -679,7 +708,7 @@ function SmartLoot:Clear()
     SmartLootFrame:Hide()
 end
 
-function SmartLoot:TestLootDisplay()
+function SmartLoot:TestLootDisplay(count)
     if GetNumLootItems() > 0 then return end
     self.preview = true
     self.refreshing = true
@@ -690,7 +719,8 @@ function SmartLoot:TestLootDisplay()
     if self.announceFrame then self.announceFrame:Show() end
     
     self.listBar:SetValue(0)
-    local testItemCount = 30
+    local counts = {1, 5, 10, 30}
+    local testItemCount = count or counts[math.floor(self.previewSlider:GetValue()+0.5)]
     local itemQualities = {0, 1, 2, 2, 3, 3, 3, 4}
     local itemNames = {
         "灰色测试物品",
@@ -793,7 +823,7 @@ function SmartLoot:TestLootDisplay()
     SmartLootFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
     
     self:Print(" ")
-    self:Print("|cFF00FF00测试显示已创建：30个物品，可滚动查看。|r")
+    self:Print("|cFF00FF00测试显示已创建："..testItemCount.."个物品。|r")
     self:Print("框架宽度: |cFFFFFF00"..ofwidth.."|r 像素")
     self:Print("物品框架宽度: |cFFFFFF00"..fwidth.."|r 像素")
     self:Print("提示: 点击关闭按钮结束模拟")
