@@ -1,5 +1,5 @@
 ## Interface: 11200
-## Title: |CFF99FF99大脸插件:|R小功能集合[1.0.8-2026.12.22.9]
+## Title: |CFF99FF99大脸插件:|R小功能集合[1.0.8-2026.12.22.10]
 ## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\Little Feature" |CFF00BB00家雀制作(QQ:183855152)
 
 ## SavedVariablesPerCharacter: BuffMasterSettings, InfoEnhancementSettings, LittleFeatureDisplaySettings, SpellHelperSettings
@@ -14,8 +14,5 @@ BuffMaster\Debuffs.lua
 BuffMaster\DebuffTimers.lua
 
 InfoEnhancement\InfoEnhancement.lua
-
-Cooline\settings.lua
-Cooline\cooline.lua
 
 SpellHelper\SpellHelper.lua

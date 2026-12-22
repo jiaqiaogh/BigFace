@@ -311,8 +311,28 @@ end
 local coolineMenu=CreateFrame("Frame")
 coolineMenu:RegisterEvent("PLAYER_LOGIN")
 coolineMenu:SetScript("OnEvent",function()
- LittleFeatureDisplaySettings=LittleFeatureDisplaySettings or {}
- LittleFeature_RegisterOptions("LittleFeatureCooline","冷却时间轴",LittleFeatureDisplaySettings,{{"cooline","显示冷却时间轴",1,function(v)
- if v==1 then cooline:Show(); cooline.detect_cooldowns() else cooline:Hide() end
- end}})
+    CoolineSettings=CoolineSettings or {}
+    local db=CoolineSettings
+    if db.cooline==nil then db.cooline=1 end
+    local function change(v)
+        db.cooline=v
+        if v==1 then cooline:Show(); cooline.detect_cooldowns() else cooline:Hide() end
+    end
+    change(db.cooline)
+    local texture="Interface\\Icons\\Spell_Nature_TimeStop"
+    if ModManagement_RegisterMod and ModManagement_RegisterCheckBox and BigFace_SetModVariable and BigFace_Config then
+        ModManagement_RegisterMod("Cooline",texture,"冷却时间轴","",nil)
+        ModManagement_RegisterCheckBox("Cooline","显示冷却时间轴",nil,"cooline",db.cooline,change)
+        BigFace_SetModVariable("Cooline","cooline",db.cooline)
+    else
+        local icon=LittleFeature_CreateMapButton("Cooline",texture,"冷却时间轴")
+        LittleFeature_EnableMapPosition(icon,db,225)
+        local checks={cooline=db.cooline==1}
+        local box,option=LittleFeature_CreateMenu("Cooline",icon,"冷却时间轴",checks,94)
+        option("cooline","显示冷却时间轴",-43,function(v) change(v and 1 or 0) end)
+        icon:SetScript("OnClick",function()
+            GameTooltip:Hide()
+            if box:IsShown() then box:Hide() else box:Show() end
+        end)
+    end
 end)

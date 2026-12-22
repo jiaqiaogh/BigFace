@@ -1,0 +1,12 @@
+## Interface: 11200
+## Title: |CFF99FF99大脸插件:|R冷却时间轴[1.0-2026.12.22]
+## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\Cooline" |CFF00BB00家雀制作(QQ:183855152)
+
+## SavedVariablesPerCharacter: CoolineSettings
+## OptionalDeps: BigFace
+
+Minimap.lua
+Menu.lua
+
+settings.lua
+cooline.lua
