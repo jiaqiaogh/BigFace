@@ -401,7 +401,7 @@ end
     self.listContent:SetWidth(fwidth + 8)
     local width = ofwidth + (self.listOverflow and 22 or 0)
     self.frame:SetWidth(width)
-    if self.headerMiddle then self.headerMiddle:SetWidth(math.max(1, width - 112)) end
+    self:ResizeNativePanel()
 end
 
 function SmartLoot:LayoutLootList(count)
@@ -414,6 +414,7 @@ function SmartLoot:LayoutLootList(count)
     local height = math.max(1, math.min(count, limit) * stride + 8)
     self.listOverflow = contentHeight > height
     self.frame:SetHeight(top + bottom + height)
+    self:ResizeNativePanel()
     self.listScroll:ClearAllPoints()
     self.listScroll:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 12, -top)
     self.listScroll:SetPoint("TOPRIGHT", self.frame, "TOPRIGHT", self.listOverflow and -34 or -12, -top)
@@ -423,7 +424,8 @@ function SmartLoot:LayoutLootList(count)
     self.listScroll:UpdateScrollChildRect()
     local range = math.max(0, contentHeight - height)
     local value = math.min(self.listBar:GetValue(), range)
-    self.listBar:SetValueStep(stride)
+    self.listBar:SetValueStep(1)
+    self.listTarget = nil
     self.listBar:SetMinMaxValues(0, range)
     self.listBar:SetValue(value)
     self.listScroll:SetVerticalScroll(value)
@@ -455,9 +457,23 @@ function SmartLoot:SetupLootList()
     bar:SetScript("OnValueChanged", function() scroll:SetVerticalScroll(arg1) end)
     self.listBar = bar
     bar:Hide()
+    bar:SetScript("OnMouseDown", function() self.listTarget = nil end)
+    scroll:SetScript("OnUpdate", function()
+        if not self.listTarget then return end
+        local current = bar:GetValue()
+        local delta = self.listTarget - current
+        if math.abs(delta) <= 1 then
+            bar:SetValue(self.listTarget)
+            self.listTarget = nil
+        else
+            local step = math.max(1, math.abs(delta) * math.min(1, arg1 * 18))
+            if delta < 0 then step = -step end
+            bar:SetValue(current + step)
+        end
+    end)
     local function wheel()
         local low, high = bar:GetMinMaxValues()
-        bar:SetValue(math.max(low, math.min(high, bar:GetValue() - arg1 * (self.frames[1]:GetHeight()+4)*3)))
+        self.listTarget = math.max(low, math.min(high, (self.listTarget or bar:GetValue()) - arg1 * (self.frames[1]:GetHeight()+4)*3))
     end
     scroll:EnableMouseWheel(1)
     scroll:SetScript("OnMouseWheel", wheel)
@@ -485,12 +501,30 @@ function SmartLoot:SetupLootList()
     self.previewSlider = slider
 end
 
+function SmartLoot:ResizeNativePanel()
+    local widths = {80, math.max(1,self.frame:GetWidth()-112),32}
+    local heights = {76,math.max(1,self.frame:GetHeight()-116),40}
+    local y = 0
+    for row = 1,3 do
+        local x = 0
+        for col = 1,3 do
+            local tex = self.panelSlices[row][col]
+            tex:ClearAllPoints()
+            tex:SetPoint("TOPLEFT",self.frame,"TOPLEFT",x,-y)
+            tex:SetWidth(widths[col])
+            tex:SetHeight(heights[row])
+            x = x + widths[col]
+        end
+        y = y + heights[row]
+    end
+end
+
 function SmartLoot:UpdateFrameBorders()
     local frameWidth = self.frame:GetWidth()
     local frameHeight = self.frame:GetHeight()
     
     -- Native 1.12.1 LootFrame header: preserve portrait and close-button ends.
-    self.headerMiddle:SetWidth(math.max(1, frameWidth - 112))
+    self:ResizeNativePanel()
     
     if IsFishingLoot() then
         TB:SetTexture("Interface\\LootFrame\\FishingLoot-Icon")
@@ -566,8 +600,9 @@ function SmartLoot:AddLootFrame(id)
     button:SetScript("OnMouseWheel", self.listWheel)
 
     self:Skin(frame)
+    frame:SetBackdropColor(0,0,0,0)
     
-    button:DisableDrawLayer("ARTWORK")
+    -- Keep the native LootButtonTemplate artwork enabled.
     button:Hide()
     frame:Hide()
     self.numButtons = self.numButtons +1
@@ -593,7 +628,7 @@ function SmartLoot:SetupFrames()
     self.frame:SetFrameStrata("DIALOG")
     self.frame:SetFrameLevel(5)
     self.frame:SetWidth(240)
-    self.frame:SetHeight(20)
+    self.frame:SetHeight(160)
     self.frame:SetMovable(1)
     if not self.db.profile.lock then
         self.frame:EnableMouse(1)
@@ -610,40 +645,26 @@ function SmartLoot:SetupFrames()
         self.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", self.db.profile.pos.x, self.db.profile.pos.y)
     end
 
-    -- LootFrame.xml (1.12.1): 256x256 atlas, portrait 58x58 at (10,-8).
-    -- Keep the original header ends at 1:1; only the middle follows dynamic width.
-    local body = CreateFrame("Frame", nil, self.frame)
-    body:SetFrameLevel(self.frame:GetFrameLevel())
-    body:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 0, -68)
-    body:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMRIGHT", 0, 0)
-    body:SetBackdrop({
-        bgFile="Interface\\DialogFrame\\UI-DialogBox-Background",
-        edgeFile="Interface\\DialogFrame\\UI-DialogBox-Border",
-        tile=true,tileSize=32,edgeSize=32,
-        insets={left=8,right=8,top=8,bottom=8}
-    })
-    self.body = body
-
+    -- Native LootFrame atlas, cropped to its visible panel (191 of 256 pixels).
     TB = self.frame:CreateTexture(nil,"BORDER")
     TB:SetWidth(58)
     TB:SetHeight(58)
     TB:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 10, -8)
     TB:SetTexture("Interface\\TargetingFrame\\TargetDead")
 
-    local function headerSlice(left, right, width)
-        local tex = self.frame:CreateTexture(nil,"ARTWORK")
-        tex:SetTexture("Interface\\LootFrame\\UI-LootPanel")
-        tex:SetTexCoord(left/256,right/256,0,76/256)
-        tex:SetWidth(width)
-        tex:SetHeight(76)
-        return tex
+    -- Extend the native panel itself, never overlay a different dialog border.
+    local xs = {0,80,159,191}
+    local ys = {0,76,216,256}
+    self.panelSlices = {}
+    for row = 1,3 do
+        self.panelSlices[row] = {}
+        for col = 1,3 do
+            local tex = self.frame:CreateTexture(nil, row == 1 and "ARTWORK" or "BACKGROUND")
+            tex:SetTexture("Interface\\LootFrame\\UI-LootPanel")
+            tex:SetTexCoord(xs[col]/256,xs[col+1]/256,ys[row]/256,ys[row+1]/256)
+            self.panelSlices[row][col] = tex
+        end
     end
-    FTL = headerSlice(0,80,80)
-    FTL:SetPoint("TOPLEFT",self.frame,"TOPLEFT",0,0)
-    self.headerMiddle = headerSlice(80,159,self.frame:GetWidth()-112)
-    self.headerMiddle:SetPoint("TOPLEFT",FTL,"TOPRIGHT",0,0)
-    FTC = headerSlice(159,191,32)
-    FTC:SetPoint("TOPRIGHT",self.frame,"TOPRIGHT",0,0)
 
     WPM = self.frame:CreateFontString(nil,"OVERLAY","GameFontNormal")
     WPM:SetPoint("CENTER",self.frame,"TOP",20.5,-26)
@@ -673,6 +694,7 @@ function SmartLoot:SetupFrames()
     self.closebutton:SetHitRectInsets(5, 5, 5, 5)
     self.closebutton:Show()
     
+    self:ResizeNativePanel()
     self:SetupLootList()
     self:AddLootFrame(1)
     self.frame:Hide()
