@@ -101,3 +101,23 @@ function LittleFeature_OpenSettings(entries, advancedCallback)
         if root:IsShown() then root:Hide() else root:Show() end
     end)
 end
+
+function LittleFeature_RegisterOptions(prefix,title,db,options)
+    LittleFeature_WhenReady(function()
+        local checks={}
+        local panel, add=LittleFeature_CreateMenu(prefix,LittleFeature_GetMapButton(),title,checks,65+29*table.getn(options))
+        panel:SetWidth(360)
+        for i,opt in ipairs(options) do
+            local entry=opt
+            if db[entry[1]]==nil then db[entry[1]]=entry[3] end
+            entry[4](db[entry[1]])
+            checks[entry[1]]=db[entry[1]]==1
+            add(entry[1],entry[2],-43-(i-1)*29,function(v)
+                local value=v and 1 or 0
+                db[entry[1]]=value
+                entry[4](value)
+            end)
+        end
+        LittleFeature_RegisterMenu(prefix,title,panel)
+    end)
+end
