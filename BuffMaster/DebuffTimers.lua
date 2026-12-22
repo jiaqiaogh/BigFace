@@ -600,7 +600,12 @@ end
 
 -- CooldownHelper (2025.10.28): scoped to AUF target debuffs only.
 -- Keep the original parent cache key to share one overlay with BigFoot.
-local COOLDOWN_HELPER_ENABLED = 1
+local function DigitsEnabled(model)
+    if model.BuffMasterSkillCooldown then
+        return BuffMasterSettings.EnableCooldownCount == 1
+    end
+    return BuffMasterSettings.EnableTargetDebuffTime ~= 0
+end
 local function FormatRemaining(value)
     if (value <= 0.2) then
         return "", 1, 1, 1, 1
@@ -626,7 +631,7 @@ local function FormatRemaining(value)
 end
 
 local function UpdateDigits()
-    if (COOLDOWN_HELPER_ENABLED and this.model:IsVisible() and this.model.duration > 3) then
+    if (DigitsEnabled(this.model) and this.model:IsVisible() and this.model.duration > 3) then
         local remaining = this.model.start + this.model.duration - GetTime()
         local value, size, red, greenValue, blue = FormatRemaining(remaining)
         if (this.value == value) then
@@ -672,6 +677,32 @@ local function AttachDigits(model)
         parent.CooldownHelper1100001110000100101111010011110110010:Show()
     end
     return parent.CooldownHelper1100001110000100101111010011110110010
+end
+
+-- Reuse the existing cooldown digit renderer for native skill cooldown models.
+local originalCooldownUpdate
+local function SkillCooldownUpdate()
+    local model = this
+    originalCooldownUpdate()
+    local name = model:GetName() or ""
+    if model.stopping == 0 and model.duration and model.duration > 3
+        and not string.find(name,"^AUF") then
+        model.BuffMasterSkillCooldown = true
+        AttachDigits(model)
+    end
+end
+function BuffMaster_SetSkillCooldown(value)
+    if value == 1 and not originalCooldownUpdate then
+        originalCooldownUpdate = CooldownFrame_OnUpdateModel
+        CooldownFrame_OnUpdateModel = SkillCooldownUpdate
+    elseif value ~= 1 and originalCooldownUpdate and CooldownFrame_OnUpdateModel == SkillCooldownUpdate then
+        CooldownFrame_OnUpdateModel = originalCooldownUpdate
+        originalCooldownUpdate = nil
+    end
+end
+function BuffMaster_RefreshDebuffDisplay()
+    if not AUF.Ready then return end
+    AUF:UpdateDebuffs()
 end
 
 function AUF.Debuff:Build()
@@ -807,6 +838,7 @@ function AUF:UpdateDebuffs()
 	-- close old animations
 	for i=1,16 do
 		CooldownFrame_SetTimer(AUF.Debuff[i],0,0,0)
+        if BuffMasterSettings.EnableTargetDebuffTime == 0 then AUF.Debuff[i].parent:Hide() end
 		CooldownFrame_SetTimer(AUF.Buff[i],0,0,0)
 	end
 	-- delete old doublecheck
@@ -821,7 +853,7 @@ function AUF:UpdateDebuffs()
 				for i=1,16 do
 					local matches = timer.EFFECT == frostName and i == frostIndex
                     if timer.EFFECT ~= frostName then matches = UnitDebuffText("target",i) == timer.EFFECT end
-                    if matches and getglobal(AUF.DebuffAnchor..i) and not AUF.DoubleCheck[timer.EFFECT] then
+                    if BuffMasterSettings.EnableTargetDebuffTime ~= 0 and matches and getglobal(AUF.DebuffAnchor..i) and not AUF.DoubleCheck[timer.EFFECT] then
 						if timer.EFFECT == "破胆怒吼" then -- exception
 						else
 							AUF.DoubleCheck[timer.EFFECT] = true
