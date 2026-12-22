@@ -1,4 +1,4 @@
--- BigFace UI template v1.0 | BanzaiAlert 2026.12.21.11
+-- BigFace UI template v1.1 | BanzaiAlert 2026.12.21.11
 function LittleFeature_CreateMapButton(name, texture, title, x, y)
     local icon = CreateFrame("Button",name.."MapButton",Minimap)
     icon:SetWidth(32)
@@ -55,7 +55,7 @@ function LittleFeature_EnableMapPosition(icon, db, angle)
     end
     local dragging=false
     local function avoidOverlap()
-        if dragging or not Minimap:IsVisible() then return end
+        if dragging or db.MinimapManualPosition or not Minimap:IsVisible() then return end
         local cx,cy=Minimap:GetCenter()
         if not cx or not cy then return end
         local scale=Minimap:GetEffectiveScale()
@@ -120,11 +120,13 @@ function LittleFeature_EnableMapPosition(icon, db, angle)
     icon:RegisterForDrag("LeftButton")
     icon:SetScript("OnDragStart",function()
         dragging=true
+        db.MinimapManualPosition=true
         icon:SetScript("OnUpdate",function()
             local x,y=GetCursorPosition()
             local cx,cy=Minimap:GetCenter()
+            if not cx or not cy then return end
             local scale=Minimap:GetEffectiveScale()
-            db.MinimapAngle=math.deg(math.atan2(y/scale-cy,x/scale-cx))
+            db.MinimapAngle=atan2(y/scale-cy,x/scale-cx)
             position()
         end)
     end)
@@ -132,6 +134,6 @@ function LittleFeature_EnableMapPosition(icon, db, angle)
         icon:SetScript("OnUpdate",nil)
         dragging=false
         if icon:GetScript("OnMouseUp") then icon:GetScript("OnMouseUp")() end
-        avoidOverlap()
+        position()
     end)
 end
