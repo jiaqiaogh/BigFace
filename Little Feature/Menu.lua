@@ -72,7 +72,7 @@ end
 
 function LittleFeature_OpenSettings(entries, advancedCallback)
     local db = BuffMasterSettings
-    local icon = LittleFeature_CreateMapButton("LittleFeature", "Interface\\Icons\\INV_Misc_Gear_01", "Little Feature 小工具")
+    local icon = LittleFeature_CreateMapButton("LittleFeature", "Interface\\Icons\\INV_Misc_Wrench_01", "Little Feature 小工具")
     mapButton=icon
     LittleFeature_EnableMapPosition(icon, db, 225)
     root=LittleFeature_CreateMenu("LittleFeature",icon,"Little Feature 小工具",{},87)
