@@ -6,7 +6,7 @@ loader:SetScript("OnEvent",function()
     local description="按住Shift键可批量购买物品"
     local texture="Interface\\Icons\\INV_Misc_Coin_01"
     if ModManagement_RegisterMod and ModManagement_RegisterStatic then
-        ModManagement_RegisterMod("BuyEmAll",texture,title,"",description)
+        ModManagement_RegisterMod("BuyEmAll",texture,title,"",nil)
         ModManagement_RegisterStatic("BuyEmAll",description)
     else
         local icon=LittleFeature_CreateMapButton("BuyEmAll",texture,title)

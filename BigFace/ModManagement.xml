@@ -129,6 +129,18 @@
 		<CheckedTexture file="Interface\Buttons\CheckButtonHilight" alphaMode="ADD"/>
 	</CheckButton>
 	
+	<Frame name="ModOptionStaticTemplate" virtual="true">
+		<Size><AbsDimension x="220" y="32"/></Size>
+		<Layers>
+			<Layer level="OVERLAY">
+				<FontString name="$parentText" inherits="ModOptionCheckBoxFont" justifyH="LEFT" justifyV="TOP">
+					<Size><AbsDimension x="220" y="32"/></Size>
+					<Anchors><Anchor point="TOPLEFT"/></Anchors>
+				</FontString>
+			</Layer>
+		</Layers>
+	</Frame>
+
 	<CheckButton name="ModOptionCheckButtonTemplate" virtual="true">
 		<Size>
 			<AbsDimension x="380" y="32"/>
@@ -712,6 +724,16 @@
 					</Anchor>
 				</Anchors>
 			</CheckButton>
+			<Frame name="ModOptionStatic1" inherits="ModOptionStaticTemplate" hidden="true"/>
+			<Frame name="ModOptionStatic2" inherits="ModOptionStaticTemplate" hidden="true"/>
+			<Frame name="ModOptionStatic3" inherits="ModOptionStaticTemplate" hidden="true"/>
+			<Frame name="ModOptionStatic4" inherits="ModOptionStaticTemplate" hidden="true"/>
+			<Frame name="ModOptionStatic5" inherits="ModOptionStaticTemplate" hidden="true"/>
+			<Frame name="ModOptionStatic6" inherits="ModOptionStaticTemplate" hidden="true"/>
+			<Frame name="ModOptionStatic7" inherits="ModOptionStaticTemplate" hidden="true"/>
+			<Frame name="ModOptionStatic8" inherits="ModOptionStaticTemplate" hidden="true"/>
+			<Frame name="ModOptionStatic9" inherits="ModOptionStaticTemplate" hidden="true"/>
+			<Frame name="ModOptionStatic10" inherits="ModOptionStaticTemplate" hidden="true"/>
 			<CheckButton name="ModOptionCheckButton1" inherits="ModOptionCheckButtonTemplate" hidden="true"/>
 			<CheckButton name="ModOptionCheckButton2" inherits="ModOptionCheckButtonTemplate" hidden="true"/>
 			<CheckButton name="ModOptionCheckButton3" inherits="ModOptionCheckButtonTemplate" hidden="true"/>
