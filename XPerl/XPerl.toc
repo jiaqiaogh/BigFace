@@ -1,5 +1,5 @@
 ﻿## Interface: 11200
-## Title: |CFF99FF99大脸插件:|RXPerl头像增强[1.9.6-2026.12.22.4]
+## Title: |CFF99FF99大脸插件:|RXPerl头像增强[1.9.6-2026.12.22.5]
 ## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\XPerl" |CFF00BB00家雀制作(QQ:183855152)
 
 ## SavedVariables: XPerlConfig, XPerlConfig_Global, XPerlConfigSavePerCharacter

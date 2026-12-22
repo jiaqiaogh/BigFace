@@ -544,6 +544,12 @@ function XPerl_OptionActions()
 		XPerl_Player:ClearAllPoints()
 		XPerl_Player:SetPoint("RIGHT", UIParent, "BOTTOM", -x * uiScale / ps, y * uiScale / ps)
 
+		-- 玩家宠物跟随玩家框
+		if (XPerl_Player_Pet) then
+			XPerl_Player_Pet:ClearAllPoints()
+			XPerl_Player_Pet:SetPoint("BOTTOMRIGHT", XPerl_Player, "TOPRIGHT", 0, 0)
+		end
+
 		-- 目标框，人物右侧
 		XPerl_Target:ClearAllPoints()
 		XPerl_Target:SetPoint("LEFT", UIParent, "BOTTOM", x * uiScale / ts, y * uiScale / ts)
