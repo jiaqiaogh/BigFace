@@ -1190,7 +1190,7 @@ function OneCore:OpenLeftMenu(menu, anchor)
     anchorLeft(DropDownList1, anchor)
 end
 
-function module:OpenMenu(anchor)
+function module:OpenMenu(anchor, rootGroup)
     if not self.nativeOptions then return end
     if not self.nativeMenu then
         self.nativeMenu = CreateFrame("Frame", self.name.."NativeOptions", UIParent, "UIDropDownMenuTemplate")
@@ -1198,7 +1198,7 @@ function module:OpenMenu(anchor)
     local owner = self
     UIDropDownMenu_Initialize(self.nativeMenu, function()
         local level = UIDROPDOWNMENU_MENU_LEVEL or 1
-        local group = level == 1 and owner.nativeOptions or UIDROPDOWNMENU_MENU_VALUE
+        local group = level == 1 and (rootGroup or owner.nativeOptions) or UIDROPDOWNMENU_MENU_VALUE
         if type(group) ~= "table" or not group.args then return end
         local entries = {}
         for k,v in pairs(group.args) do tinsert(entries, v) end
