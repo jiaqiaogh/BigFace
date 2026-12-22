@@ -119,7 +119,7 @@ local function options(module)
     end)
 end
 local settingsMenus = {}
-local function openSettings(module, name, caption)
+local function openSettings(module, name, caption, group)
     if not module or not module.nativeOptions then return end
     if not settingsMenus[name] then
         settingsMenus[name] = {menu=BigFace_CreateMenu(name,button,caption,{},216,true),items={}}
@@ -127,7 +127,7 @@ local function openSettings(module, name, caption)
     local bagMenu = settingsMenus[name].menu
     local bagItems = settingsMenus[name].items
     local list = {}
-    for _,opt in pairs(module.nativeOptions.args) do tinsert(list,opt) end
+    for _,opt in pairs((group or module.nativeOptions).args) do tinsert(list,opt) end
     table.sort(list,function(a,b) return (a.order or 100)<(b.order or 100) end)
     bagMenu:SetHeight(54+table.getn(list)*27)
     for i,item in ipairs(bagItems) do item:Hide() end
@@ -141,9 +141,18 @@ local function openSettings(module, name, caption)
             bagItems[i]=item
         end
         item:SetText(o.name or o.guiName or o.cmdName)
+        if group and o.type=="toggle" then
+            item:SetText((o.get() and "[√] " or "[ ] ")..(o.name or o.guiName or o.cmdName))
+        end
         item:SetScript("OnClick",function()
             bagMenu:Hide()
-            if o.type=="group" then
+            if not group and module==OneBag and (o==module.nativeOptions.args.colors or o==module.nativeOptions.args.frame or o==module.nativeOptions.args.show) then
+                openSettings(module,name.."Group",o.name,o)
+            elseif group and o.type=="toggle" then
+                o.set(not o.get())
+            elseif group and o.type=="execute" then
+                o.func()
+            elseif o.type=="group" then
                 module:OpenMenu(button,o)
             else
                 module:OpenMenu(button,{args={selected=o}})
