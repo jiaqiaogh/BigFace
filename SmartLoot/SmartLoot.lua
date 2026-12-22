@@ -18,7 +18,7 @@ function SmartLoot:OnInitialize()
     self.overflowWarning = false
     
     self.dbDefaults = {
-        scale = 0.9,
+        scale = 1,
         cursor = true,
         debug = false,
         smartsnap = true,
@@ -47,6 +47,8 @@ function SmartLoot:OnInitialize()
         end
     end
     defaults(self.db.profile,self.dbDefaults)
+    -- Restore native scale for profiles using the previous default.
+    if self.db.profile.scale == 0.9 then self.db.profile.scale = 1 end
     self.compat = self.db.profile.forcecompat == true and true or self.compat
     
     self.numButtons = 0
@@ -259,8 +261,8 @@ function SmartLoot:Update()
     self.currentloot = nilTable(self.currentloot)
     local numLoot = GetNumLootItems()
     
-    local buttonFrameHeight = (SmartLootButtonFrame1 and (SmartLootButtonFrame1:GetHeight() + 2)) or 42
-    local availableHeight = UIParent:GetHeight() * 0.7
+    local buttonFrameHeight = (SmartLootButtonFrame1 and (SmartLootButtonFrame1:GetHeight() + 4)) or 42
+    local availableHeight = math.max(0, UIParent:GetHeight() * 0.7 / self.db.profile.scale - 83)
     local maxButtons = floor(availableHeight / buttonFrameHeight)
     local actualNumLoot = min(numLoot, maxButtons)
     
@@ -317,13 +319,9 @@ function SmartLoot:Update()
             textobj:SetVertexColor(color.r, color.g, color.b);
             textobj:SetText(item);
             
-            if LootSlotIsCoin(slot) then
-                textobj:SetPoint("TOPLEFT", button, "TOPLEFT", 42, 2)
-                textobj:SetHeight(SmartLootButton1:GetHeight()+1)
-            else
-                textobj:SetPoint("TOPLEFT", button, "TOPLEFT", 42, -12)
-                textobj:SetHeight(10)
-            end
+            textobj:ClearAllPoints()
+            textobj:SetPoint("LEFT", button, "RIGHT", 8, 0)
+            textobj:SetHeight(38)
             
             if db.lootqualityborder then
                 frame:SetBackdropBorderColor(color.r, color.g, color.b, 1)
@@ -364,18 +362,18 @@ function SmartLoot:Update()
     SmartLootFrame:SetScale(db.scale)
     local color = ITEM_QUALITY_COLORS[qualityTower]
         
-    SmartLootFrame:SetHeight(20 + (curshift*(SmartLootButtonFrame1:GetHeight()+2))+63)
+    SmartLootFrame:SetHeight(20 + (curshift*(SmartLootButtonFrame1:GetHeight()+4))+63)
     
     if db.lootexpand then
         self.loothasbeenexpanded = true
         local fwidth, bwidth = (self.buttons[1]:GetWidth() + framewidth + 21), -(framewidth + 16)
-        if fwidth<150 then 
-        bwidth = -(150-self.buttons[1]:GetWidth() -5)
-        fwidth = 150 end
-        self:UpdateWidths(curshift, fwidth, bwidth, fwidth+24)
+        if fwidth<208 then 
+        bwidth = -(208-self.buttons[1]:GetWidth() -5)
+        fwidth = 208 end
+        self:UpdateWidths(curshift, fwidth, bwidth, fwidth+32)
     else
         self.loothasbeenexpanded = false
-        self:UpdateWidths(table.getn(self.frames), 200, -163, 222)
+        self:UpdateWidths(table.getn(self.frames), 208, -171, 240)
     end
         
     
@@ -454,10 +452,11 @@ function SmartLoot:AddLootFrame(id)
     local frame = CreateFrame("Frame", "SmartLootButtonFrame"..id, self.frame)
     local button = CreateFrame(LootButton1:GetObjectType(), "SmartLootButton"..id, frame, "LootButtonTemplate")
     local buttontext = _G["SmartLootButton"..id.."Text"]
-    local font = {buttontext:GetFont()}
-    font[2] = 10
-    buttontext:SetDrawLayer("OVERLAY") 
-    buttontext:SetHeight(10)
+    buttontext:SetFontObject(GameFontNormal)
+    buttontext:SetDrawLayer("OVERLAY")
+    buttontext:SetHeight(38)
+    buttontext:ClearAllPoints()
+    buttontext:SetPoint("LEFT", button, "RIGHT", 8, 0)
     button:SetHitRectInsets(0, -165, 0, -1)
     local border = self:QualityBorder(button)
     local fborder = self:QualityBorder(frame)
@@ -470,9 +469,9 @@ function SmartLoot:AddLootFrame(id)
     button:ClearAllPoints()
     frame:ClearAllPoints()
     if (id == 1) then 
-        frame:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 10, -10-65)
+        frame:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 16, -80)
     else
-        frame:SetPoint("TOPLEFT", self.frames[id-1], "BOTTOMLEFT", 0, -2)
+        frame:SetPoint("TOPLEFT", self.frames[id-1], "BOTTOMLEFT", 0, -4)
     end
     button:SetPoint("LEFT", frame, "LEFT")
     button:RegisterForDrag("LeftButton")
@@ -515,7 +514,7 @@ function SmartLoot:SetupFrames()
     self.frame = CreateFrame("Frame", "SmartLootFrame", UIParent)
     self.frame:SetFrameStrata("DIALOG")
     self.frame:SetFrameLevel(5)
-    self.frame:SetWidth(222)
+    self.frame:SetWidth(240)
     self.frame:SetHeight(20)
     self.frame:SetMovable(1)
     if not self.db.profile.lock then
@@ -537,7 +536,7 @@ function SmartLoot:SetupFrames()
     -- Keep the original header ends at 1:1; only the middle follows dynamic width.
     local body = CreateFrame("Frame", nil, self.frame)
     body:SetFrameLevel(self.frame:GetFrameLevel())
-    body:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 0, -65)
+    body:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 0, -68)
     body:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMRIGHT", 0, 0)
     body:SetBackdrop({
         bgFile="Interface\\DialogFrame\\UI-DialogBox-Background",
@@ -569,11 +568,11 @@ function SmartLoot:SetupFrames()
     FTC:SetPoint("TOPRIGHT",self.frame,"TOPRIGHT",0,0)
 
     WPM = self.frame:CreateFontString(nil,"OVERLAY","GameFontNormal")
-    WPM:SetPoint("TOP",self.frame,"TOP",20.5,-26)
+    WPM:SetPoint("CENTER",self.frame,"TOP",20.5,-26)
     WPM:SetText("物品")
 
     self.overflowText = self.frame:CreateFontString(nil, "OVERLAY", "GameFontRedSmall")
-    self.overflowText:SetPoint("TOP", self.frame, "TOP", 0, -75)
+    self.overflowText:SetPoint("TOP", self.frame, "TOP", 0, -78)
     self.overflowText:SetWidth(200)
     self.overflowText:SetJustifyH("CENTER")
     self.overflowText:SetJustifyV("TOP")
@@ -609,7 +608,7 @@ function SmartLoot:CreateAnnounceArea()
     self.announceFrame = CreateFrame("Frame", "SmartLootAnnounceFrame", self.frame)
     self.announceFrame:SetWidth(180)
     self.announceFrame:SetHeight(30)
-    self.announceFrame:SetPoint("TOP", self.frame, "TOP", 20.5, -40)
+    self.announceFrame:SetPoint("TOP", self.frame, "TOP", 20.5, -42)
 end
 
 function SmartLoot:msg( text )
@@ -634,8 +633,8 @@ function SmartLoot:TestLootDisplay()
     if GetNumLootItems() > 0 then return end
     self.preview = true
     self.refreshing = true
-    local buttonFrameHeight = (SmartLootButtonFrame1 and (SmartLootButtonFrame1:GetHeight() + 2)) or 42
-    local availableHeight = UIParent:GetHeight() * 0.7
+    local buttonFrameHeight = (SmartLootButtonFrame1 and (SmartLootButtonFrame1:GetHeight() + 4)) or 42
+    local availableHeight = math.max(0, UIParent:GetHeight() * 0.7 / self.db.profile.scale - 83)
     local maxButtons = floor(availableHeight / buttonFrameHeight)
     
     self:Print("|cFF00FF00=== SmartLoot 一页显示测试 ===|r")
@@ -704,15 +703,15 @@ function SmartLoot:TestLootDisplay()
     if db.lootexpand then
         fwidth = (self.buttons[1]:GetWidth() + framewidth + 21)
         bwidth = -(framewidth + 16)
-        if fwidth < 150 then 
-            bwidth = -(150 - self.buttons[1]:GetWidth() - 5)
-            fwidth = 150 
+        if fwidth < 208 then 
+            bwidth = -(208 - self.buttons[1]:GetWidth() - 5)
+            fwidth = 208 
         end
-        ofwidth = fwidth + 24
+        ofwidth = fwidth + 32
     else
-        fwidth = 200
-        bwidth = -163
-        ofwidth = 222
+        fwidth = 208
+        bwidth = -171
+        ofwidth = 240
     end
     
     for i = 1, displayCount do
@@ -753,7 +752,7 @@ function SmartLoot:TestLootDisplay()
         })
     end
     
-    local frameHeight = 20 + (displayCount * (SmartLootButtonFrame1:GetHeight() + 2)) + 63
+    local frameHeight = 20 + (displayCount * (SmartLootButtonFrame1:GetHeight() + 4)) + 63
     SmartLootFrame:SetHeight(frameHeight)
     
     self:UpdateWidths(displayCount, fwidth, bwidth, ofwidth)
