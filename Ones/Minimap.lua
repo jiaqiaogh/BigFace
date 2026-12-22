@@ -155,6 +155,24 @@ local function openSettings(module, name, caption, group)
                 openSettings(module,name.."Locale",o.name,choices)
             elseif not group and ((module==OneBag and (o==module.nativeOptions.args.colors or o==module.nativeOptions.args.frame or o==module.nativeOptions.args.show)) or ((module==OneBank or module==OneView) and (o==module.nativeOptions.args.colors or o==module.nativeOptions.args.frame or o==module.nativeOptions.args.show))) then
                 openSettings(module,name.."Group",o.name,o)
+            elseif group and module==OneBag and (group==module.nativeOptions.args.colors or group==module.nativeOptions.args.frame) and (o==group.args.reset or o==group.args.cols or o==group.args.scale or o==group.args.strata or o==group.args.valign) then
+                local choices=o
+                if o.type=="range" or o.type=="text" then
+                    choices={args={}}
+                    if o.type=="range" then
+                        local step=o.step or .05
+                        for index=0,math.floor((o.max-o.min)/step+.0001) do
+                            local v=o.min+index*step
+                            choices.args[index]={name=format("%.2f",v),order=index,type="execute",func=function() o.set(v) end}
+                        end
+                    else
+                        for index,value in ipairs(o.validate or {}) do
+                            local v=value
+                            choices.args[index]={name=v,order=index,type="execute",func=function() o.set(v) end}
+                        end
+                    end
+                end
+                openSettings(module,name.."Sub",o.name,choices)
             elseif group and o.type=="toggle" then
                 o.set(not o.get())
             elseif group and o.type=="execute" then
