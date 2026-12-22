@@ -199,6 +199,7 @@ end
 
 function SmartLoot:LootFrame_OnShow()
     self.preview = nil
+    self.listBar:SetValue(0)
     self:msg("LootFrame_OnShow()")
     
     if self.autoCloseTimer then
@@ -261,12 +262,7 @@ function SmartLoot:Update()
     self.currentloot = nilTable(self.currentloot)
     local numLoot = GetNumLootItems()
     
-    local buttonFrameHeight = (SmartLootButtonFrame1 and (SmartLootButtonFrame1:GetHeight() + 4)) or 42
-    local availableHeight = math.max(0, UIParent:GetHeight() * 0.7 / self.db.profile.scale - 83)
-    local maxButtons = floor(availableHeight / buttonFrameHeight)
-    local actualNumLoot = min(numLoot, maxButtons)
-    
-    local willOverflow = numLoot > maxButtons
+    local actualNumLoot = numLoot
     
     if (actualNumLoot > self.numButtons) then
         for i = (self.numButtons + 1), actualNumLoot do
@@ -362,7 +358,7 @@ function SmartLoot:Update()
     SmartLootFrame:SetScale(db.scale)
     local color = ITEM_QUALITY_COLORS[qualityTower]
         
-    SmartLootFrame:SetHeight(20 + (curshift*(SmartLootButtonFrame1:GetHeight()+4))+63)
+    self:LayoutLootList(curshift)
     
     if db.lootexpand then
         self.loothasbeenexpanded = true
@@ -383,12 +379,7 @@ function SmartLoot:Update()
     
     self.frame:Show()
     
-    if willOverflow then
-        self:Print("|cFFFF0000物品过多！|r 共 "..numLoot.." 个物品，当前显示 "..curshift.." 个")
-        self.overflowText:Hide()
-    else
-        self.overflowText:Hide()
-    end
+    self.overflowText:Hide()
     
     self:msg("显示位置: "..SmartLootFrame:GetLeft().." "..SmartLootFrame:GetTop());
     self.visible = true
@@ -407,8 +398,64 @@ end
         self.buttons[i]:SetHitRectInsets(0, bwidth, 0, -1)
         self:QualityBorderResize(self.frames[i])
     end
-    self.frame:SetWidth(ofwidth)
-    if self.headerMiddle then self.headerMiddle:SetWidth(math.max(1, ofwidth - 112)) end
+    self.listContent:SetWidth(fwidth)
+    local width = ofwidth + (self.listOverflow and 22 or 0)
+    self.frame:SetWidth(width)
+    if self.headerMiddle then self.headerMiddle:SetWidth(math.max(1, width - 112)) end
+end
+
+function SmartLoot:LayoutLootList(count)
+    local stride = self.frames[1]:GetHeight() + 4
+    local contentHeight = math.max(1, count * stride)
+    local limit = math.max(stride, UIParent:GetHeight() * 0.7 / self.db.profile.scale - 83)
+    local height = math.min(contentHeight, limit)
+    self.listOverflow = contentHeight > height
+    self.frame:SetHeight(83 + height)
+    self.listScroll:SetHeight(height)
+    self.listContent:SetHeight(contentHeight)
+    self.listScroll:UpdateScrollChildRect()
+    local range = math.max(0, contentHeight - height)
+    local value = math.min(self.listBar:GetValue(), range)
+    self.listBar:SetMinMaxValues(0, range)
+    self.listBar:SetValue(value)
+    self.listScroll:SetVerticalScroll(value)
+    if self.listOverflow then self.listBar:Show() else self.listBar:Hide() end
+end
+
+function SmartLoot:SetupLootList()
+    local scroll = CreateFrame("ScrollFrame", "SmartLootListScroll", self.frame)
+    scroll:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 12, -77)
+    scroll:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMRIGHT", -12, 6)
+    local content = CreateFrame("Frame", "SmartLootListContent", scroll)
+    content:SetWidth(208)
+    content:SetHeight(1)
+    scroll:SetScrollChild(content)
+    self.listScroll = scroll
+    self.listContent = content
+    local bar = CreateFrame("Slider", "SmartLootListBar", self.frame)
+    bar:SetOrientation("VERTICAL")
+    bar:SetWidth(16)
+    bar:SetPoint("TOPRIGHT", self.frame, "TOPRIGHT", -6, -82)
+    bar:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMRIGHT", -6, 11)
+    bar:SetMinMaxValues(0, 0)
+    bar:SetValueStep(1)
+    bar:SetBackdrop({bgFile="Interface\\ChatFrame\\ChatFrameBackground", edgeFile="Interface\\Tooltips\\UI-Tooltip-Border", edgeSize=8, insets={left=2,right=2,top=2,bottom=2}})
+    bar:SetBackdropColor(0,0,0,0.8)
+    bar:SetThumbTexture("Interface\\Buttons\\UI-ScrollBar-Knob")
+    bar:GetThumbTexture():SetWidth(16)
+    bar:GetThumbTexture():SetHeight(24)
+    bar:SetScript("OnValueChanged", function() scroll:SetVerticalScroll(arg1) end)
+    self.listBar = bar
+    bar:Hide()
+    local function wheel()
+        local low, high = bar:GetMinMaxValues()
+        bar:SetValue(math.max(low, math.min(high, bar:GetValue() - arg1 * (self.frames[1]:GetHeight()+4)*3)))
+    end
+    scroll:EnableMouseWheel(1)
+    scroll:SetScript("OnMouseWheel", wheel)
+    self.frame:EnableMouseWheel(1)
+    self.frame:SetScript("OnMouseWheel", wheel)
+    self.listWheel = wheel
 end
 
 function SmartLoot:UpdateFrameBorders()
@@ -445,11 +492,12 @@ function SmartLoot:PositionAtCursor()
     else 
         x = x + self.db.profile.snapoffset
     end
-    SmartLootFrame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, y+65);
+    SmartLootFrame:ClearAllPoints()
+    SmartLootFrame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, y);
 end
 
 function SmartLoot:AddLootFrame(id)
-    local frame = CreateFrame("Frame", "SmartLootButtonFrame"..id, self.frame)
+    local frame = CreateFrame("Frame", "SmartLootButtonFrame"..id, self.listContent)
     local button = CreateFrame(LootButton1:GetObjectType(), "SmartLootButton"..id, frame, "LootButtonTemplate")
     local buttontext = _G["SmartLootButton"..id.."Text"]
     buttontext:SetFontObject(GameFontNormal)
@@ -469,7 +517,7 @@ function SmartLoot:AddLootFrame(id)
     button:ClearAllPoints()
     frame:ClearAllPoints()
     if (id == 1) then 
-        frame:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 16, -80)
+        frame:SetPoint("TOPLEFT", self.listContent, "TOPLEFT", 4, -3)
     else
         frame:SetPoint("TOPLEFT", self.frames[id-1], "BOTTOMLEFT", 0, -4)
     end
@@ -485,7 +533,8 @@ function SmartLoot:AddLootFrame(id)
     self.frames[id] = frame
     self.frames[id].border = fborder
     self:msg("创建: self.buttons["..id.."] = ".. button:GetName())
-    self.frame:SetHeight(self.frame:GetHeight() + frame:GetHeight())
+    button:EnableMouseWheel(1)
+    button:SetScript("OnMouseWheel", self.listWheel)
 
     self:Skin(frame)
     
@@ -595,6 +644,7 @@ function SmartLoot:SetupFrames()
     self.closebutton:SetHitRectInsets(5, 5, 5, 5)
     self.closebutton:Show()
     
+    self:SetupLootList()
     self:AddLootFrame(1)
     self.frame:Hide()
     
@@ -633,38 +683,14 @@ function SmartLoot:TestLootDisplay()
     if GetNumLootItems() > 0 then return end
     self.preview = true
     self.refreshing = true
-    local buttonFrameHeight = (SmartLootButtonFrame1 and (SmartLootButtonFrame1:GetHeight() + 4)) or 42
-    local availableHeight = math.max(0, UIParent:GetHeight() * 0.7 / self.db.profile.scale - 83)
-    local maxButtons = floor(availableHeight / buttonFrameHeight)
-    
-    self:Print("|cFF00FF00=== SmartLoot 一页显示测试 ===|r")
-    self:Print("屏幕高度: |cFFFFFF00"..UIParent:GetHeight().."|r 像素")
-    self:Print("按钮框架高度: |cFFFFFF00"..buttonFrameHeight.."|r 像素")
-    self:Print("最大显示: |cFFFFFF00"..maxButtons.."|r 个物品")
-    self:Print("当前已创建按钮: |cFFFFFF00"..self.numButtons.."|r 个")
-    
-    local testCounts = {5, 10, 15, 20, maxButtons, maxButtons + 5}
-    self:Print(" ")
-    self:Print("|cFFFF8800测试场景:|r")
-    for i, count in ipairs(testCounts) do
-        if count <= maxButtons then
-            self:Print(count.." 个物品: |cFF00FF00可以完整显示|r")
-        else
-            self:Print(count.." 个物品: |cFFFF0000会显示溢出提示|r (只显示 "..maxButtons.." 个)")
-        end
-    end
-    
-    self:Print(" ")
-    self:Print("|cFFFF8800模拟测试:|r")
-    self:Print("正在创建测试显示...")
-    
     self:Clear()
     self.refreshing = false
     self.currentloot = {}
     if self.announceModule then self.announceModule:CreateAnnounceButtons() end
     if self.announceFrame then self.announceFrame:Show() end
     
-    local testItemCount = 5
+    self.listBar:SetValue(0)
+    local testItemCount = 30
     local itemQualities = {0, 1, 2, 2, 3, 3, 3, 4}
     local itemNames = {
         "灰色测试物品",
@@ -674,7 +700,7 @@ function SmartLoot:TestLootDisplay()
         "紫色测试物品"
     }
     
-    local displayCount = min(testItemCount, maxButtons)
+    local displayCount = testItemCount
     if displayCount > self.numButtons then
         for i = (self.numButtons + 1), displayCount do
             self:AddLootFrame(i)
@@ -752,19 +778,13 @@ function SmartLoot:TestLootDisplay()
         })
     end
     
-    local frameHeight = 20 + (displayCount * (SmartLootButtonFrame1:GetHeight() + 4)) + 63
-    SmartLootFrame:SetHeight(frameHeight)
+    self:LayoutLootList(displayCount)
     
     self:UpdateWidths(displayCount, fwidth, bwidth, ofwidth)
     
     self:UpdateFrameBorders()
     
-    if testItemCount > maxButtons then
-        self:Print("|cFFFF0000测试：物品过多！|r 总共 "..testItemCount.." 个，显示 "..displayCount.." 个")
-        self.overflowText:Hide()
-    else
-        self.overflowText:Hide()
-    end
+    self.overflowText:Hide()
     
     self.frame:Show()
     self.visible = true
@@ -773,7 +793,7 @@ function SmartLoot:TestLootDisplay()
     SmartLootFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
     
     self:Print(" ")
-    self:Print("|cFF00FF00测试显示已创建！|r")
+    self:Print("|cFF00FF00测试显示已创建：30个物品，可滚动查看。|r")
     self:Print("框架宽度: |cFFFFFF00"..ofwidth.."|r 像素")
     self:Print("物品框架宽度: |cFFFFFF00"..fwidth.."|r 像素")
     self:Print("提示: 点击关闭按钮结束模拟")
