@@ -1,0 +1,811 @@
+-- 基于 XLoot 的智能拾取框架，集成通报功能
+SmartLoot = { hooks = {} }
+
+SmartLoot.revision = tonumber((string.gsub("$Revision: 1 $", "^%$Revision: (%d+) %$$", "%1")))
+
+
+local _G = getfenv(0)
+
+SmartLoot.compat = string.find(GetBuildInfo(), "^2%.")
+
+function SmartLoot:OnInitialize()
+    SmartLootDB = SmartLootDB or {}
+    SmartLootDB.profiles = SmartLootDB.profiles or {}
+    local key = SmartLootDB.profileKeys and SmartLootDB.profileKeys[UnitName("player").." - "..GetRealmName()] or "Default"
+    SmartLootDB.profiles[key] = SmartLootDB.profiles[key] or SmartLootDB.profile or {}
+    self.db = { profile = SmartLootDB.profiles[key] }
+    
+    self.overflowWarning = false
+    
+    self.dbDefaults = {
+        scale = 0.9,
+        cursor = true,
+        debug = false,
+        smartsnap = true,
+        snapoffset = 0,
+        collapse = true,
+        lootexpand = false,
+        texcolor = true,
+        lootqualityborder = true,
+        loothighlightframe = true,
+        loothighlightthreshold = 1,
+        lock = false,
+        pos = { x = (UIParent:GetWidth()/2), y = (UIParent:GetHeight()/2) },
+        forcecompat = false,
+        autoclosedelay = 0,
+        -- SmartLoot 新增配置
+        mergeItems = false,
+        showItemNumbers = true,
+        announceQualityThreshold = 1,  -- 新增：品质阈值 (0=灰色, 1=白色, 2=绿色, 3=蓝色, 4=紫色, 5=橙色)
+    };
+    local function defaults(db, values)
+        for k,v in pairs(values) do
+            if type(v)=="table" then
+                if type(db[k])~="table" then db[k]={} end
+                defaults(db[k],v)
+            elseif db[k]==nil then db[k]=v end
+        end
+    end
+    defaults(self.db.profile,self.dbDefaults)
+    self.compat = self.db.profile.forcecompat == true and true or self.compat
+    
+    self.numButtons = 0
+    self.buttons = {}
+    self.frames = {}
+    self.currentloot = {}
+    self.visible = false
+    self.loothasbeenexpanded = false
+    self:SetupFrames()
+    
+    self:LoadAnnounceModule()
+    if self.db.profile.enabled == nil then self.db.profile.enabled = true end
+
+end
+
+function SmartLoot:LoadAnnounceModule()
+    if not self.announceModule then
+        self.announceModule = SmartLootAnnounce:new(self)
+    end
+end
+
+function SmartLoot:OnEnable()
+    if self.enabled then return end
+    self.enabled = true
+    self.hooks.CloseWindows = CloseWindows
+        CloseWindows = function(ignoreCenter) return SmartLoot:CloseWindows(ignoreCenter) end
+    self.hooks.LootFrame_OnEvent = LootFrame_OnEvent
+        LootFrame_OnEvent = function(event) return SmartLoot:LootFrame_OnEvent(event or arg1 or _G.event) end
+    self.hooks.LootFrame_OnShow = LootFrame_OnShow
+        LootFrame_OnShow = function() return SmartLoot:LootFrame_OnShow() end
+    self.hooks.LootFrame_OnHide = LootFrame_OnHide
+        LootFrame_OnHide = function() return SmartLoot:LootFrame_OnHide() end
+    self.hooks.LootFrame_Update = LootFrame_Update
+        LootFrame_Update = function() return SmartLoot:LootFrame_Update() end
+    if self.compat then
+        self.hooks.LootButton_OnClick = LootButton_OnClick
+        LootButton_OnClick = function(button) return SmartLoot:OnButtonClick(button or arg1) end
+        self.hooks.LootButton_OnModifiedClick = LootButton_OnModifiedClick
+        LootButton_OnModifiedClick = function(button) return SmartLoot:OnModifiedButtonClick(button or arg1) end
+    else
+        self.hooks.LootFrameItem_OnClick = LootFrameItem_OnClick
+        LootFrameItem_OnClick = function(button) return SmartLoot:OnClick(button or arg1) end
+    end
+    self.eventFrame = self.eventFrame or CreateFrame("Frame")
+    self.eventFrame:RegisterEvent("LOOT_OPENED")
+    self.eventFrame:RegisterEvent("LOOT_SLOT_CLEARED")
+    self.eventFrame:RegisterEvent("LOOT_CLOSED")
+    self.eventFrame:SetScript("OnEvent",function()
+        if event=="LOOT_OPENED" then SmartLoot:OnOpen()
+        elseif event=="LOOT_SLOT_CLEARED" then SmartLoot:OnClear()
+        elseif event=="LOOT_CLOSED" then SmartLoot:OnClose() end
+    end)
+    
+    -- 启用通报模块
+    if self.announceModule then
+        self.announceModule:Enable()
+    end
+end
+
+function SmartLoot:OnDisable()
+    if not self.enabled then return end
+    self.enabled = false
+    if self.frame:IsShown() then self:AutoClose(true) end
+    if self.eventFrame then self.eventFrame:UnregisterAllEvents() end
+    for name, original in pairs(self.hooks) do _G[name]=original end
+    self.hooks={}
+    if self.announceModule then
+        self.announceModule:Disable()
+    end
+end
+
+do
+    if SmartLoot.compat then
+        function SmartLoot:ItemInfo(num)
+            local itemName, itemLink, itemRarity, itemLevel, itemMinLevel, itemType, itemSubType, itemStackCount, itemEquipLoc, invTexture = GetItemInfo(num)
+            return itemName, itemLink, itemRarity, itemMinLevel, itemType, itemSubType, itemStackCount, itemEquipLoc, invTexture, itemLevel
+        end
+    else
+        function SmartLoot:ItemInfo(num)
+            return GetItemInfo(num)
+        end
+    end
+end
+
+function SmartLoot:CloseWindows(ignoreCenter) 
+    local hookedresult = self.hooks.CloseWindows(ignoreCenter)
+    if self.frame and self.frame:IsShown() then 
+        self:AutoClose(true)
+        return true
+    end
+    return hookedresult
+end
+
+function SmartLoot:OnOpen()
+    self.preview = nil
+    -- 通知通报模块
+    if self.announceModule then
+        self.announceModule:OnLootOpened()
+    end
+end
+
+function SmartLoot:OnClear()
+    self.refreshing = true
+    self:Clear()
+    self:Update()
+end
+
+function SmartLoot:OnClose()
+    self:Clear()
+    
+    if self.autoCloseTimer then
+        self.autoCloseTimer:Cancel()
+        self.autoCloseTimer = nil
+    end
+end
+
+function SmartLoot:OnHide()
+    if not self.refreshing then
+        self:AutoClose(true)
+    else 
+        self.refreshing = false
+    end
+end
+
+function SmartLoot:OnClick(button)
+    if self.preview then return end
+    self.hooks.LootFrameItem_OnClick(button)
+end
+
+function SmartLoot:OnButtonClick(button)
+    if self.preview then return end
+    self.hooks.LootButton_OnClick(button)
+end
+
+function SmartLoot:OnModifiedButtonClick(button)
+    if self.preview then return end
+    self.hooks.LootButton_OnModifiedClick(button)
+end
+
+function SmartLoot:LootFrame_OnEvent(event)
+    if event ~= "LOOT_SLOT_CLEARED" then
+        self.hooks.LootFrame_OnEvent(event)
+    end
+    if event == "LOOT_OPENED" then
+        HideUIPanel(LootFrame);
+    end
+end
+
+function SmartLoot:LootFrame_OnShow()
+    self.preview = nil
+    self:msg("LootFrame_OnShow()")
+    
+    if self.autoCloseTimer then
+        self.autoCloseTimer:Cancel()
+        self.autoCloseTimer = nil
+    end
+    
+    if self:AutoClose() == nil then
+        self:Clear()
+        self:Update()
+    end
+end
+
+function SmartLoot:LootFrame_OnHide()
+end
+
+function SmartLoot:LootFrame_Update()
+    if not self:AutoClose() then
+        self:Update()
+    end
+end
+
+function SmartLoot:AutoClose(force)
+    if self.preview then
+        self.preview = nil
+        self.refreshing = true
+        self:Clear()
+        self.refreshing = false
+        self.visible = false
+        return 1
+    end
+    if (GetNumLootItems() == 0) or force then 
+        if not force and self.db.profile.autoclosedelay > 0 then
+            if not self.autoCloseTimer then
+                self.autoCloseTimer = self:StartCloseTimer(self.db.profile.autoclosedelay, function()
+                    if GetNumLootItems() == 0 then
+                        self:Clear()
+                        HideUIPanel(LootFrame)
+                        CloseLoot()
+                        self:msg("延迟自动关闭 ("..GetNumLootItems() ..")")
+                    end
+                    self.autoCloseTimer = nil
+                end)
+            end
+            return nil
+        else
+            self:Clear()
+            HideUIPanel(LootFrame)
+            CloseLoot()
+            self:msg("立即自动关闭 ("..GetNumLootItems() ..")"..(force and " 强制关闭!" or ""))
+            return 1
+        end
+    end
+    self:msg("自动关闭检查通过")
+    return nil
+end
+
+function SmartLoot:Update()
+    local db = self.db.profile
+    self.currentloot = nilTable(self.currentloot)
+    local numLoot = GetNumLootItems()
+    
+    local buttonFrameHeight = (SmartLootButtonFrame1 and (SmartLootButtonFrame1:GetHeight() + 2)) or 42
+    local availableHeight = UIParent:GetHeight() * 0.7
+    local maxButtons = floor(availableHeight / buttonFrameHeight)
+    local actualNumLoot = min(numLoot, maxButtons)
+    
+    local willOverflow = numLoot > maxButtons
+    
+    if (actualNumLoot > self.numButtons) then
+        for i = (self.numButtons + 1), actualNumLoot do
+            self:msg("添加所需框架["..(i).."], 当前按钮数 = "..SmartLoot.numButtons.." & 物品数 = "..numLoot)
+            self:AddLootFrame(i)
+        end
+    end
+    
+    local curslot, button, frame, texture, item, quantity, quality, color, textobj
+    local curshift, qualityTower, framewidth  = 0, 0, 0
+    for slot = 1, actualNumLoot do
+        texture, item, quantity, quality = GetLootSlotInfo(slot)
+        if (texture) then
+            curshift = curshift +1
+            if db.collapse then
+                button = self.buttons[curshift]
+                frame = self.frames[curshift]
+                curslot = curshift
+            else
+                button = self.buttons[slot]
+                frame = self.frames[slot]
+                curslot = slot
+            end
+            if not self.compat then
+                button:SetSlot(slot)
+            end
+            button:SetID(slot)
+            button.slot = slot
+            self:msg("附加物品["..slot.."] ["..item.."] 到槽位 ["..curslot.."], 按钮槽位 = "..button.slot);
+            color = ITEM_QUALITY_COLORS[quality]
+            qualityTower = max(qualityTower, quality)
+            SetItemButtonTexture(button, texture)
+            textobj = _G["SmartLootButton"..curslot.."Text"]
+            
+            if LootSlotIsCoin(slot) then
+                item = string.gsub(item, "\n", " ", 1, true);
+            end
+            
+            local linkitem = GetLootSlotLink(slot)
+            if not linkitem then
+                linkitem = item
+            end
+            table.insert(self.currentloot, { texture = texture, item = item, quantity = quantity, quality = quality, link = linkitem })
+            
+            if db.lootexpand then
+                textobj:SetWidth(700)
+            else
+                textobj:SetWidth(155)
+            end
+            textobj:SetVertexColor(color.r, color.g, color.b);
+            textobj:SetText(item);
+            
+            if LootSlotIsCoin(slot) then
+                textobj:SetPoint("TOPLEFT", button, "TOPLEFT", 42, 2)
+                textobj:SetHeight(SmartLootButton1:GetHeight()+1)
+            else
+                textobj:SetPoint("TOPLEFT", button, "TOPLEFT", 42, -12)
+                textobj:SetHeight(10)
+            end
+            
+            if db.lootqualityborder then
+                frame:SetBackdropBorderColor(color.r, color.g, color.b, 1)
+                button.wrapper:SetBackdropBorderColor(color.r, color.g, color.b, 1)          
+            end
+            
+            if LootSlotIsItem(slot) and quality >= db.loothighlightthreshold then
+                local r, g, b, hex = GetItemQualityColor(quality)
+                if db.texcolor then
+                    button.border:SetVertexColor(r, g, b)
+                    button.border:Show()
+                else button.border:Hide() end
+                if db.loothighlightframe then
+                    frame.border:SetVertexColor(r, g, b)
+                    frame.border:Show()
+                else  frame.border:Hide() end
+            else
+                button.border:Hide()
+                frame.border:Hide()
+            end
+            
+            if db.lootexpand then 
+                framewidth = max(framewidth, textobj:GetStringWidth())
+            end
+            
+            SetItemButtonCount(button, quantity)
+            button.quality = quality
+            button:Show()
+            frame:Show()
+            
+        elseif not db.collapse then
+            curshift = curshift + 1
+            self.buttons[slot]:Hide()
+            self:msg("隐藏槽位 "..slot..", 当前位移: "..curshift)
+        end
+    end
+    
+    SmartLootFrame:SetScale(db.scale)
+    local color = ITEM_QUALITY_COLORS[qualityTower]
+        
+    SmartLootFrame:SetHeight(20 + (curshift*(SmartLootButtonFrame1:GetHeight()+2))+63)
+    
+    if db.lootexpand then
+        self.loothasbeenexpanded = true
+        local fwidth, bwidth = (self.buttons[1]:GetWidth() + framewidth + 21), -(framewidth + 16)
+        if fwidth<150 then 
+        bwidth = -(150-self.buttons[1]:GetWidth() -5)
+        fwidth = 150 end
+        self:UpdateWidths(curshift, fwidth, bwidth, fwidth+24)
+    else
+        self.loothasbeenexpanded = false
+        self:UpdateWidths(table.getn(self.frames), 200, -163, 222)
+    end
+        
+    
+    if db.cursor then
+        self:PositionAtCursor()
+    end
+    
+    self.frame:Show()
+    
+    if willOverflow then
+        self:Print("|cFFFF0000物品过多！|r 共 "..numLoot.." 个物品，当前显示 "..curshift.." 个")
+        self.overflowText:Hide()
+    else
+        self.overflowText:Hide()
+    end
+    
+    self:msg("显示位置: "..SmartLootFrame:GetLeft().." "..SmartLootFrame:GetTop());
+    self.visible = true
+    
+    if self:AutoClose() then
+        self:msg("可能的挂起框架。正在关闭.. "..numLoot..", "..curshift)
+    end
+
+    self:UpdateFrameBorders()
+
+end
+
+ function SmartLoot:UpdateWidths(framenum, fwidth, bwidth, ofwidth)
+    for i = 1, framenum do
+        self.frames[i]:SetWidth(fwidth)
+        self.buttons[i]:SetHitRectInsets(0, bwidth, 0, -1)
+        self:QualityBorderResize(self.frames[i])
+    end
+    self.frame:SetWidth(ofwidth)
+end
+
+function SmartLoot:UpdateFrameBorders()
+    local frameWidth = self.frame:GetWidth()
+    local frameHeight = self.frame:GetHeight()
+    
+    FTL:ClearAllPoints()
+    FTL:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 5, -5)
+    TB:ClearAllPoints()
+    TB:SetPoint("CENTER", FTL, "CENTER", 0, 0)
+    
+    if IsFishingLoot() then
+        TB:SetTexture("Interface\\LootFrame\\FishingLoot-Icon")
+    else
+        TB:SetTexture("Interface\\TargetingFrame\\TargetDead")
+    end
+end 
+
+function SmartLoot:PositionAtCursor()
+    x, y = GetCursorPosition()
+    local s = SmartLootFrame:GetEffectiveScale()
+    x = (x / s) - 30
+    y = (y / s) + 30
+    local screenWidth = GetScreenWidth()
+    if (UIParent:GetWidth() > screenWidth) then screenWidth = UIParent:GetWidth() end
+    local screenHeight = GetScreenHeight()
+    local windowWidth = SmartLootFrame:GetWidth()
+    local windowHeight = SmartLootFrame:GetHeight()
+    if (x + windowWidth) > screenWidth then x = screenWidth - windowWidth end
+    if y > screenHeight then y = screenHeight end
+    if x < 0 then x = 0 end
+    if (y - windowHeight) < 0 then y = windowHeight end
+    LootFrame:ClearAllPoints()
+    if (self.db.profile.smartsnap and self.visible) then
+        x = SmartLootFrame:GetLeft();
+    else 
+        x = x + self.db.profile.snapoffset
+    end
+    SmartLootFrame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, y+65);
+end
+
+function SmartLoot:AddLootFrame(id)
+    local frame = CreateFrame("Frame", "SmartLootButtonFrame"..id, self.frame)
+    local button = CreateFrame(LootButton1:GetObjectType(), "SmartLootButton"..id, frame, "LootButtonTemplate")
+    local buttontext = _G["SmartLootButton"..id.."Text"]
+    local font = {buttontext:GetFont()}
+    font[2] = 10
+    buttontext:SetDrawLayer("OVERLAY") 
+    buttontext:SetHeight(10)
+    button:SetHitRectInsets(0, -165, 0, -1)
+    local border = self:QualityBorder(button)
+    local fborder = self:QualityBorder(frame)
+    button.wrapper = self:ItemButtonWrapper(button, 6, 6)
+    fborder:SetHeight(fborder:GetHeight() -3)
+    fborder:SetPoint("CENTER", frame, "CENTER", 4, .5)
+    fborder:SetAlpha(0.3)
+    frame:SetWidth(200)
+    frame:SetHeight(button:GetHeight()+1)
+    button:ClearAllPoints()
+    frame:ClearAllPoints()
+    if (id == 1) then 
+        frame:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 10, -10-65)
+    else
+        frame:SetPoint("TOPLEFT", self.frames[id-1], "BOTTOMLEFT", 0, -2)
+    end
+    button:SetPoint("LEFT", frame, "LEFT")
+    button:RegisterForDrag("LeftButton")
+    button:SetScript("OnDragStart", function() self:DragStart() end)
+    button:SetScript("OnDragStop", function() self:DragStop() end)
+    local originalClick = button:GetScript("OnClick")
+    button:SetScript("OnClick", function() if not self.preview and originalClick then originalClick() end end)
+    button:SetScript("OnEnter",     function() if self.preview then return end; local slot = this:GetID(); if ( LootSlotIsItem(slot) ) then   GameTooltip:SetOwner(this, "ANCHOR_RIGHT"); GameTooltip:SetLootItem(slot); CursorUpdate(); end end )
+    self.buttons[id] = button
+    self.buttons[id].border = border
+    self.frames[id] = frame
+    self.frames[id].border = fborder
+    self:msg("创建: self.buttons["..id.."] = ".. button:GetName())
+    self.frame:SetHeight(self.frame:GetHeight() + frame:GetHeight())
+
+    self:Skin(frame)
+    
+    button:DisableDrawLayer("ARTWORK")
+    button:Hide()
+    frame:Hide()
+    self.numButtons = self.numButtons +1
+end
+
+function SmartLoot:DragStart() 
+    if not self.db.profile.lock then 
+        SmartLootFrame:StartMoving() 
+    end
+end
+
+function SmartLoot:DragStop()
+    if not self.db.profile.lock then 
+        SmartLootFrame:StopMovingOrSizing()
+        self.db.profile.pos.x = SmartLootFrame:GetLeft()
+        self.db.profile.pos.y = SmartLootFrame:GetTop()
+        SmartLoot:msg("设置位置: "..self.db.profile.pos.x.." "..self.db.profile.pos.y) 
+    end
+end 
+
+function SmartLoot:SetupFrames()
+    self.frame = CreateFrame("Frame", "SmartLootFrame", UIParent)
+    self.frame:SetFrameStrata("DIALOG")
+    self.frame:SetFrameLevel(5)
+    self.frame:SetWidth(222)
+    self.frame:SetHeight(20)
+    self.frame:SetMovable(1)
+    if not self.db.profile.lock then
+        self.frame:EnableMouse(1)
+    else
+        self.frame:EnableMouse(0)
+    end
+    self.frame:RegisterForDrag("LeftButton")
+    self.frame:SetScript("OnDragStart", function() SmartLoot:DragStart() end)
+    self.frame:SetScript("OnDragStop", function() SmartLoot:DragStop() end)
+    self.frame:SetScript("OnHide", function() SmartLoot:OnHide() end) 
+
+    self.frame:ClearAllPoints()
+    if not self.db.profile.cursor then
+        self.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", self.db.profile.pos.x, self.db.profile.pos.y)
+    end
+
+    TB = self.frame:CreateTexture(nil,"OVERLAY");
+    TB:SetWidth(46);
+    TB:SetHeight(46);
+
+    self.frame:SetBackdrop({
+        bgFile="Interface\\DialogFrame\\UI-DialogBox-Background",
+        edgeFile="Interface\\DialogFrame\\UI-DialogBox-Border",
+        tile=true,tileSize=32,edgeSize=32,
+        insets={left=8,right=8,top=8,bottom=8}
+    })
+    FTL = self.frame:CreateTexture(nil,"ARTWORK")
+    FTL:SetTexture("Interface\\LootFrame\\UI-LootPanel")
+    FTL:SetTexCoord(0,0.25,0,0.25)
+    FTL:SetWidth(54); FTL:SetHeight(54)
+    FTC = self.frame:CreateTexture(nil,"OVERLAY")
+    FTC:SetWidth(128); FTC:SetHeight(32)
+    FTC:SetTexture("Interface\\DialogFrame\\UI-DialogBox-Header")
+    FTC:SetPoint("TOP",self.frame,"TOP",0,0)
+
+    WPM = self.frame:CreateFontString(nil,"OVERLAY", "GameFontNormal")
+    WPM:SetPoint("CENTER",FTC,"CENTER",0,0)
+    WPM:SetText("物品")
+    
+    self.overflowText = self.frame:CreateFontString(nil, "OVERLAY", "GameFontRedSmall")
+    self.overflowText:SetPoint("TOP", self.frame, "TOP", 0, -75)
+    self.overflowText:SetWidth(200)
+    self.overflowText:SetJustifyH("CENTER")
+    self.overflowText:SetJustifyV("TOP")
+    self.overflowText:Hide()
+   
+   self.frame:SetScale(self.db.profile.scale)
+    
+    self.closebutton = CreateFrame("Button", "SmartLootCloseButton", SmartLootFrame)
+    self.closebutton:SetScript("OnClick", function() 
+        SmartLoot:AutoClose(true)
+    end)
+    self.closebutton:SetFrameLevel(8)
+    self.closebutton:SetWidth(32)
+    self.closebutton:SetHeight(32)
+    self.closebutton:SetNormalTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Up")
+    self.closebutton:SetPushedTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Down")
+    self.closebutton:SetHighlightTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight")
+    self.closebutton:ClearAllPoints()
+    self.closebutton:SetPoint("TOPRIGHT", SmartLootFrame, "TOPRIGHT", 1, -7)
+    self.closebutton:SetHitRectInsets(5, 5, 5, 5)
+    self.closebutton:Show()
+    
+    self:AddLootFrame(1)
+    self.frame:Hide()
+    
+    -- 创建通报按钮区域
+    self:CreateAnnounceArea()
+end 
+
+function SmartLoot:CreateAnnounceArea()
+    -- 通报按钮将在 SmartLootAnnounce.lua 中创建
+    -- 这里预留位置
+    self.announceFrame = CreateFrame("Frame", "SmartLootAnnounceFrame", self.frame)
+    self.announceFrame:SetWidth(180)
+    self.announceFrame:SetHeight(30)
+    self.announceFrame:SetPoint("TOP", self.frame, "TOP", 0, -40)
+end
+
+function SmartLoot:msg( text )
+    if self.db.profile.debug then 
+        DEFAULT_CHAT_FRAME:AddMessage("|cff7fff7fSmartLoot|r: "..text);
+    end
+end
+
+function SmartLoot:Clear()
+    for slot, button in pairs(self.buttons) do
+        SetItemButtonCount(button, 0)
+        button:Hide()
+        self.frames[slot]:Hide()
+    end
+    if GetNumLootItems() < 1 then
+        self.visible = false
+    end
+    SmartLootFrame:Hide()
+end
+
+function SmartLoot:TestLootDisplay()
+    if GetNumLootItems() > 0 then return end
+    self.preview = true
+    self.refreshing = true
+    local buttonFrameHeight = (SmartLootButtonFrame1 and (SmartLootButtonFrame1:GetHeight() + 2)) or 42
+    local availableHeight = UIParent:GetHeight() * 0.7
+    local maxButtons = floor(availableHeight / buttonFrameHeight)
+    
+    self:Print("|cFF00FF00=== SmartLoot 一页显示测试 ===|r")
+    self:Print("屏幕高度: |cFFFFFF00"..UIParent:GetHeight().."|r 像素")
+    self:Print("按钮框架高度: |cFFFFFF00"..buttonFrameHeight.."|r 像素")
+    self:Print("最大显示: |cFFFFFF00"..maxButtons.."|r 个物品")
+    self:Print("当前已创建按钮: |cFFFFFF00"..self.numButtons.."|r 个")
+    
+    local testCounts = {5, 10, 15, 20, maxButtons, maxButtons + 5}
+    self:Print(" ")
+    self:Print("|cFFFF8800测试场景:|r")
+    for i, count in ipairs(testCounts) do
+        if count <= maxButtons then
+            self:Print(count.." 个物品: |cFF00FF00可以完整显示|r")
+        else
+            self:Print(count.." 个物品: |cFFFF0000会显示溢出提示|r (只显示 "..maxButtons.." 个)")
+        end
+    end
+    
+    self:Print(" ")
+    self:Print("|cFFFF8800模拟测试:|r")
+    self:Print("正在创建测试显示...")
+    
+    self:Clear()
+    self.refreshing = false
+    self.currentloot = {}
+    if self.announceModule then self.announceModule:CreateAnnounceButtons() end
+    if self.announceFrame then self.announceFrame:Show() end
+    
+    local testItemCount = 5
+    local itemQualities = {0, 1, 2, 2, 3, 3, 3, 4}
+    local itemNames = {
+        "灰色测试物品",
+        "白色测试物品", 
+        "绿色测试物品",
+        "蓝色测试物品",
+        "紫色测试物品"
+    }
+    
+    local displayCount = min(testItemCount, maxButtons)
+    if displayCount > self.numButtons then
+        for i = (self.numButtons + 1), displayCount do
+            self:AddLootFrame(i)
+        end
+    end
+    
+    local framewidth = 0
+    for i = 1, displayCount do
+        local qualityIndex = math.random(1, table.getn(itemQualities))
+        local quality = itemQualities[qualityIndex]
+        local itemName = itemNames[min(quality + 1, table.getn(itemNames))]
+        local fullName = itemName.." x"..i
+        
+        local tempFontString = UIParent:CreateFontString()
+        tempFontString:SetFontObject(GameFontNormal)
+        tempFontString:SetText(fullName)
+        local textWidth = tempFontString:GetStringWidth()
+        tempFontString:Hide()
+        
+        framewidth = math.max(framewidth, textWidth)
+    end
+    
+    local db = self.db.profile
+    local fwidth, bwidth, ofwidth
+    
+    if db.lootexpand then
+        fwidth = (self.buttons[1]:GetWidth() + framewidth + 21)
+        bwidth = -(framewidth + 16)
+        if fwidth < 150 then 
+            bwidth = -(150 - self.buttons[1]:GetWidth() - 5)
+            fwidth = 150 
+        end
+        ofwidth = fwidth + 24
+    else
+        fwidth = 200
+        bwidth = -163
+        ofwidth = 222
+    end
+    
+    for i = 1, displayCount do
+        local qualityIndex = math.random(1, table.getn(itemQualities))
+        local quality = itemQualities[qualityIndex]
+        local itemName = itemNames[min(quality + 1, table.getn(itemNames))]
+        local button = self.buttons[i]
+        local frame = self.frames[i]
+        local color = ITEM_QUALITY_COLORS[quality]
+        
+        SetItemButtonTexture(button, "Interface\\Icons\\INV_Misc_QuestionMark")
+        local textobj = _G["SmartLootButton"..i.."Text"]
+        textobj:SetText(itemName.." x"..i)
+        textobj:SetVertexColor(color.r, color.g, color.b)
+        
+        if db.lootexpand then
+            textobj:SetWidth(700)
+        else
+            textobj:SetWidth(155)
+        end
+        
+        SetItemButtonCount(button, math.random(1, 5))
+        
+        if db.lootqualityborder then
+            frame:SetBackdropBorderColor(color.r, color.g, color.b, 1)
+            button.wrapper:SetBackdropBorderColor(color.r, color.g, color.b, 1)
+        end
+        
+        button:Show()
+        frame:Show()
+        
+        table.insert(self.currentloot, {
+            texture = "Interface\\Icons\\INV_Misc_QuestionMark",
+            item = itemName.." x"..i,
+            quantity = math.random(1, 5),
+            quality = quality,
+            link = "|cFF"..string.format("%02x%02x%02x", color.r*255, color.g*255, color.b*255)..itemName.." x"..i.."|r"
+        })
+    end
+    
+    local frameHeight = 20 + (displayCount * (SmartLootButtonFrame1:GetHeight() + 2)) + 63
+    SmartLootFrame:SetHeight(frameHeight)
+    
+    self:UpdateWidths(displayCount, fwidth, bwidth, ofwidth)
+    
+    self:UpdateFrameBorders()
+    
+    if testItemCount > maxButtons then
+        self:Print("|cFFFF0000测试：物品过多！|r 总共 "..testItemCount.." 个，显示 "..displayCount.." 个")
+        self.overflowText:Hide()
+    else
+        self.overflowText:Hide()
+    end
+    
+    self.frame:Show()
+    self.visible = true
+    
+    SmartLootFrame:ClearAllPoints()
+    SmartLootFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+    
+    self:Print(" ")
+    self:Print("|cFF00FF00测试显示已创建！|r")
+    self:Print("框架宽度: |cFFFFFF00"..ofwidth.."|r 像素")
+    self:Print("物品框架宽度: |cFFFFFF00"..fwidth.."|r 像素")
+    self:Print("提示: 点击关闭按钮结束模拟")
+end
+
+---- Utility Functions ----
+
+---- nilTable(table tableToNil) returns empty tableToNil
+if SmartLoot.compat then
+    tsetn = function() end
+else
+    tsetn = table.setn
+end
+function nilTable(tableToNil)
+    if (not (type(tableToNil) == "table")) then
+        return tableToNil;
+    end
+
+    for key, value in pairs(tableToNil) do
+        if type(value) == "table" then
+            nilTable(value)
+        end
+        tableToNil[key] = nil;
+    end
+
+    tsetn(tableToNil, 0);
+    return tableToNil;
+end
+function SmartLoot:Print(text)
+    DEFAULT_CHAT_FRAME:AddMessage(text)
+end
+
+function SmartLoot:StartCloseTimer(delay, callback)
+    local timer=CreateFrame("Frame")
+    local expires=GetTime()+delay
+    timer.Cancel=function(frame) frame:SetScript("OnUpdate",nil); frame:Hide() end
+    timer:SetScript("OnUpdate",function()
+        if GetTime()>=expires then timer:Cancel(); callback() end
+    end)
+    return timer
+end
+
+local loader=CreateFrame("Frame")
+loader:RegisterEvent("PLAYER_LOGIN")
+loader:SetScript("OnEvent",function()
+    loader:UnregisterEvent("PLAYER_LOGIN")
+    SmartLoot:OnInitialize()
+    SmartLoot_RegisterSettings()
+end)
