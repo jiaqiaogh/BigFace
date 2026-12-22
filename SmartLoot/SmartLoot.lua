@@ -410,16 +410,15 @@ end
         self:QualityBorderResize(self.frames[i])
     end
     self.frame:SetWidth(ofwidth)
+    if self.headerMiddle then self.headerMiddle:SetWidth(math.max(1, ofwidth - 112)) end
 end
 
 function SmartLoot:UpdateFrameBorders()
     local frameWidth = self.frame:GetWidth()
     local frameHeight = self.frame:GetHeight()
     
-    FTL:ClearAllPoints()
-    FTL:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 5, -5)
-    TB:ClearAllPoints()
-    TB:SetPoint("CENTER", FTL, "CENTER", 0, 0)
+    -- Native 1.12.1 LootFrame header: preserve portrait and close-button ends.
+    self.headerMiddle:SetWidth(math.max(1, frameWidth - 112))
     
     if IsFishingLoot() then
         TB:SetTexture("Interface\\LootFrame\\FishingLoot-Icon")
@@ -534,29 +533,45 @@ function SmartLoot:SetupFrames()
         self.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", self.db.profile.pos.x, self.db.profile.pos.y)
     end
 
-    TB = self.frame:CreateTexture(nil,"OVERLAY");
-    TB:SetWidth(46);
-    TB:SetHeight(46);
-
-    self.frame:SetBackdrop({
+    -- LootFrame.xml (1.12.1): 256x256 atlas, portrait 58x58 at (10,-8).
+    -- Keep the original header ends at 1:1; only the middle follows dynamic width.
+    local body = CreateFrame("Frame", nil, self.frame)
+    body:SetFrameLevel(self.frame:GetFrameLevel())
+    body:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 0, -65)
+    body:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMRIGHT", 0, 0)
+    body:SetBackdrop({
         bgFile="Interface\\DialogFrame\\UI-DialogBox-Background",
         edgeFile="Interface\\DialogFrame\\UI-DialogBox-Border",
         tile=true,tileSize=32,edgeSize=32,
         insets={left=8,right=8,top=8,bottom=8}
     })
-    FTL = self.frame:CreateTexture(nil,"ARTWORK")
-    FTL:SetTexture("Interface\\LootFrame\\UI-LootPanel")
-    FTL:SetTexCoord(0,0.25,0,0.25)
-    FTL:SetWidth(54); FTL:SetHeight(54)
-    FTC = self.frame:CreateTexture(nil,"OVERLAY")
-    FTC:SetWidth(128); FTC:SetHeight(32)
-    FTC:SetTexture("Interface\\DialogFrame\\UI-DialogBox-Header")
-    FTC:SetPoint("TOP",self.frame,"TOP",0,0)
+    self.body = body
 
-    WPM = self.frame:CreateFontString(nil,"OVERLAY", "GameFontNormal")
-    WPM:SetPoint("CENTER",FTC,"CENTER",0,0)
+    TB = self.frame:CreateTexture(nil,"BORDER")
+    TB:SetWidth(58)
+    TB:SetHeight(58)
+    TB:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 10, -8)
+    TB:SetTexture("Interface\\TargetingFrame\\TargetDead")
+
+    local function headerSlice(left, right, width)
+        local tex = self.frame:CreateTexture(nil,"ARTWORK")
+        tex:SetTexture("Interface\\LootFrame\\UI-LootPanel")
+        tex:SetTexCoord(left/256,right/256,0,76/256)
+        tex:SetWidth(width)
+        tex:SetHeight(76)
+        return tex
+    end
+    FTL = headerSlice(0,80,80)
+    FTL:SetPoint("TOPLEFT",self.frame,"TOPLEFT",0,0)
+    self.headerMiddle = headerSlice(80,159,self.frame:GetWidth()-112)
+    self.headerMiddle:SetPoint("TOPLEFT",FTL,"TOPRIGHT",0,0)
+    FTC = headerSlice(159,191,32)
+    FTC:SetPoint("TOPRIGHT",self.frame,"TOPRIGHT",0,0)
+
+    WPM = self.frame:CreateFontString(nil,"OVERLAY","GameFontNormal")
+    WPM:SetPoint("TOP",self.frame,"TOP",20.5,-26)
     WPM:SetText("物品")
-    
+
     self.overflowText = self.frame:CreateFontString(nil, "OVERLAY", "GameFontRedSmall")
     self.overflowText:SetPoint("TOP", self.frame, "TOP", 0, -75)
     self.overflowText:SetWidth(200)
@@ -577,7 +592,7 @@ function SmartLoot:SetupFrames()
     self.closebutton:SetPushedTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Down")
     self.closebutton:SetHighlightTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight")
     self.closebutton:ClearAllPoints()
-    self.closebutton:SetPoint("TOPRIGHT", SmartLootFrame, "TOPRIGHT", 1, -7)
+    self.closebutton:SetPoint("CENTER", SmartLootFrame, "TOPRIGHT", -16, -26)
     self.closebutton:SetHitRectInsets(5, 5, 5, 5)
     self.closebutton:Show()
     
@@ -594,7 +609,7 @@ function SmartLoot:CreateAnnounceArea()
     self.announceFrame = CreateFrame("Frame", "SmartLootAnnounceFrame", self.frame)
     self.announceFrame:SetWidth(180)
     self.announceFrame:SetHeight(30)
-    self.announceFrame:SetPoint("TOP", self.frame, "TOP", 0, -40)
+    self.announceFrame:SetPoint("TOP", self.frame, "TOP", 20.5, -40)
 end
 
 function SmartLoot:msg( text )
