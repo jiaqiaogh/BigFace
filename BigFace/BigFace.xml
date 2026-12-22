@@ -1,0 +1,91 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/
+C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
+	<Script file="BigFaceGlobalString.lua"/>
+	<Script file="BigFaceUtils.lua"/>
+	<Script file="BigFace.lua"/>
+	<GameTooltip name="BigFaceTooltip" frameStrata="TOOLTIP" hidden="true" inherits="GameTooltipTemplate">
+		<Scripts>
+			<OnLoad>
+				this:SetOwner(UIParent, "ANCHOR_NONE");
+			</OnLoad>
+		</Scripts>
+	</GameTooltip>
+	<Button name="BigFaceMinimapButton" frameStrata="LOW" parent="Minimap">
+		<Size>
+			<AbsDimension x="34" y="34"/>
+		</Size>
+		<Anchors>
+			<Anchor point="CENTER" relativeTo="MinimapBackdrop">
+				<Offset>
+					<AbsDimension x="-63" y="-13"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+		<Frames>
+			<Frame name="$parentDropDown" inherits="UIDropDownMenuTemplate" id="1" hidden="true">
+				<Anchors>
+					<Anchor point="TOP">
+						<Offset>
+							<AbsDimension x="0" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+				<Scripts>
+					<OnLoad>
+						BigFaceMiniButtonDropDown_OnLoad();
+					</OnLoad>
+					<OnShow>
+						BigFaceMiniButtonDropDown_OnLoad();
+					</OnShow>
+				</Scripts>
+			</Frame>
+		</Frames>
+		<Scripts>
+			<OnLoad>
+				this:RegisterForClicks("LeftButtonUp", "RightButtonUp");
+			</OnLoad>
+			<OnShow>
+				this:SetFrameLevel(Minimap:GetFrameLevel()+1);
+			</OnShow>
+			<OnClick>
+				BigFaceMiniButton_OnClick(arg1);
+			</OnClick>
+			<OnUpdate>
+				BigFace_OnUpdate(arg1);
+			</OnUpdate>
+		</Scripts>
+		<NormalTexture file="Interface\AddOns\BigFace\TGA\BigFaceMiniButton"/>
+		<PushedTexture file="Interface\AddOns\BigFace\TGA\BigFaceMiniButton-Pushed"/>
+		<HighlightTexture alphaMode="ADD" file="Interface\Minimap\UI-Minimap-ZoomButton-Highlight"/>
+	</Button>
+
+	<Button name="BigFaceMenuButtonOptions" inherits="GameMenuButtonTemplate" parent="GameMenuFrame">
+		<Anchors>
+			<Anchor point="CENTER" relativePoint="TOP">
+				<Offset>
+					<AbsDimension x="0" y="-37"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+		<Scripts>
+			<OnShow>
+				this:SetText(BF_NAME);
+			</OnShow>
+			<OnClick>
+				PlaySound("igMainMenuOption");
+				ShowUIPanel(ModManagementFrame);
+			</OnClick>
+		</Scripts>
+	</Button>
+
+	<Frame name="BigFaceFrame" parent="UIParent" hidden="true">
+		<Scripts>
+			<OnLoad>
+				BigFace_OnInit();
+			</OnLoad>
+			<OnEvent>
+				BigFace_OnEvent(event);
+			</OnEvent>
+		</Scripts>
+	</Frame>
+</Ui>
