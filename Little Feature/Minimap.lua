@@ -1,23 +1,11 @@
--- Shared settings and optional BigFace registration.
-local options = {}
-local icon = "Interface\\Icons\\Spell_Nature_BloodLust"
-function BuffMaster_RegisterMod(mod, texture, title, description, callback) end
-function BuffMaster_RegisterCheckBox(mod, caption, tooltip, key, default, callback)
-    table.insert(options, {caption=caption, key=key, default=default, callback=callback})
-end
-local function apply(option, value)
-    BuffMasterSettings[option.key] = value
-    option.callback(value)
-end
-local function openDebuffs()
-    if BuffMaster_OpenDebuffOptions then BuffMaster_OpenDebuffOptions() end
-end
-local function MakeSettings(title, texture, db, options, angle, prefix, advancedCallback)
-    local icon = CreateFrame("Button",prefix.."MapButton",Minimap)
+-- BigFace UI template v1.0 | BanzaiAlert 2026.12.21.11
+function LittleFeature_CreateMapButton(name, texture, title, x, y)
+    local icon = CreateFrame("Button",name.."MapButton",Minimap)
     icon:SetWidth(32)
     icon:SetHeight(32)
     icon:SetFrameStrata("DIALOG")
     icon:SetFrameLevel(Minimap:GetFrameLevel()+8)
+    icon:SetPoint("CENTER",Minimap,"CENTER",x or -56,y or -56)
     icon:RegisterForClicks("LeftButtonUp")
     local face = icon:CreateTexture(nil,"ARTWORK")
     face:SetTexture(texture)
@@ -32,10 +20,12 @@ local function MakeSettings(title, texture, db, options, angle, prefix, advanced
     end
     local function release() press(false) end
     release()
-    icon:SetScript("OnMouseDown",function() if arg1=="LeftButton" then press(true) end end)
+    icon:SetScript("OnMouseDown",function()
+        if arg1=="LeftButton" then press(true) end
+    end)
     icon:SetScript("OnMouseUp",release)
     icon:SetScript("OnHide",release)
-    local rim=icon:CreateTexture(nil,"OVERLAY")
+    local rim = icon:CreateTexture(nil,"OVERLAY")
     rim:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
     rim:SetWidth(54)
     rim:SetHeight(54)
@@ -48,6 +38,11 @@ local function MakeSettings(title, texture, db, options, angle, prefix, advanced
         GameTooltip:Show()
     end)
     icon:SetScript("OnLeave",function() press(false) GameTooltip:Hide() end)
+
+    return icon
+end
+
+function LittleFeature_EnableMapPosition(icon, db, angle)
     local function offset(degrees)
         local a=math.rad(degrees)
         local r=Minimap:GetWidth()/2+8
@@ -136,75 +131,7 @@ local function MakeSettings(title, texture, db, options, angle, prefix, advanced
     icon:SetScript("OnDragStop",function()
         icon:SetScript("OnUpdate",nil)
         dragging=false
-        release()
+        if icon:GetScript("OnMouseUp") then icon:GetScript("OnMouseUp")() end
         avoidOverlap()
     end)
-    local box=CreateFrame("Frame",prefix.."Menu",UIParent)
-    box:Hide()
-    box:SetFrameStrata("DIALOG")
-    box:SetWidth(290)
-    box:SetHeight(92+29*table.getn(options))
-    box:SetPoint("TOPRIGHT",icon,"BOTTOMLEFT",0,0)
-    local outside=CreateFrame("Frame",nil,UIParent)
-    outside:Hide()
-    outside:SetFrameStrata("HIGH")
-    outside:SetAllPoints(UIParent)
-    outside:EnableMouse(true)
-    local function hideMenu() box:Hide() end
-    outside:SetScript("OnMouseDown",hideMenu)
-    box:SetScript("OnShow",function() outside:Show() end)
-    box:SetScript("OnHide",function() outside:Hide() end)
-    box:SetClampedToScreen(true)
-    box:EnableMouse(true)
-    box:SetBackdrop({bgFile="Interface\\DialogFrame\\UI-DialogBox-Background",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",tile=true,tileSize=32,edgeSize=16,insets={left=4,right=4,top=4,bottom=4}})
-    table.insert(UISpecialFrames,prefix.."Menu")
-    local label=box:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
-    label:SetPoint("TOPLEFT",box,"TOPLEFT",18,-16)
-    label:SetText(title)
-    local close=CreateFrame("Button",prefix.."Close",box,"UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT",box,"TOPRIGHT",-3,-3)
-    close:SetScript("OnClick",hideMenu)
-    for i,opt in ipairs(options) do
-        local option=opt
-        if db[option[1]]==nil then db[option[1]]=option[3] end
-        option[4](db[option[1]])
-        local b=CreateFrame("CheckButton",prefix.."Option"..option[1],box,"UICheckButtonTemplate")
-        b:SetPoint("TOPLEFT",box,"TOPLEFT",13,-43-(i-1)*29)
-        b:SetWidth(26)
-        b:SetHeight(26)
-        getglobal(b:GetName().."Text"):SetText(option[2])
-        b:SetHitRectInsets(0,-220,0,0)
-        b:SetChecked(db[option[1]]==1)
-        b:SetScript("OnClick",function()
-            local v=b:GetChecked() and 1 or 0
-            db[option[1]]=v
-            option[4](v)
-        end)
-    end
-    local advanced=CreateFrame("Button",prefix.."Advanced",box,"UIPanelButtonTemplate")
-    advanced:SetWidth(206); advanced:SetHeight(25)
-    advanced:SetPoint("BOTTOM",box,"BOTTOM",0,14)
-    advanced:SetText("DEBUFF 设置")
-    advanced:SetScript("OnClick",function() box:Hide(); advancedCallback() end)
-    icon:SetScript("OnClick",function()
-        GameTooltip:Hide()
-        if box:IsShown() then box:Hide() else box:Show() end
-    end)
 end
-local function standalone()
-    local entries={}
-    for i,opt in ipairs(options) do
-        local option=opt
-        table.insert(entries,{option.key,option.caption,option.default,function(v) apply(option,v) end})
-    end
-    MakeSettings(BUFFMASTER_TITLE or "BUFF倒计时",icon,BuffMasterSettings,entries,225,"BuffMaster",openDebuffs)
-end
-local frame = CreateFrame("Frame")
-frame:RegisterEvent("PLAYER_LOGIN")
-frame:SetScript("OnEvent", function()
-    BuffMasterSettings = BuffMasterSettings or {}
-    for i, option in ipairs(options) do
-        if BuffMasterSettings[option.key] == nil then BuffMasterSettings[option.key] = option.default end
-    end
-    standalone()
-end)
