@@ -146,7 +146,7 @@ local function registerBigFace()
         or not ModManagement_RegisterButton or not BigFace_SetModVariable
         or not BigFace_Config or not BigFace_ModOptionConfig then return false end
     local key="BanzaiAlert"
-    ModManagement_RegisterMod(key,"Interface\\Icons\\Ability_Warrior_WarCry","仇恨警报","",nil)
+    ModManagement_RegisterMod(key,"Interface\\Icons\\Ability_Warrior_PunishingBlow","仇恨警报","",nil)
     local options={{"sound","声音"},{"message","文字"},{"onlyInGroup","仅组队"},{"flash","闪光"},{"lost","失去仇恨提示"}}
     for _,entry in ipairs(options) do
         local setting=entry[1]
@@ -177,7 +177,7 @@ local function registerBigFace()
 end
 
 local function buildMenu()
-    local icon = LittleFeature_CreateMapButton("BanzaiAlert", "Interface\\Icons\\Ability_Warrior_WarCry", "仇恨警报")
+    local icon = LittleFeature_CreateMapButton("BanzaiAlert", "Interface\\Icons\\Ability_Warrior_PunishingBlow", "仇恨警报")
     LittleFeature_EnableMapPosition(icon, db, 225)
     local box, option = LittleFeature_CreateMenu("BanzaiAlert", icon, "仇恨警报", db, 304)
     box:SetWidth(242)
