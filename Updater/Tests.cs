@@ -171,7 +171,11 @@ static class Tests {
             var localToc=Path.Combine(folder,"Test","Test.toc");
             File.WriteAllText(localToc,body.Replace("2026.12.21","2026.12.22"));
             e.CompareLocal();
-            Assert(e.Items.Any(i=>i.local=="2.0-2026.12.22"&&i.status=="newer"),"protect newer local date");
+            Assert(e.Items.Any(i=>i.local=="2.0-2026.12.22"&&i.status=="available"),"allow remote rollback");
+            File.WriteAllText(localToc,body.Replace("2.0-2026.12.21","2.0.0-2026.12.21"));
+            e.CompareLocal();
+            Assert(e.Items.Any(i=>i.local=="2.0.0-2026.12.21"&&i.status=="available"),"allow base version correction");
+            Assert(e.Install(-1,p)==1&&Engine.AddonVersion(File.ReadAllBytes(localToc))=="2.0-2026.12.21","install remote rollback");
             File.WriteAllText(localToc,body);
             File.WriteAllText(lua,"old");
             e.CompareLocal();

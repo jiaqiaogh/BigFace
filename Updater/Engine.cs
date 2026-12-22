@@ -255,8 +255,9 @@ class Engine {
             Retry(toc,()=>{using(var f=new FileStream(toc,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
                 using(var m=new MemoryStream()){f.CopyTo(m);bytes=m.ToArray();}});
             version=AddonVersion(bytes);
-            if(LocalNewer(version,item.remote))return "newer";
+
         }
+        bool versionChanged=exists&&!String.Equals(version,item.remote,StringComparison.Ordinal);
         var state=StatePath(dest);
         var baseline=exists?LoadState(state):new Dictionary<string,string>(CI);
         var paths=new HashSet<string>(item.files.Keys,CI);
@@ -276,8 +277,8 @@ class Engine {
             }
             stamp.Append(rel.Length).Append(':').Append(rel).Append('|').Append(local).Append('|').Append(prior).Append(';');
             if(local==next)continue;
-            if(prior==next&&!IsDocs(rel)){custom=true;continue;}
-            bool clash=!IsDocs(rel)&&local!=prior&&(local!=null||prior!=null&&next!=prior);
+            if(!versionChanged&&prior==next&&!IsDocs(rel)){custom=true;continue;}
+            bool clash=!versionChanged&&!IsDocs(rel)&&local!=prior&&(local!=null||prior!=null&&next!=prior);
             item.plan.Add(new Change{path=rel,old=local,next=next,conflict=clash});
         }
         item.original=Digest(Encoding.UTF8.GetBytes(stamp.ToString()));
