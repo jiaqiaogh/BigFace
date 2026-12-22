@@ -155,7 +155,7 @@ local function openSettings(module, name, caption, group)
                 openSettings(module,name.."Locale",o.name,choices)
             elseif not group and ((module==OneBag and (o==module.nativeOptions.args.colors or o==module.nativeOptions.args.frame or o==module.nativeOptions.args.show)) or ((module==OneBank or module==OneView) and (o==module.nativeOptions.args.colors or o==module.nativeOptions.args.frame or o==module.nativeOptions.args.show))) then
                 openSettings(module,name.."Group",o.name,o)
-            elseif group and (group==module.nativeOptions.args.colors or group==module.nativeOptions.args.frame) and (((module==OneBag or module==OneBank) and (o==group.args.reset or o==group.args.cols or o==group.args.scale or o==group.args.strata or o==group.args.valign or o==group.args.alpha)) or (module==OneView and o==group.args.reset)) then
+            elseif group and (group==module.nativeOptions.args.colors or group==module.nativeOptions.args.frame) and ((module==OneBag or module==OneBank or module==OneView) and (o==group.args.reset or o==group.args.cols or o==group.args.scale or o==group.args.strata or o==group.args.valign or o==group.args.alpha)) then
                 local choices=o
                 if o.type=="range" or o.type=="text" then
                     choices={args={}}
