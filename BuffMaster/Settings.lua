@@ -53,9 +53,6 @@ frame:SetScript("OnEvent", function()
     BuffMaster_RegisterCheckBox("BuffMaster","显示目标DEBUFF时间",nil,"EnableTargetDebuffTime",1,function(v)
         if BuffMaster_RefreshDebuffDisplay then BuffMaster_RefreshDebuffDisplay() end
     end)
-    BuffMaster_RegisterCheckBox("BuffMaster","显示技能冷却时间",nil,"EnableCooldownCount",1,function(v)
-        if BuffMaster_SetSkillCooldown then BuffMaster_SetSkillCooldown(v) end
-    end)
     
     for i, option in ipairs(options) do
         if BuffMasterSettings[option.key] == nil then BuffMasterSettings[option.key] = option.default end

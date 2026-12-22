@@ -601,9 +601,6 @@ end
 -- CooldownHelper (2025.10.28): scoped to AUF target debuffs only.
 -- Keep the original parent cache key to share one overlay with BigFoot.
 local function DigitsEnabled(model)
-    if model.BuffMasterSkillCooldown then
-        return BuffMasterSettings.EnableCooldownCount == 1
-    end
     return BuffMasterSettings.EnableTargetDebuffTime ~= 0
 end
 local function FormatRemaining(value)
@@ -639,11 +636,7 @@ local function UpdateDigits()
         end
         local fontName, fontSize = this.digits:GetFont()
         if (this.digits.scale ~= size) then
-            if this.model.BuffMasterSkillCooldown then
-                BuffMaster_SetTimerFont(this.digits, 18 * size)
-            else
-                this.digits:SetFont("Fonts\\FZLBJW.TTF", 18 * size, "OUTLINE")
-            end
+            this.digits:SetFont("Fonts\\FZLBJW.TTF", 18 * size, "OUTLINE")
             this.digits.size = size
         end
         if (this.digits.value ~= value) then
@@ -675,12 +668,7 @@ local function AttachDigits(model)
         overlay.digits = overlay:CreateFontString(nil, "OVERLAY")
         overlay.digits:SetPoint("CENTER", parent, "CENTER", 0, 0)
         overlay.digits:SetJustifyH("CENTER")
-        if model.BuffMasterSkillCooldown then
-            BuffMaster_SetTimerFont(overlay.digits, 28)
-            overlay:SetFrameLevel(math.max(parent:GetFrameLevel(), model:GetFrameLevel()) + 2)
-        else
-            overlay.digits:SetFont("Fonts\\FZLBJW.TTF", 28, "OUTLINE")
-        end
+        overlay.digits:SetFont("Fonts\\FZLBJW.TTF", 28, "OUTLINE")
         overlay:SetScript("OnUpdate", UpdateDigits)
         parent.CooldownHelper1100001110000100101111010011110110010 = overlay
         parent.CooldownHelper1100001110000100101111010011110110010:Show()
@@ -688,67 +676,6 @@ local function AttachDigits(model)
     return parent.CooldownHelper1100001110000100101111010011110110010
 end
 
--- Reuse the existing cooldown digit renderer for native skill cooldown models.
-local originalCooldownUpdate
-local originalCooldownSetTimer
-local function SkillCooldownSetTimer(model, start, duration, enable)
-    originalCooldownSetTimer(model, start, duration, enable)
-    if BuffMasterSettings.EnableCooldownCount == 1 and model and duration and duration > 3
-        and enable == 1 and not string.find(model:GetName() or "", "^AUF") then
-        model.BuffMasterSkillCooldown = true
-        AttachDigits(model)
-    end
-end
-local function SkillCooldownUpdate()
-    local model = this
-    local name = model:GetName() or ""
-    if BuffMasterSettings.EnableCooldownCount == 1
-        and model.stopping == 0 and model.duration and model.duration > 3
-        and not string.find(name,"^AUF") then
-        model.BuffMasterSkillCooldown = true
-        AttachDigits(model)
-    end
-    originalCooldownUpdate()
-end
--- Native action bars can retain their original model update script.
--- Discover active native cooldowns independently of the global hooks.
-local skillScan = CreateFrame("Frame")
-local skillScanElapsed = 0
-local skillBars = {"ActionButton", "MultiBarBottomLeftButton", "MultiBarBottomRightButton", "MultiBarRightButton", "MultiBarLeftButton", "BonusActionButton", "PetActionButton", "ShapeshiftButton"}
-skillScan:SetScript("OnUpdate", function()
-    skillScanElapsed = skillScanElapsed + arg1
-    if skillScanElapsed < 0.2 then return end
-    skillScanElapsed = 0
-    if not BuffMasterSettings or BuffMasterSettings.EnableCooldownCount ~= 1 then return end
-    for _, prefix in ipairs(skillBars) do
-        for i = 1, 12 do
-            local model = getglobal(prefix..i.."Cooldown")
-            if model and model:IsVisible() and model.duration and model.duration > 3
-                and model.start and model.start + model.duration > GetTime() then
-                model.BuffMasterSkillCooldown = true
-                AttachDigits(model)
-            end
-        end
-    end
-end)
-skillScan:Hide()
-function BuffMaster_SetSkillCooldown(value)
-    if value == 1 then skillScan:Show() else skillScan:Hide() end
-    if value == 1 and not originalCooldownUpdate then
-        originalCooldownUpdate = CooldownFrame_OnUpdateModel
-        CooldownFrame_OnUpdateModel = SkillCooldownUpdate
-    elseif value ~= 1 and originalCooldownUpdate and CooldownFrame_OnUpdateModel == SkillCooldownUpdate then
-        CooldownFrame_OnUpdateModel = originalCooldownUpdate
-        originalCooldownUpdate = nil
-    end
-    if value == 1 and not originalCooldownSetTimer then
-        originalCooldownSetTimer = CooldownFrame_SetTimer
-        CooldownFrame_SetTimer = SkillCooldownSetTimer
-    elseif value ~= 1 and originalCooldownSetTimer and CooldownFrame_SetTimer == SkillCooldownSetTimer then
-        CooldownFrame_SetTimer = originalCooldownSetTimer
-        originalCooldownSetTimer = nil
-    end
-end
 function BuffMaster_RefreshDebuffDisplay()
     if not AUF.Ready then return end
     AUF:UpdateDebuffs()
