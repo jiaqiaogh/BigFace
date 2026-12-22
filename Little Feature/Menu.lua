@@ -53,26 +53,48 @@ function LittleFeature_CreateMenu(name, icon, caption, db, height)
     return box, option
 end
 
+local root, mapButton
+local count = 0
+local active
+function LittleFeature_RegisterMenu(key, caption, panel)
+    count = count + 1
+    root:SetHeight(58+29*count)
+    local button=CreateFrame("Button","LittleFeatureEntry"..key,root,"UIPanelButtonTemplate")
+    button:SetWidth(242); button:SetHeight(25)
+    button:SetPoint("TOPLEFT",root,"TOPLEFT",24,-42-(count-1)*29)
+    button:SetText(caption)
+    button:SetScript("OnClick",function()
+        root:Hide()
+        active=panel
+        panel:Show()
+    end)
+end
+
 function LittleFeature_OpenSettings(entries, advancedCallback)
     local db = BuffMasterSettings
-    local icon = LittleFeature_CreateMapButton("LittleFeature", "Interface\\\\Icons\\\\INV_Misc_Gear_01", "Little Feature 小工具")
+    local icon = LittleFeature_CreateMapButton("LittleFeature", "Interface\\Icons\\INV_Misc_Gear_01", "Little Feature 小工具")
+    mapButton=icon
     LittleFeature_EnableMapPosition(icon, db, 225)
+    root=LittleFeature_CreateMenu("LittleFeature",icon,"Little Feature 小工具",{},87)
     local checks = {}
     for i,opt in ipairs(entries) do checks[opt[1]] = db[opt[1]] == 1 end
-    local box, option = LittleFeature_CreateMenu("LittleFeature", icon, "Little Feature 小工具", checks, 115+29*table.getn(entries))
-    local heading=box:CreateFontString(nil,"OVERLAY","GameFontNormal")
-    heading:SetPoint("TOPLEFT",box,"TOPLEFT",18,-43)
-    heading:SetText("BuffMaster - BUFF倒计时")
+    local box, option = LittleFeature_CreateMenu("LittleFeatureBuffMaster", icon, "BUFF倒计时", checks, 92+29*table.getn(entries))
     for i,opt in ipairs(entries) do
         local entry=opt
         if db[entry[1]]==nil then db[entry[1]]=entry[3] end
         entry[4](db[entry[1]])
         checks[entry[1]]=db[entry[1]]==1
-        option(entry[1],entry[2],-62-(i-1)*29,function(v) entry[4](v and 1 or 0) end)
+        option(entry[1],entry[2],-43-(i-1)*29,function(v) entry[4](v and 1 or 0) end)
     end
     local advanced=CreateFrame("Button","LittleFeatureBuffMasterAdvanced",box,"UIPanelButtonTemplate")
     advanced:SetWidth(206); advanced:SetHeight(25)
     advanced:SetPoint("BOTTOM",box,"BOTTOM",0,14)
     advanced:SetText("DEBUFF 设置")
     advanced:SetScript("OnClick",function() box:Hide(); advancedCallback() end)
+    LittleFeature_RegisterMenu("BuffMaster","BUFF倒计时",box)
+    icon:SetScript("OnClick",function()
+        GameTooltip:Hide()
+        if active and active:IsShown() then active:Hide(); active=nil; return end
+        if root:IsShown() then root:Hide() else root:Show() end
+    end)
 end
