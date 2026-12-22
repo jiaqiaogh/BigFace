@@ -1,9 +1,9 @@
 ## Interface: 11200
-## Title: |CFF99FF99大脸插件:|R小功能集合[1.0.5-2026.12.21]
+## Title: |CFF99FF99大脸插件:|R小功能集合[1.0.6-2026.12.21]
 ## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\Little Feature" |CFF00BB00家雀制作(QQ:183855152)
 
-## SavedVariables: BanzaiAlertStandaloneDB
-## SavedVariablesPerCharacter: BuffMasterSettings, BagManagementSettings, InfoEnhancementSettings
+## SavedVariables: BanzaiAlertStandaloneDB, DISTANCEWARNING_SAVE
+## SavedVariablesPerCharacter: BuffMasterSettings, BagManagementSettings, InfoEnhancementSettings, LittleFeatureDisplaySettings
 ## OptionalDeps: XPerl, LunaUnitFrames, DUF, pfUI
 
 Minimap.lua
@@ -19,3 +19,8 @@ BagManagement\BagManagement.lua
 InfoEnhancement\InfoEnhancement.lua
 
 BanzaiAlert\BanzaiAlert.lua
+
+Cooline\settings.lua
+Cooline\cooline.lua
+
+DistanceWarning\DistanceWarning.xml
