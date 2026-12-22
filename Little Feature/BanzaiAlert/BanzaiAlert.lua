@@ -142,96 +142,18 @@ local function update()
 end
 
 local function buildMenu()
-    local icon = CreateFrame("Button","BanzaiAlertMapButton",Minimap)
-    icon:SetWidth(32)
-    icon:SetHeight(32)
-    icon:SetFrameStrata("DIALOG")
-    icon:SetFrameLevel(Minimap:GetFrameLevel()+8)
-    icon:SetPoint("CENTER",Minimap,"CENTER",-56,-56)
-    icon:RegisterForClicks("LeftButtonUp")
-    local face = icon:CreateTexture(nil,"ARTWORK")
-    face:SetTexture("Interface\\Icons\\Ability_Warrior_BattleShout")
-    face:SetWidth(21)
-    face:SetHeight(21)
-    local function press(down)
-        local offset=down and 1 or 0
-        local shade=down and 0.75 or 1
-        face:ClearAllPoints()
-        face:SetPoint("CENTER",icon,"CENTER",offset,-offset)
-        face:SetVertexColor(shade,shade,shade)
-    end
-    local function release() press(false) end
-    release()
-    icon:SetScript("OnMouseDown",function()
-        if arg1=="LeftButton" then press(true) end
-    end)
-    icon:SetScript("OnMouseUp",release)
-    icon:SetScript("OnHide",release)
-    local rim = icon:CreateTexture(nil,"OVERLAY")
-    rim:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
-    rim:SetWidth(54)
-    rim:SetHeight(54)
-    rim:SetPoint("TOPLEFT",icon,"TOPLEFT",0,0)
-    icon:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
-    icon:SetScript("OnEnter",function()
-        GameTooltip:SetOwner(icon,"ANCHOR_LEFT")
-        GameTooltip:SetText("仇恨警报")
-        GameTooltip:AddLine("左键打开或关闭调试菜单",1,1,1)
-        GameTooltip:Show()
-    end)
-    icon:SetScript("OnLeave",function() press(false) GameTooltip:Hide() end)
-
-    local box = CreateFrame("Frame","BanzaiAlertMenu",UIParent)
-    box:Hide()
-    box:SetFrameStrata("DIALOG")
+    local box, option = LittleFeature_CreateMenu("BanzaiAlert", LittleFeature_GetMapButton(), "仇恨警报", db, 304)
     box:SetWidth(242)
-    box:SetHeight(304)
-    box:SetPoint("TOPRIGHT",icon,"BOTTOMLEFT",0,0)
-    -- 仅在菜单打开时接收外部点击，按钮和菜单均在此层上方。
-    local outside=CreateFrame("Frame",nil,UIParent)
-    outside:Hide()
-    outside:SetFrameStrata("HIGH")
-    outside:SetAllPoints(UIParent)
-    outside:EnableMouse(true)
-    local function hideMenu() box:Hide() end
-    outside:SetScript("OnMouseDown",hideMenu)
-    box:SetScript("OnShow",function() outside:Show() end)
-    box:SetScript("OnHide",function() outside:Hide() end)
-    box:SetClampedToScreen(true)
-    box:EnableMouse(true)
-    box:SetBackdrop({
-        bgFile="Interface\\DialogFrame\\UI-DialogBox-Background",
-        edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",
-        tile=true,tileSize=32,edgeSize=16,
-        insets={left=4,right=4,top=4,bottom=4}
-    })
-    table.insert(UISpecialFrames,"BanzaiAlertMenu")
-    local title=box:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
-    title:SetPoint("TOPLEFT",box,"TOPLEFT",18,-16)
-    title:SetText("仇恨警报")
-    local close=CreateFrame("Button","BanzaiAlertClose",box,"UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT",box,"TOPRIGHT",-3,-3)
-    close:SetScript("OnClick",hideMenu)
-
-    local function option(key,label,y)
-        local b=CreateFrame("CheckButton","BanzaiAlertOption"..key,box,"UICheckButtonTemplate")
-        b:SetPoint("TOPLEFT",box,"TOPLEFT",13,y)
-        b:SetWidth(26)
-        b:SetHeight(26)
-        getglobal(b:GetName().."Text"):SetText(label)
-        b:SetHitRectInsets(0,-164,0,0)
-        b:SetChecked(db[key])
-        b:SetScript("OnClick",function()
-            db[key]=not db[key]
-            b:SetChecked(db[key])
+    local function addOption(key,label,y)
+        option(key,label,y,function()
             if not db.flash then stopFlashing() stopGreen() end
         end)
     end
-    option("sound","声音",-43)
-    option("message","文字",-72)
-    option("onlyInGroup","仅组队",-101)
-    option("flash","闪光",-130)
-    option("lost","失去仇恨提示",-159)
+    addOption("sound","声音",-43)
+    addOption("message","文字",-72)
+    addOption("onlyInGroup","仅组队",-101)
+    addOption("flash","闪光",-130)
+    addOption("lost","失去仇恨提示",-159)
 
     local function button(name,y)
         local b=CreateFrame("Button",name,box,"UIPanelButtonTemplate")
@@ -262,10 +184,7 @@ local function buildMenu()
         notify("仇恨警报（测试）")
         if db.flash and not active then previewUntil=GetTime()+2 end
     end)
-    icon:SetScript("OnClick",function()
-        GameTooltip:Hide()
-        if box:IsShown() then box:Hide() else box:Show() end
-    end)
+    LittleFeature_RegisterMenu("BanzaiAlert","仇恨警报",box)
 end
 
 frame:RegisterEvent("PLAYER_LOGIN")
@@ -277,7 +196,7 @@ frame:SetScript("OnEvent",function()
         for k,v in pairs(defaults) do
             if type(db[k])~="boolean" then db[k]=v end
         end
-        buildMenu()
+        LittleFeature_WhenReady(buildMenu)
         frame:SetScript("OnUpdate",update)
     elseif event=="PLAYER_ENTERING_WORLD" then
         stopGreen()

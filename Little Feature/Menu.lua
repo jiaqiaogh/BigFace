@@ -46,16 +46,17 @@ function LittleFeature_CreateMenu(name, icon, caption, db, height)
             if onChange then onChange(db[key]) end
         end)
     end
-    icon:SetScript("OnClick",function()
-        GameTooltip:Hide()
-        if box:IsShown() then box:Hide() else box:Show() end
-    end)
     return box, option
 end
 
 local root, mapButton
 local count = 0
 local active
+local pending = {}
+function LittleFeature_WhenReady(callback)
+    if root then callback() else table.insert(pending,callback) end
+end
+function LittleFeature_GetMapButton() return mapButton end
 function LittleFeature_RegisterMenu(key, caption, panel)
     count = count + 1
     root:SetHeight(58+29*count)
@@ -92,6 +93,8 @@ function LittleFeature_OpenSettings(entries, advancedCallback)
     advanced:SetText("DEBUFF 设置")
     advanced:SetScript("OnClick",function() box:Hide(); advancedCallback() end)
     LittleFeature_RegisterMenu("BuffMaster","BUFF倒计时",box)
+    for _,callback in ipairs(pending) do callback() end
+    pending={}
     icon:SetScript("OnClick",function()
         GameTooltip:Hide()
         if active and active:IsShown() then active:Hide(); active=nil; return end
