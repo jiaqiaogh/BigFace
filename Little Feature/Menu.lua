@@ -77,6 +77,15 @@ function LittleFeature_OpenSettings(entries, advancedCallback)
     mapButton=icon
     LittleFeature_EnableMapPosition(icon, db, 225)
     root=LittleFeature_CreateMenu("LittleFeature",icon,"Little Feature 小工具",{},87)
+    count = count + 1
+    local actions = {{"Reload","重置界面",0,LittleFeature_ReloadUI},{"Reset","重置副本",123,LittleFeature_ResetInstances}}
+    for _,entry in ipairs(actions) do
+        local button=CreateFrame("Button","LittleFeatureAction"..entry[1],root,"UIPanelButtonTemplate")
+        button:SetWidth(119); button:SetHeight(25)
+        button:SetPoint("TOPLEFT",root,"TOPLEFT",24+entry[3],-42)
+        button:SetText(entry[2])
+        button:SetScript("OnClick",entry[4])
+    end
     local checks = {}
     for i,opt in ipairs(entries) do checks[opt[1]] = db[opt[1]] == 1 end
     local box, option = LittleFeature_CreateMenu("LittleFeatureBuffMaster", icon, "BUFF倒计时", checks, 92+29*table.getn(entries))
