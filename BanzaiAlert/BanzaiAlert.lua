@@ -142,7 +142,9 @@ local function update()
 end
 
 local function buildMenu()
-    local box, option = LittleFeature_CreateMenu("BanzaiAlert", LittleFeature_GetMapButton(), "仇恨警报", db, 304)
+    local icon = LittleFeature_CreateMapButton("BanzaiAlert", "Interface\\Icons\\Ability_Warrior_Taunt", "仇恨警报")
+    LittleFeature_EnableMapPosition(icon, db, 225)
+    local box, option = LittleFeature_CreateMenu("BanzaiAlert", icon, "仇恨警报", db, 304)
     box:SetWidth(242)
     local function addOption(key,label,y)
         option(key,label,y,function()
@@ -184,7 +186,10 @@ local function buildMenu()
         notify("仇恨警报（测试）")
         if db.flash and not active then previewUntil=GetTime()+2 end
     end)
-    LittleFeature_RegisterMenu("BanzaiAlert","仇恨警报",box)
+    icon:SetScript("OnClick",function()
+        GameTooltip:Hide()
+        if box:IsShown() then box:Hide() else box:Show() end
+    end)
 end
 
 frame:RegisterEvent("PLAYER_LOGIN")
@@ -196,7 +201,7 @@ frame:SetScript("OnEvent",function()
         for k,v in pairs(defaults) do
             if type(db[k])~="boolean" then db[k]=v end
         end
-        LittleFeature_WhenReady(buildMenu)
+        buildMenu()
         frame:SetScript("OnUpdate",update)
     elseif event=="PLAYER_ENTERING_WORLD" then
         stopGreen()
