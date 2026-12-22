@@ -1,5 +1,5 @@
 ## Interface: 11200
-## Title: |CFF99FF99大脸插件:|ROnes整合系列[2.0-2026.12.22.22]
+## Title: |CFF99FF99大脸插件:|ROnes整合系列[2.0-2026.12.22.23]
 ## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\Ones" |CFF00BB00家雀制作(QQ:183855152)
 
 ## SavedVariables: OneBagDB, OneBankDB, OneRingDB, OneViewDB, OneViewButtonDB, BSM_Save, OnesMinimapAngle
