@@ -524,7 +524,7 @@ function XPerl_OptionActions()
 	if (XPerl_Player and XPerl_Target) then
 
 		-- 可调整参数
-		local gap = 0.075      -- 距离屏幕中心的水平间距
+		local gap = 0.085      -- 距离屏幕中心的水平间距
 		local height = 0.35   -- 距离屏幕底部的高度
 
 		-- 获取屏幕宽高
