@@ -6,7 +6,27 @@ local loader=CreateFrame("Frame")
 loader:RegisterEvent("PLAYER_LOGIN")
 loader:SetScript("OnEvent",function()
     CombatAlertSettings=CombatAlertSettings or {}
-    LittleFeature_RegisterOptions("LittleFeatureCombatAlert","战斗状态提醒",CombatAlertSettings,{
-        {"enabled","战斗状态提醒",1,setEnabled}
-    })
+    local db=CombatAlertSettings
+    if db.enabled==nil then db.enabled=1 end
+    setEnabled(db.enabled)
+    local function change(v)
+        db.enabled=v
+        setEnabled(v)
+    end
+    local texture="Interface\\Icons\\Ability_Warrior_BattleShout"
+    if ModManagement_RegisterMod and ModManagement_RegisterCheckBox and BigFace_SetModVariable and BigFace_Config then
+        ModManagement_RegisterMod("CombatAlert",texture,"战斗状态提醒","",nil)
+        ModManagement_RegisterCheckBox("CombatAlert","战斗状态提醒",nil,"enabled",db.enabled,change)
+        BigFace_SetModVariable("CombatAlert","enabled",db.enabled)
+    else
+        local icon=LittleFeature_CreateMapButton("CombatAlert",texture,"战斗状态提醒")
+        LittleFeature_EnableMapPosition(icon,db,225)
+        local checks={enabled=db.enabled==1}
+        local box,option=LittleFeature_CreateMenu("CombatAlert",icon,"战斗状态提醒",checks,94)
+        option("enabled","战斗状态提醒",-43,function(v) change(v and 1 or 0) end)
+        icon:SetScript("OnClick",function()
+            GameTooltip:Hide()
+            if box:IsShown() then box:Hide() else box:Show() end
+        end)
+    end
 end)
