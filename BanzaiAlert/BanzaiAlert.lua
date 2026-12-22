@@ -141,6 +141,41 @@ local function update()
     end
 end
 
+local function registerBigFace()
+    if not ModManagement_RegisterMod or not ModManagement_RegisterCheckBox
+        or not ModManagement_RegisterButton or not BigFace_SetModVariable
+        or not BigFace_Config or not BigFace_ModOptionConfig then return false end
+    local key="BanzaiAlert"
+    ModManagement_RegisterMod(key,"Interface\\Icons\\Ability_Warrior_Taunt","仇恨警报","",nil)
+    local options={{"sound","声音"},{"message","文字"},{"onlyInGroup","仅组队"},{"flash","闪光"},{"lost","失去仇恨提示"}}
+    for _,entry in ipairs(options) do
+        local setting=entry[1]
+        local value=db[setting] and 1 or 0
+        ModManagement_RegisterCheckBox(key,entry[2],nil,setting,value,function(v)
+            db[setting]=(v==1)
+            if not db.flash then stopFlashing() stopGreen() end
+        end)
+        BigFace_SetModVariable(key,setting,value)
+    end
+    local names={default="系统默认",bigwigs="BigWigs",sct="SCT",msbt="MSBT"}
+    local nextMode={default="bigwigs",bigwigs="sct",sct="msbt",msbt="default"}
+    if not names[db.display] then db.display="default" end
+    local function caption() return "文字显示  ·  "..names[db.display] end
+    local displayOption
+    ModManagement_RegisterButton(key,caption(),function()
+        db.display=nextMode[db.display]
+        displayOption.caption=caption()
+        if this and this.SetText then this:SetText(caption()) end
+    end,"点击切换，未安装时使用系统默认")
+    displayOption=BigFace_ModOptionConfig[key][table.getn(BigFace_ModOptionConfig[key])]
+    ModManagement_RegisterButton(key,"测试警报",function()
+        if db.sound then PlaySoundFile("Sound\\Spells\\PVPFlagTaken.wav") end
+        notify("仇恨警报（测试）")
+        if db.flash and not active then previewUntil=GetTime()+2 end
+    end)
+    return true
+end
+
 local function buildMenu()
     local icon = LittleFeature_CreateMapButton("BanzaiAlert", "Interface\\Icons\\Ability_Warrior_Taunt", "仇恨警报")
     LittleFeature_EnableMapPosition(icon, db, 225)
@@ -201,7 +236,7 @@ frame:SetScript("OnEvent",function()
         for k,v in pairs(defaults) do
             if type(db[k])~="boolean" then db[k]=v end
         end
-        buildMenu()
+        if not registerBigFace() then buildMenu() end
         frame:SetScript("OnUpdate",update)
     elseif event=="PLAYER_ENTERING_WORLD" then
         stopGreen()
