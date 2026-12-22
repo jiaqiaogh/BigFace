@@ -122,8 +122,10 @@ do
 				AUF_TooltipTextRight1:SetText()
 				AUF_Tooltip:SetAction(slot)
 				local name = AUF_TooltipTextLeft1:GetText()
-				casting[name] = TARGET
-				SetActionRank(name, AUF_TooltipTextRight1:GetText())
+				if name then
+					casting[name] = TARGET
+					SetActionRank(name, AUF_TooltipTextRight1:GetText())
+				end
 			end
 			if GetComboPoints() > 0 then
 				COMBO = GetComboPoints()
@@ -136,8 +138,10 @@ do
 		local orig = CastSpell
 		function _G.CastSpell(index, booktype)
 			local name, rank = GetSpellName(index, booktype)
-			casting[name] = TARGET
-			SetActionRank(name, rank)
+			if name then
+				casting[name] = TARGET
+				SetActionRank(name, rank)
+			end
 			if GetComboPoints() > 0 then
 				COMBO = GetComboPoints()
 			end
