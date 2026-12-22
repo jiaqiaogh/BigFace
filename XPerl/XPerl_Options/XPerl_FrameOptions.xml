@@ -6675,6 +6675,22 @@
                                                         </OnValueChanged>
                                                 </Scripts>
                                         </Slider>
+                                        <Button name="$parent_PreviewAll" inherits="XPerlButtonTemplate">
+                                                <Anchors>
+                                                        <Anchor point="TOPLEFT" relativeTo="$parent_ScaleAdmin" relativePoint="BOTTOMLEFT">
+                                                                <Offset><AbsDimension x="0" y="-24"/></Offset>
+                                                        </Anchor>
+                                                </Anchors>
+                                                <Scripts>
+                                                        <OnShow>
+                                                                XPerl_PreviewButtonText(this)
+                                                        </OnShow>
+                                                        <OnClick>
+                                                                XPerl_ToggleFramePreview()
+                                                                XPerl_PreviewButtonText(this)
+                                                        </OnClick>
+                                                </Scripts>
+                                        </Button>
                                 </Frames>
                         </Frame>
                 </Frames>

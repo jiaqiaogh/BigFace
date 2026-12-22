@@ -1761,7 +1761,46 @@ local function XPerl_Raid_Groups()
 end
 
 -- XPerl_Raid_Position()
+
+-- Temporary layout preview; use the existing raid frame factory and spacing.
+function XPerl_RaidPreviewLayout()
+    XPerl_Raid_Frame:Show()
+    XPerl_RaidShowAllTitles()
+    for num=1,MAX_RAID_MEMBERS do
+        local group=math.floor((num-1)/5)+1
+        local row=math.mod(num-1,5)
+        local cell=GetRaidUnit(num,true)
+        local parent=getglobal(XPERL_RAIDGRP_PREFIX..group)
+        cell.motion=nil
+        cell:ClearAllPoints()
+        if XPerlConfig.RaidUpward==1 then
+            cell:SetPoint("BOTTOMLEFT",parent,"TOPLEFT",0,-2+row*Spacing())
+        else
+            cell:SetPoint("TOPLEFT",parent,"BOTTOMLEFT",0,2-row*Spacing())
+        end
+        cell:Show()
+    end
+end
+function XPerl_RaidPreviewVisibility()
+    XPerl_Raid_Frame:Show()
+    for i=1,8 do
+        local f=getglobal(XPERL_RAIDGRP_PREFIX..i)
+        if f and not f:IsShown() then f:Show() end
+    end
+    for i=1,MAX_RAID_MEMBERS do
+        local f=GetRaidUnit(i)
+        if f and not f:IsShown() then f:Show() end
+    end
+end
+function XPerl_RaidPreviewEnd()
+    for i=1,MAX_RAID_MEMBERS do
+        local f=GetRaidUnit(i)
+        if f then f:Hide() end
+    end
+    XPerl_Raid_Position()
+end
 function XPerl_Raid_Position()
+	if XPerl_FramePreviewActive then XPerl_RaidPreviewLayout(); return end
 	SetRaidRoster()
 	RaidGroupCounts = {0,0,0,0,0,0,0,0,0}
 

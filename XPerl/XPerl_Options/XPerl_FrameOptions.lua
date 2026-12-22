@@ -350,3 +350,50 @@ function XPerl_Options_EnableTab(tab, enable)
 		end
 	end
 end
+
+-- Session-only frame preview. No unit API or saved configuration is replaced.
+local previewDriver
+local function PreviewUnitFrames(show)
+    local frames={{XPerl_Player,"player"},{XPerl_Target,"target"},{XPerl_TargetTarget,"targettarget"},{XPerl_TargetTargetTarget,"targettargettarget"},{XPerl_Player_Pet,"pet"}}
+    for i=1,4 do
+        table.insert(frames,{getglobal("XPerl_party"..i),"party"..i})
+        table.insert(frames,{getglobal("XPerl_partypet"..i),"partypet"..i})
+    end
+    for _,entry in ipairs(frames) do
+        local f=entry[1]
+        if f then
+            if show then
+                if not f:IsShown() then f:Show() end
+            elseif not UnitExists(entry[2]) then
+                f:Hide()
+            end
+        end
+    end
+end
+function XPerl_PreviewButtonText(button)
+    if XPerl_FramePreviewActive then button:SetText("关闭所有界面")
+    else button:SetText("显示所有界面") end
+    button:SetWidth(getglobal(button:GetName().."Text"):GetStringWidth()+20)
+end
+function XPerl_ToggleFramePreview()
+    if XPerl_FramePreviewActive then
+        XPerl_FramePreviewActive=nil
+        if previewDriver then previewDriver:Hide() end
+        PreviewUnitFrames(false)
+        if XPerl_RaidPreviewEnd then XPerl_RaidPreviewEnd() end
+        XPerl_OptionActions()
+    else
+        XPerl_FramePreviewActive=true
+        PreviewUnitFrames(true)
+        if XPerl_RaidPreviewLayout then XPerl_RaidPreviewLayout() end
+        if not previewDriver then
+            previewDriver=CreateFrame("Frame",nil,UIParent)
+            previewDriver:SetScript("OnUpdate",function()
+                if not XPerl_FramePreviewActive then return end
+                PreviewUnitFrames(true)
+                if XPerl_RaidPreviewVisibility then XPerl_RaidPreviewVisibility() end
+            end)
+        end
+        previewDriver:Show()
+    end
+end
