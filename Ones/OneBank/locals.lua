@@ -1,0 +1,1 @@
+-- OneBank translations are registered in OneBag/OneCore.lua.

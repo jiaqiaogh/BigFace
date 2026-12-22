@@ -1,0 +1,1 @@
+-- OneRing translations are now provided by OneCore.

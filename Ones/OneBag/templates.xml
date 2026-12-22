@@ -1,0 +1,583 @@
+<!--$Id: templates.xml 12749 2006-10-03 02:19:17Z kergoth $-->
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://www.blizzard.com/wow/ui/FrameXML\UI.xsd">
+
+	<Button name="OneBankItemButtonTemplate" inherits="BankItemButtonGenericTemplate" virtual="true">
+		<Layers>
+			<Layer level="BACKGROUND">
+				<Texture name="$parentPortrait" hidden="false" file="Interface\PaperDoll\UI-Backpack-EmptySlot">
+				</Texture>
+			</Layer>
+		</Layers>
+		<Scripts>
+			<OnLoad>
+				BankFrameItemButton_OnLoad()
+				this:SetNormalTexture("Interface\\AddOns\\Ones\\OneBag\\media\\BagSlot")
+			</OnLoad>
+			<OnShow>
+				BankFrameItemButton_OnUpdate()
+			</OnShow>
+		</Scripts>
+		<Frames>
+			<Model name="$parentCooldown" inherits="CooldownFrameTemplate">
+				<Size x="39" y="39" />
+				<Anchors>
+					<Anchor point="CENTER">
+						<Offset>
+							<AbsDimension x="0" y="-1" />
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Model>
+		</Frames>
+	</Button>
+
+	<Button name="OneBagItemButtonTemplate" inherits="ContainerFrameItemButtonTemplate" virtual="true">
+		<Layers>
+			<Layer level="BACKGROUND">
+				<Texture name="$parentPortrait" hidden="false" file="Interface\PaperDoll\UI-Backpack-EmptySlot">
+				</Texture>
+			</Layer>
+		</Layers>
+		<Scripts>
+			<OnLoad>
+				ContainerFrameItemButton_OnLoad()
+				this:SetNormalTexture("Interface\\AddOns\\Ones\\OneBag\\media\\BagSlot")
+			</OnLoad>
+		</Scripts>
+	</Button>
+
+	<CheckButton name="OneBagBagTemplate" inherits="BagSlotButtonTemplate" virtual="true">
+		<Scripts>
+			<OnClick>
+				PlaySound("BAGMENUBUTTONPRESS")
+				PutItemInBag(this:GetID())
+
+				if not this:GetChecked() then
+				OneBag:UnhighlightBagSlots(this:GetID()-19)
+				if OneBag.frame.bags[this:GetID()-19] then
+				OneBag.frame.bags[this:GetID()-19].colorLocked = false
+				end
+				else
+				if OneBag.frame.bags[this:GetID()-19] then
+				OneBag.frame.bags[this:GetID()-19].colorLocked = true
+				end
+				end
+				OneBag:OrganizeFrame(true)
+			</OnClick>
+			<OnEnter>
+				OneBag:HighlightBagSlots(this:GetID()-19)
+				BagSlotButton_OnEnter()
+			</OnEnter>
+			<OnLeave>
+				if not this:GetChecked() then
+				OneBag:UnhighlightBagSlots(this:GetID()-19)
+				if OneBag.frame.bags[this:GetID()-19] then
+				OneBag.frame.bags[this:GetID()-19].colorLocked = false
+				end
+				else
+				if OneBag.frame.bags[this:GetID()-19] then
+				OneBag.frame.bags[this:GetID()-19].colorLocked = true
+				end
+				end
+				this.updateTooltip = nil
+				GameTooltip:Hide()
+				ResetCursor()
+			</OnLeave>
+		</Scripts>
+	</CheckButton>
+
+	<CheckButton name="OneBankBagTemplate" inherits="BankItemButtonBagTemplate" virtual="true">
+		<Scripts>
+			<OnClick>
+				PlaySound("BAGMENUBUTTONPRESS")
+				PutItemInBag(this:GetInventorySlot())
+
+				if not this:GetChecked() and OneBank.frame.bags[this:GetID()] then
+				OneBank:UnhighlightBagSlots(this:GetID())
+				OneBank.frame.bags[this:GetID()].colorLocked = false
+				elseif OneBank.frame.bags[this:GetID()] then
+				OneBank.frame.bags[this:GetID()].colorLocked = true
+				end
+			</OnClick>
+			<OnEnter>
+				OneBank:HighlightBagSlots(this:GetID())
+				GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
+				if ( not GameTooltip:SetInventoryItem("player", this:GetInventorySlot()) ) then
+				if ( this.isBag ) then
+				GameTooltip:SetText(this.tooltipText)
+				end
+				end
+				CursorUpdate()
+			</OnEnter>
+			<OnLeave>
+				if not this:GetChecked() and OneBank.frame.bags[this:GetID()] then
+				OneBank:UnhighlightBagSlots(this:GetID())
+				OneBank.frame.bags[this:GetID()].colorLocked = false
+				elseif OneBank.frame.bags[this:GetID()] then
+				OneBank.frame.bags[this:GetID()].colorLocked = true
+				end
+				GameTooltip:Hide()
+				ResetCursor()
+			</OnLeave>
+		</Scripts>
+		<CheckedTexture alphaMode="ADD" file="Interface\Buttons\CheckButtonHilight" />
+	</CheckButton>
+
+	<Frame name="OneBagBaseFrameTemplate" virtual="true" toplevel="true" frameStrata="LOW" enableMouse="true"
+		movable="true" hidden="true">
+		<Backdrop bgFile="Interface\ChatFrame\ChatFrameBackground" edgeFile="Interface\Tooltips\UI-Tooltip-Border"
+			tile="true">
+			<BackgroundInsets>
+				<AbsInset left="5" right="5" top="5" bottom="5" />
+			</BackgroundInsets>
+			<TileSize>
+				<AbsValue val="16" />
+			</TileSize>
+			<EdgeSize>
+				<AbsValue val="16" />
+			</EdgeSize>
+		</Backdrop>
+		<Scripts>
+			<OnShow>
+				this.handler:OnBaseShow()
+			</OnShow>
+			<OnHide>
+				this.handler:OnBaseHide()
+			</OnHide>
+		</Scripts>
+	</Frame>
+	<!-- 根据上面框体代码做出来无边框模板 -->
+	<Frame name="OneBagBaseFrameTemplateNoBorder" virtual="true" toplevel="true" frameStrata="LOW" enableMouse="true"
+		movable="true" hidden="true">
+		<!-- <Backdrop bgFile="Interface\ChatFrame\ChatFrameBackground" edgeFile="Interface\Tooltips\UI-Tooltip-Border" tile="true">
+			<BackgroundInsets>
+				<AbsInset left="5" right="5" top="5" bottom="5"/>
+			</BackgroundInsets>
+			<TileSize>
+				<AbsValue val="16"/>
+			</TileSize>
+			<EdgeSize>
+				<AbsValue val="16"/>
+			</EdgeSize>
+		</Backdrop> -->
+		<Scripts>
+			<OnShow>
+				this.handler:OnBaseShow()
+			</OnShow>
+			<OnHide>
+				this.handler:OnBaseHide()
+			</OnHide>
+		</Scripts>
+	</Frame>
+
+	<Frame name="OneBagBaseFrameTemplateOriginalBorder" virtual="true" toplevel="true" frameStrata="LOW"
+		enableMouse="true" movable="true" hidden="true">
+		<!-- <Backdrop bgFile="Interface\ChatFrame\ChatFrameBackground" edgeFile="Interface\Tooltips\UI-Tooltip-Border" tile="true">
+			<BackgroundInsets>
+				<AbsInset left="5" right="5" top="5" bottom="5"/>
+			</BackgroundInsets>
+			<TileSize>
+				<AbsValue val="16"/>
+			</TileSize>
+			<EdgeSize>
+				<AbsValue val="16"/>
+			</EdgeSize>
+		</Backdrop> -->
+		<Layers>
+			<Layer level="BACKGROUND">
+				<Texture name="$parentPortrait" hidden="false" file="Interface\AddOns\Ones\OneBag\Skin\Backpack">
+					<!--   -->
+					<Size>
+						<AbsDimension x="58" y="58" />
+					</Size>
+					<Anchors>
+						<Anchor point="TOPLEFT">
+							<Offset>
+								<AbsDimension x="-7" y="2" />
+							</Offset>
+						</Anchor>
+					</Anchors>
+				</Texture>
+				<!-- -LITE{ -->
+				<Texture name="$parentTextureTopLeft" file="Interface\AddOns\Ones\OneBag\Skin\TopLeft" hidden="false">
+					<Size>
+						<AbsDimension x="128" y="128" />
+					</Size>
+					<Anchors>
+						<Anchor point="TOPLEFT">
+							<Offset>
+								<AbsDimension x="-67" y="60" />
+							</Offset>
+						</Anchor>
+					</Anchors>
+				</Texture>
+				<Texture name="$parentTextureTopRight" file="Interface\AddOns\Ones\OneBag\Skin\TopRight" hidden="false">
+					<Size>
+						<AbsDimension x="64" y="128" />
+					</Size>
+					<Anchors>
+						<Anchor point="TOPRIGHT">
+							<Offset>
+								<AbsDimension x="36" y="60" />
+							</Offset>
+						</Anchor>
+					</Anchors>
+				</Texture>
+				<Texture name="$parentTextureTopCenter" file="Interface\AddOns\Ones\OneBag\Skin\TopCenter"
+					hidden="false">
+					<Size>
+						<AbsDimension x="128" y="128" />
+					</Size>
+					<Anchors>
+						<Anchor point="BOTTOMLEFT" relativeTo="$parentTextureTopLeft" relativePoint="BOTTOMRIGHT" />
+						<Anchor point="BOTTOMRIGHT" relativeTo="$parentTextureTopRight" relativePoint="BOTTOMLEFT" />
+					</Anchors>
+				</Texture>
+				<!-- }-LITE -->
+				<!-- -LITE{ -->
+				<Texture name="$parentTextureBottomLeft" file="Interface\AddOns\Ones\OneBag\Skin\BottomLeft"
+					hidden="false">
+					<Size>
+						<AbsDimension x="128" y="128" />
+					</Size>
+					<Anchors>
+						<Anchor point="BOTTOMLEFT">
+							<Offset>
+								<AbsDimension x="-67" y="-60" />
+							</Offset>
+						</Anchor>
+					</Anchors>
+				</Texture>
+				<Texture name="$parentTextureBottomRight" file="Interface\AddOns\Ones\OneBag\Skin\BottomRight"
+					hidden="false">
+					<Size>
+						<AbsDimension x="64" y="128" />
+					</Size>
+					<Anchors>
+						<Anchor point="BOTTOMRIGHT">
+							<Offset>
+								<AbsDimension x="36" y="-60" />
+							</Offset>
+						</Anchor>
+					</Anchors>
+				</Texture>
+				<Texture name="$parentTextureBottomCenter" file="Interface\AddOns\Ones\OneBag\Skin\BottomCenter"
+					hidden="false">
+					<Size>
+						<AbsDimension x="128" y="128" />
+					</Size>
+					<Anchors>
+						<Anchor point="TOPLEFT" relativeTo="$parentTextureBottomLeft" relativePoint="TOPRIGHT" />
+						<Anchor point="TOPRIGHT" relativeTo="$parentTextureBottomRight" relativePoint="TOPLEFT" />
+					</Anchors>
+				</Texture>
+				<!-- }-LITE -->
+				<!-- -LITE{ -->
+				<Texture name="$parentTextureLeft" file="Interface\AddOns\Ones\OneBag\Skin\Left" hidden="false">
+					<Size>
+						<AbsDimension x="64" y="128" />
+					</Size>
+					<Anchors>
+						<Anchor point="TOPRIGHT" relativeTo="$parentTextureTopLeft" relativePoint="BOTTOMRIGHT" />
+						<Anchor point="BOTTOMRIGHT" relativeTo="$parentTextureBottomLeft" relativePoint="TOPRIGHT" />
+					</Anchors>
+				</Texture>
+				<Texture name="$parentTextureRight" file="Interface\AddOns\Ones\OneBag\Skin\Right" hidden="false">
+					<Size>
+						<AbsDimension x="64" y="128" />
+					</Size>
+					<Anchors>
+						<Anchor point="TOPLEFT" relativeTo="$parentTextureTopRight" relativePoint="BOTTOMLEFT" />
+						<Anchor point="BOTTOMLEFT" relativeTo="$parentTextureBottomRight" relativePoint="TOPLEFT" />
+					</Anchors>
+				</Texture>
+				<Texture name="$parentTextureCenter" file="Interface\AddOns\Ones\OneBag\Skin\Center" hidden="false">
+					<Size>
+						<AbsDimension x="128" y="128" />
+					</Size>
+					<Anchors>
+						<Anchor point="TOPLEFT" relativeTo="$parentTextureTopCenter" relativePoint="BOTTOMLEFT" />
+						<Anchor point="TOPRIGHT" relativeTo="$parentTextureTopCenter" relativePoint="BOTTOMRIGHT" />
+						<Anchor point="BOTTOMLEFT" relativeTo="$parentTextureBottomCenter" relativePoint="TOPLEFT" />
+						<Anchor point="BOTTOMRIGHT" relativeTo="$parentTextureBottomCenter" relativePoint="TOPRIGHT" />
+					</Anchors>
+				</Texture>
+				<!-- }-LITE -->
+			</Layer>
+		</Layers>
+		<Scripts>
+			<OnShow>
+				this.handler:OnBaseShow()
+			</OnShow>
+			<OnHide>
+				this.handler:OnBaseHide()
+			</OnHide>
+		</Scripts>
+	</Frame>
+
+	<Frame name="OneBagFrameTemplate" inherits="OneBagBaseFrameTemplateOriginalBorder" virtual="true">
+		<Frames>
+			<Button name="$parentCloseButton" inherits="UIPanelCloseButton">
+				<Anchors>
+					<Anchor point="TOPRIGHT" relativeTo="$parent" relativePoint="TOPRIGHT">
+						<Offset>
+							<AbsDimension x="9" y="1" />
+						</Offset>
+					</Anchor>
+				</Anchors>
+				<Scripts>
+					<OnClick>
+						this:GetParent():Hide()
+					</OnClick>
+				</Scripts>
+			</Button>
+			<Button name="$parentConfigButton" inherits="UIPanelCloseButton">
+				<NormalTexture name="OnesSettingsNormalTexture" file="Interface\AddOns\Ones\OneBag\Skin\SettingsButton-Up"/>
+				<PushedTexture name="OnesSettingsPushedTexture" file="Interface\AddOns\Ones\OneBag\Skin\SettingsButton-Down"/>
+				<Anchors>
+					<Anchor point="RIGHT" relativeTo="$parentCloseButton" relativePoint="LEFT">
+						<Offset>
+							<AbsDimension x="10" y="0" />
+						</Offset>
+					</Anchor>
+				</Anchors>
+				<Scripts>
+					<OnEnter>
+					    GameTooltip:SetOwner(this, "ANCHOR_TOPRIGHT")
+						if this:GetParent():GetName() == "OneBagFrame" then
+							GameTooltip:SetText("|CFF00EEEE背包设置")
+						else
+							GameTooltip:SetText("|CFF00EEEE银行设置")
+						end
+						GameTooltip:Show()
+					</OnEnter>
+					<OnLeave>
+						GameTooltip:Hide()
+					</OnLeave>
+					<OnClick>
+						this:GetParent().handler:OpenMenu()
+					</OnClick>
+				</Scripts>
+			</Button>
+			<Button name="$parentBagButton">
+				<Size>
+					<AbsDimension x="32" y="32" />
+				</Size>
+				<Anchors>
+					<Anchor point="TOPLEFT">
+						<Offset>
+							<AbsDimension x="53" y="-23" />
+						</Offset>
+					</Anchor>
+				</Anchors>
+				<Scripts>
+					<OnClick>
+						local bagFrame = this:GetParent().bagFrame
+						if bagFrame:IsVisible() then
+						this:SetNormalTexture("Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Up")
+						this:SetPushedTexture("Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Down")
+						bagFrame:Hide()
+						else
+						this:SetNormalTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up")
+						this:SetPushedTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Down")
+						bagFrame:Show()
+						end
+					</OnClick>
+					<OnLoad>
+						getglobal(this:GetParent():GetName() .. "Name"):ClearAllPoints()
+						getglobal(this:GetParent():GetName() .. "Name"):SetPoint("LEFT", this:GetName(), "LEFT", 3, 23)
+					</OnLoad>
+				</Scripts>
+				<NormalTexture file="Interface\Buttons\UI-SpellbookIcon-PrevPage-Up" />
+				<PushedTexture file="Interface\Buttons\UI-SpellbookIcon-PrevPage-Down" />
+				<HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
+			</Button>
+			<!-- ↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓整理按钮↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓ -->
+			<Button name="$parentPackUpButton" inherits="UIPanelButtonTemplate" text="整理背包">
+				<Size>
+					<AbsDimension x="80" y="26"/>
+				</Size>
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="$parentBagButton" relativePoint="RIGHT">
+						<Offset>
+							<AbsDimension x="15" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+				<Scripts>
+					<OnLoad>
+						this:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+						if this:GetParent():GetName() == "OneBankFrame" then
+							this:SetPoint("LEFT", "OneBankFrameBagButton", "RIGHT", 0, 0)
+						end
+					</OnLoad>
+					<OnEnter>
+						GameTooltip:SetOwner(this, "ANCHOR_TOPRIGHT")
+						GameTooltip:SetText("|CFF00EEEE左键倒序模式")
+						GameTooltip:AddLine("|CFF00FF66右键正序模式")
+						GameTooltip:Show()
+					</OnEnter>
+					<OnLeave>
+						GameTooltip:Hide()
+					</OnLeave>
+					<OnClick>
+						local c = "bags"
+						if this:GetParent():GetName() == "OneBankFrame" then
+							c = "bank"
+						end
+						if arg1 == "LeftButton" then
+							Clean_Up(c)
+						else
+							Clean_Up(c, 1)
+						end
+					</OnClick>
+				</Scripts>
+			</Button>
+			<!-- ↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑整理按钮↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑ -->
+			<!-- ↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓离线银行按钮↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓ -->
+			<Button name="$parentlinebankbutton" inherits="UIPanelButtonTemplate" text="离线银行">
+				<Size>
+					<AbsDimension x="75" y="26"/>
+				</Size>
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="$parentPackUpButton" relativePoint="RIGHT">
+						<Offset>
+							<AbsDimension x="0" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+				<Scripts>
+					<OnLoad>
+						if this:GetParent():GetName() ~= "OneBagFrame" then
+							this:Hide()
+						end
+					</OnLoad>
+					<OnClick>
+						if this:GetParent():GetName() == "OneBagFrame" then
+							if OneViewFrame:IsVisible() then
+								OneViewFrame:Hide()
+							else
+								OneViewFrame:Show()
+							end	
+						end
+					</OnClick>
+				</Scripts>
+			</Button>
+			<!-- ↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑离线银行按钮↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑ -->
+			<Frame name="$parentMoneyFrame" inherits="SmallMoneyFrameTemplate">
+				<Size>
+					<AbsDimension x="206" y="14" />
+				</Size>
+				<Anchors>
+					<Anchor point="BOTTOMRIGHT" relativeTo="$parent" relativePoint="BOTTOMRIGHT">
+						<Offset>
+							<AbsDimension x="0" y="8" />
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Frame>
+		</Frames>
+		<Layers>
+			<Layer level="ARTWORK">
+				<FontString name="$parentName" inherits="GameFontNormal" justifyH="LEFT">
+					<Anchors>
+						<Anchor point="LEFT" relativeTo="$parentBagButton" relativePoint="RIGHT">
+							<Offset>
+								<AbsDimension x="5" y="1" />
+							</Offset>
+						</Anchor>
+					</Anchors>
+				</FontString>
+				<FontString name="$parentInfo1" inherits="GameFontNormal" justifyH="LEFT">
+					<Anchors>
+						<Anchor point="BOTTOMLEFT">
+							<Offset>
+								<AbsDimension x="8" y="9" />
+							</Offset>
+						</Anchor>
+					</Anchors>
+				</FontString>
+				<FontString name="$parentInfo2" inherits="GameFontNormal" justifyH="LEFT">
+					<Anchors>
+						<Anchor point="TOPLEFT" relativeTo="$parentInfo1" relativePoint="TOPRIGHT">
+							<Offset>
+								<AbsDimension x="5" y="0" />
+							</Offset>
+						</Anchor>
+					</Anchors>
+				</FontString>
+				<FontString name="$parentInfo3" inherits="GameFontNormal" justifyH="LEFT">
+					<Anchors>
+						<Anchor point="TOPLEFT" relativeTo="$parentInfo2" relativePoint="TOPRIGHT">
+							<Offset>
+								<AbsDimension x="5" y="0" />
+							</Offset>
+						</Anchor>
+					</Anchors>
+				</FontString>
+				<FontString name="$parentInfo4" inherits="GameFontNormal" justifyH="LEFT">
+					<Anchors>
+						<Anchor point="TOPLEFT" relativeTo="$parentInfo3" relativePoint="TOPRIGHT">
+							<Offset>
+								<AbsDimension x="5" y="0" />
+							</Offset>
+						</Anchor>
+					</Anchors>
+				</FontString>
+			</Layer>
+		</Layers>
+		<Scripts>
+			<OnLoad>
+				tinsert(UISpecialFrames,this:GetName())
+				this:RegisterForDrag("LeftButton")
+			</OnLoad>
+			<OnDragStart>
+				if not this.handler.db.profile.locked then
+				this:StartMoving()
+				this.isMoving = true
+
+				for bag = -1, 10 do
+				if this.bags[bag] then
+				for slot = 1, this.bags[bag].size do
+				if this.bags[bag][slot] then
+				this.bags[bag][slot]:EnableMouse(false)
+				end
+				end
+				end
+				end
+				end
+			</OnDragStart>
+			<OnDragStop>
+				this:StopMovingOrSizing()
+				if this.isMoving then
+				local point = {}
+				point.top = this:GetTop()
+				point.left = this:GetLeft()
+				point.parent = this:GetParent():GetName()
+
+				this.handler.db.profile.point = point
+
+				for bag = -1, 10 do
+				if this.bags[bag] then
+				for slot = 1, this.bags[bag].size do
+				if this.bags[bag][slot] then
+				this.bags[bag][slot]:EnableMouse(true)
+				end
+				end
+				end
+				end
+
+				end
+				this.isMoving = false
+			</OnDragStop>
+			<OnHide>
+				this.handler:OnHide()
+			</OnHide>
+			<OnShow>
+				this.handler:OnShow()
+			</OnShow>
+		</Scripts>
+	</Frame>
+
+</Ui>
