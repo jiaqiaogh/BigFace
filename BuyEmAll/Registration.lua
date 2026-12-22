@@ -2,7 +2,7 @@ local loader=CreateFrame("Frame")
 loader:RegisterEvent("PLAYER_LOGIN")
 loader:SetScript("OnEvent",function()
     BuyEmAllSettings=BuyEmAllSettings or {}
-    local title="购买增强"
+    local title="批量购买"
     local description="按住Shift键可批量购买物品"
     local texture="Interface\\Icons\\INV_Misc_Coin_01"
     if ModManagement_RegisterMod and ModManagement_RegisterStatic then
