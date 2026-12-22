@@ -1,17 +1,12 @@
 ## Interface: 11200
-## Title: |CFF99FF99大脸插件:|R小功能集合[1.0.8-2026.12.22.10]
+## Title: |CFF99FF99大脸插件:|R小功能集合[1.0.8-2026.12.22.11]
 ## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\Little Feature" |CFF00BB00家雀制作(QQ:183855152)
 
-## SavedVariablesPerCharacter: BuffMasterSettings, InfoEnhancementSettings, LittleFeatureDisplaySettings, SpellHelperSettings
+## SavedVariablesPerCharacter: InfoEnhancementSettings, LittleFeatureDisplaySettings, SpellHelperSettings
 ## OptionalDeps: XPerl, LunaUnitFrames, DUF, pfUI
 
 Minimap.lua
 Menu.lua
-
-BuffMaster\Settings.lua
-BuffMaster\BuffMaster.xml
-BuffMaster\Debuffs.lua
-BuffMaster\DebuffTimers.lua
 
 InfoEnhancement\InfoEnhancement.lua
 

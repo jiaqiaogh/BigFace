@@ -76,8 +76,9 @@ function LittleFeature_RegisterMenu(key, caption, panel)
     end)
 end
 
-function LittleFeature_OpenSettings(entries, advancedCallback)
-    local db = BuffMasterSettings
+function LittleFeature_OpenSettings()
+    LittleFeatureDisplaySettings=LittleFeatureDisplaySettings or {}
+    local db = LittleFeatureDisplaySettings
     local icon = LittleFeature_CreateMapButton("LittleFeature", "Interface\\Icons\\INV_Misc_Wrench_01", "Little Feature 小工具")
     mapButton=icon
     LittleFeature_EnableMapPosition(icon, db, 225)
@@ -97,22 +98,6 @@ function LittleFeature_OpenSettings(entries, advancedCallback)
             button:SetScript("OnClick",function() ResetInstances() end)
         end
     end
-    local checks = {}
-    for i,opt in ipairs(entries) do checks[opt[1]] = db[opt[1]] == 1 end
-    local box, option = LittleFeature_CreateMenu("LittleFeatureBuffMaster", icon, "BUFF倒计时", checks, 92+29*table.getn(entries))
-    for i,opt in ipairs(entries) do
-        local entry=opt
-        if db[entry[1]]==nil then db[entry[1]]=entry[3] end
-        entry[4](db[entry[1]])
-        checks[entry[1]]=db[entry[1]]==1
-        option(entry[1],entry[2],-43-(i-1)*29,function(v) entry[4](v and 1 or 0) end)
-    end
-    local advanced=CreateFrame("Button","LittleFeatureBuffMasterAdvanced",box,"UIPanelButtonTemplate")
-    advanced:SetWidth(206); advanced:SetHeight(25)
-    advanced:SetPoint("BOTTOM",box,"BOTTOM",0,14)
-    advanced:SetText("DEBUFF 设置")
-    advanced:SetScript("OnClick",function() box:Hide(); advancedCallback() end)
-    LittleFeature_RegisterMenu("BuffMaster","BUFF倒计时",box)
     for _,callback in ipairs(pending) do callback() end
     pending={}
     icon:SetScript("OnClick",function()
@@ -141,3 +126,7 @@ function LittleFeature_RegisterOptions(prefix,title,db,options)
         LittleFeature_RegisterMenu(prefix,title,panel)
     end)
 end
+
+local littleFeatureLoader=CreateFrame("Frame")
+littleFeatureLoader:RegisterEvent("PLAYER_LOGIN")
+littleFeatureLoader:SetScript("OnEvent",function() LittleFeature_OpenSettings() end)
