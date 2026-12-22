@@ -112,9 +112,7 @@ function XPerl_Init()
 		XPerl_Player:Show()
 	end
 
-	XPerl_OptionActions()
-	XPerl_SlashOnLoad()
-
+	XPerl_OptionActions()
 	local name, title, notes, enabled = GetAddOnInfo("PerlButton")
 	if (name and enabled) then
 		DisableAddOn("PerlButton")
