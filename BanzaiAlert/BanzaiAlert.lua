@@ -53,15 +53,7 @@ end
 
 local function notify(text)
     if not db.message then return end
-    if db.display=="sct" and SCT_MSG_FRAME and SCT_MSG_FRAME.AddMessage then
-        SCT_MSG_FRAME:AddMessage(text,1,0,0,1)
-    elseif db.display=="msbt" and MikSBT and MikSBT.DisplayMessage then
-        MikSBT.DisplayMessage(text,MikSBT.DISPLAYTYPE_NOTIFICATION,false,255,0,0)
-    elseif db.display=="bigwigs" and BigWigs and BigWigs.TriggerEvent then
-        BigWigs:TriggerEvent("BigWigs_Message",text,"Red",true,nil)
-    else
-        UIErrorsFrame:AddMessage(text,1,0.15,0.1,1,UIERRORS_HOLD_TIME or 3)
-    end
+    UIErrorsFrame:AddMessage(text,1,0.15,0.1,1,UIERRORS_HOLD_TIME or 3)
 end
 
 local function reset()
@@ -157,17 +149,6 @@ local function registerBigFace()
         end)
         BigFace_SetModVariable(key,setting,value)
     end
-    local names={default="系统默认",bigwigs="BigWigs",sct="SCT",msbt="MSBT"}
-    local nextMode={default="bigwigs",bigwigs="sct",sct="msbt",msbt="default"}
-    if not names[db.display] then db.display="default" end
-    local function caption() return "显示："..names[db.display] end
-    local displayOption
-    ModManagement_RegisterButton(key,caption(),function()
-        db.display=nextMode[db.display]
-        displayOption.caption=caption()
-        if this and this.SetText then this:SetText(caption()) end
-    end,"点击切换，未安装时使用系统默认")
-    displayOption=BigFace_ModOptionConfig[key][table.getn(BigFace_ModOptionConfig[key])]
     ModManagement_RegisterButton(key,"测试警报",function()
         if db.sound then PlaySoundFile("Sound\\Spells\\PVPFlagTaken.wav") end
         notify("仇恨警报（测试）")
@@ -179,7 +160,7 @@ end
 local function buildMenu()
     local icon = LittleFeature_CreateMapButton("BanzaiAlert", "Interface\\Icons\\Ability_Warrior_PunishingBlow", "仇恨警报")
     LittleFeature_EnableMapPosition(icon, db, 225)
-    local box, option = LittleFeature_CreateMenu("BanzaiAlert", icon, "仇恨警报", db, 304)
+    local box, option = LittleFeature_CreateMenu("BanzaiAlert", icon, "仇恨警报", db, 242)
     box:SetWidth(242)
     local function addOption(key,label,y)
         option(key,label,y,function()
@@ -199,22 +180,7 @@ local function buildMenu()
         b:SetPoint("TOP",box,"TOP",0,y)
         return b
     end
-    local display=button("BanzaiAlertDisplay",-195)
-    local names={default="系统默认",bigwigs="BigWigs",sct="SCT",msbt="MSBT"}
-    local nextMode={default="bigwigs",bigwigs="sct",sct="msbt",msbt="default"}
-    if not names[db.display] then db.display="default" end
-    local function caption()
-        display:SetText("文字显示  ·  "..names[db.display])
-    end
-    caption()
-    display:SetScript("OnClick",function()
-        db.display=nextMode[db.display]
-        caption()
-    end)
-    local tip=box:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
-    tip:SetPoint("TOP",box,"TOP",0,-227)
-    tip:SetText("点击切换，未安装时使用系统默认")
-    local test=button("BanzaiAlertTest",-258)
+    local test=button("BanzaiAlertTest",-195)
     test:SetText("测试警报")
     test:SetScript("OnClick",function()
         if db.sound then PlaySoundFile("Sound\\Spells\\PVPFlagTaken.wav") end

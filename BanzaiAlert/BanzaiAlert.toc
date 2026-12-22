@@ -1,5 +1,5 @@
 ## Interface: 11200
-## Title: |CFF99FF99大脸插件:|R仇恨警报[1.0-2026.12.22.3]
+## Title: |CFF99FF99大脸插件:|R仇恨警报[1.0-2026.12.22.4]
 ## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\BanzaiAlert" |CFF00BB00家雀制作(QQ:183855152)
 
 ## SavedVariables: BanzaiAlertStandaloneDB
