@@ -49,6 +49,11 @@ function LittleFeature_CreateMenu(name, icon, caption, db, height)
     return box, option
 end
 
+SLASH_LITTLEFEATURERELOAD1="/rl"
+SLASH_LITTLEFEATURERESET1="/rr"
+SlashCmdList["LITTLEFEATURERELOAD"]=function() ReloadUI() end
+SlashCmdList["LITTLEFEATURERESET"]=function() ResetInstances() end
+
 local root, mapButton
 local count = 0
 local active
