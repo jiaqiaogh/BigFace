@@ -639,7 +639,11 @@ local function UpdateDigits()
         end
         local fontName, fontSize = this.digits:GetFont()
         if (this.digits.scale ~= size) then
-            this.digits:SetFont("Fonts\\FZLBJW.TTF", 18 * size, "OUTLINE")
+            if this.model.BuffMasterSkillCooldown then
+                BuffMaster_SetTimerFont(this.digits, 18 * size)
+            else
+                this.digits:SetFont("Fonts\\FZLBJW.TTF", 18 * size, "OUTLINE")
+            end
             this.digits.size = size
         end
         if (this.digits.value ~= value) then
@@ -671,7 +675,12 @@ local function AttachDigits(model)
         overlay.digits = overlay:CreateFontString(nil, "OVERLAY")
         overlay.digits:SetPoint("CENTER", parent, "CENTER", 0, 0)
         overlay.digits:SetJustifyH("CENTER")
-        overlay.digits:SetFont("Fonts\\FZLBJW.TTF", 28, "OUTLINE")
+        if model.BuffMasterSkillCooldown then
+            BuffMaster_SetTimerFont(overlay.digits, 28)
+            overlay:SetFrameLevel(math.max(parent:GetFrameLevel(), model:GetFrameLevel()) + 2)
+        else
+            overlay.digits:SetFont("Fonts\\FZLBJW.TTF", 28, "OUTLINE")
+        end
         overlay:SetScript("OnUpdate", UpdateDigits)
         parent.CooldownHelper1100001110000100101111010011110110010 = overlay
         parent.CooldownHelper1100001110000100101111010011110110010:Show()
@@ -701,7 +710,30 @@ local function SkillCooldownUpdate()
     end
     originalCooldownUpdate()
 end
+-- Native action bars can retain their original model update script.
+-- Discover active native cooldowns independently of the global hooks.
+local skillScan = CreateFrame("Frame")
+local skillScanElapsed = 0
+local skillBars = {"ActionButton", "MultiBarBottomLeftButton", "MultiBarBottomRightButton", "MultiBarRightButton", "MultiBarLeftButton", "BonusActionButton", "PetActionButton", "ShapeshiftButton"}
+skillScan:SetScript("OnUpdate", function()
+    skillScanElapsed = skillScanElapsed + arg1
+    if skillScanElapsed < 0.2 then return end
+    skillScanElapsed = 0
+    if not BuffMasterSettings or BuffMasterSettings.EnableCooldownCount ~= 1 then return end
+    for _, prefix in ipairs(skillBars) do
+        for i = 1, 12 do
+            local model = getglobal(prefix..i.."Cooldown")
+            if model and model:IsVisible() and model.duration and model.duration > 3
+                and model.start and model.start + model.duration > GetTime() then
+                model.BuffMasterSkillCooldown = true
+                AttachDigits(model)
+            end
+        end
+    end
+end)
+skillScan:Hide()
 function BuffMaster_SetSkillCooldown(value)
+    if value == 1 then skillScan:Show() else skillScan:Hide() end
     if value == 1 and not originalCooldownUpdate then
         originalCooldownUpdate = CooldownFrame_OnUpdateModel
         CooldownFrame_OnUpdateModel = SkillCooldownUpdate
