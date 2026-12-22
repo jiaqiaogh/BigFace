@@ -746,6 +746,8 @@
 		<Scripts>
 			<OnLoad>
 				ModManagementFrame_OnLoad();
+				this:RegisterForDrag("LeftButton");
+				this:SetClampedToScreen(true);
 				this:SetBackdropBorderColor(0.8, 0.8, 0.8);
 				this:SetBackdropColor(0.7, 0.7, 0.7);
 			</OnLoad>
@@ -755,7 +757,14 @@
 			<OnShow>
 				ModManagementFrame_OnShow();
 			</OnShow>
+			<OnDragStart>
+				this:StartMoving();
+			</OnDragStart>
+			<OnDragStop>
+				this:StopMovingOrSizing();
+			</OnDragStop>
 			<OnHide>
+				this:StopMovingOrSizing();
 				ModManagementFrame_OnHide();
 			</OnHide>
 		</Scripts>

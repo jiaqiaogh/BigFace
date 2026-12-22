@@ -26,6 +26,7 @@ BigFaceChangelog_ar("界面品牌", "统一为大脸 BigFace，替换小地图�
 BigFaceChangelog_ar("重置重载", "聊天框右上角增加原版重置按钮，登录时自动创建重载界面和副本重置宏。");
 BigFaceChangelog_ar("重置重载", "合并为内置功能，小地图左键松开时打开设置界面。");
 BigFaceChangelog_ar("欢迎说明", "更新 GitHub、下载站和作者联系方式。 ");
+BigFaceChangelog_ar("设置界面", "支持鼠标左键拖动主界面。");
 BigFaceChangelog_af();
 
 function BigFaceChangelog_Register()
