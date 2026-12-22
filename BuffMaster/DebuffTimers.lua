@@ -681,15 +681,25 @@ end
 
 -- Reuse the existing cooldown digit renderer for native skill cooldown models.
 local originalCooldownUpdate
+local originalCooldownSetTimer
+local function SkillCooldownSetTimer(model, start, duration, enable)
+    originalCooldownSetTimer(model, start, duration, enable)
+    if BuffMasterSettings.EnableCooldownCount == 1 and model and duration and duration > 3
+        and enable == 1 and not string.find(model:GetName() or "", "^AUF") then
+        model.BuffMasterSkillCooldown = true
+        AttachDigits(model)
+    end
+end
 local function SkillCooldownUpdate()
     local model = this
-    originalCooldownUpdate()
     local name = model:GetName() or ""
-    if model.stopping == 0 and model.duration and model.duration > 3
+    if BuffMasterSettings.EnableCooldownCount == 1
+        and model.stopping == 0 and model.duration and model.duration > 3
         and not string.find(name,"^AUF") then
         model.BuffMasterSkillCooldown = true
         AttachDigits(model)
     end
+    originalCooldownUpdate()
 end
 function BuffMaster_SetSkillCooldown(value)
     if value == 1 and not originalCooldownUpdate then
@@ -698,6 +708,13 @@ function BuffMaster_SetSkillCooldown(value)
     elseif value ~= 1 and originalCooldownUpdate and CooldownFrame_OnUpdateModel == SkillCooldownUpdate then
         CooldownFrame_OnUpdateModel = originalCooldownUpdate
         originalCooldownUpdate = nil
+    end
+    if value == 1 and not originalCooldownSetTimer then
+        originalCooldownSetTimer = CooldownFrame_SetTimer
+        CooldownFrame_SetTimer = SkillCooldownSetTimer
+    elseif value ~= 1 and originalCooldownSetTimer and CooldownFrame_SetTimer == SkillCooldownSetTimer then
+        CooldownFrame_SetTimer = originalCooldownSetTimer
+        originalCooldownSetTimer = nil
     end
 end
 function BuffMaster_RefreshDebuffDisplay()
