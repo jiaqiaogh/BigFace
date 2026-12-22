@@ -78,7 +78,7 @@ function LittleFeature_OpenSettings(entries, advancedCallback)
     LittleFeature_EnableMapPosition(icon, db, 225)
     root=LittleFeature_CreateMenu("LittleFeature",icon,"Little Feature 小工具",{},87)
     count = count + 1
-    local actions = {{"Reload","重置界面(/RL)",0,LittleFeature_ReloadUI},{"Reset","重置副本(/RR)",123,LittleFeature_ResetInstances}}
+    local actions = {{"Reload","重置界面(/RL)",0},{"Reset","重置副本(/RR)",123}}
     for _,entry in ipairs(actions) do
         local button=CreateFrame("Button","LittleFeatureAction"..entry[1],root,"UIPanelButtonTemplate")
         button:SetWidth(119); button:SetHeight(25)
@@ -86,8 +86,11 @@ function LittleFeature_OpenSettings(entries, advancedCallback)
         button:SetText(entry[2])
         button:EnableMouse(true)
         button:RegisterForClicks("LeftButtonUp")
-        local action = entry[4]
-        button:SetScript("OnClick",function() action() end)
+        if entry[1]=="Reload" then
+            button:SetScript("OnClick",function() ReloadUI() end)
+        else
+            button:SetScript("OnClick",function() ResetInstances() end)
+        end
     end
     local checks = {}
     for i,opt in ipairs(entries) do checks[opt[1]] = db[opt[1]] == 1 end
