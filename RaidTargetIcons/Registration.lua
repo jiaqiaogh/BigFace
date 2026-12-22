@@ -4,7 +4,7 @@ loader:SetScript("OnEvent",function()
     RaidTargetIconsSettings=RaidTargetIconsSettings or {}
     local title="队长标记"
     local description="组队模式下双击目标进行标记"
-    local texture="Interface\\Icons\\Ability_Hunter_MarkedForDeath"
+    local texture="Interface\\Icons\\Ability_Hunter_SniperShot"
     if ModManagement_RegisterMod and ModManagement_RegisterStatic then
         ModManagement_RegisterMod("RaidTargetIcons",texture,title,"",nil)
         ModManagement_RegisterStatic("RaidTargetIcons",description)
