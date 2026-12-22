@@ -84,7 +84,10 @@ function LittleFeature_OpenSettings(entries, advancedCallback)
         button:SetWidth(119); button:SetHeight(25)
         button:SetPoint("TOPLEFT",root,"TOPLEFT",24+entry[3],-42)
         button:SetText(entry[2])
-        button:SetScript("OnClick",entry[4])
+        button:EnableMouse(true)
+        button:RegisterForClicks("LeftButtonUp")
+        local action = entry[4]
+        button:SetScript("OnClick",function() action() end)
     end
     local checks = {}
     for i,opt in ipairs(entries) do checks[opt[1]] = db[opt[1]] == 1 end
