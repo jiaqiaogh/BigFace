@@ -113,15 +113,16 @@ local function options(module)
         module:OpenMenu(button)
     end)
 end
-local bagMenu
-local bagItems = {}
-local function openBagSettings()
-    if not OneBag or not OneBag.nativeOptions then return end
-    if not bagMenu then
-        bagMenu = BigFace_CreateMenu("OnesBagSettings",button,"人物背包设置",{},216,true)
+local settingsMenus = {}
+local function openSettings(module, name, caption)
+    if not module or not module.nativeOptions then return end
+    if not settingsMenus[name] then
+        settingsMenus[name] = {menu=BigFace_CreateMenu(name,button,caption,{},216,true),items={}}
     end
+    local bagMenu = settingsMenus[name].menu
+    local bagItems = settingsMenus[name].items
     local list = {}
-    for _,opt in pairs(OneBag.nativeOptions.args) do tinsert(list,opt) end
+    for _,opt in pairs(module.nativeOptions.args) do tinsert(list,opt) end
     table.sort(list,function(a,b) return (a.order or 100)<(b.order or 100) end)
     bagMenu:SetHeight(54+table.getn(list)*27)
     for i,item in ipairs(bagItems) do item:Hide() end
@@ -129,7 +130,7 @@ local function openBagSettings()
         local o = opt
         local item = bagItems[i]
         if not item then
-            item=CreateFrame("Button","OnesBagSettingsEntry"..i,bagMenu,"UIPanelButtonTemplate")
+            item=CreateFrame("Button",name.."Entry"..i,bagMenu,"UIPanelButtonTemplate")
             item:SetWidth(206); item:SetHeight(25)
             item:SetPoint("TOPLEFT",bagMenu,"TOPLEFT",18,-42-(i-1)*27)
             bagItems[i]=item
@@ -138,9 +139,9 @@ local function openBagSettings()
         item:SetScript("OnClick",function()
             bagMenu:Hide()
             if o.type=="group" then
-                OneBag:OpenMenu(button,o)
+                module:OpenMenu(button,o)
             else
-                OneBag:OpenMenu(button,{args={selected=o}})
+                module:OpenMenu(button,{args={selected=o}})
             end
         end)
         item:Show()
@@ -149,12 +150,14 @@ local function openBagSettings()
 end
 local rootClick=button:GetScript("OnClick")
 button:SetScript("OnClick",function()
-    if bagMenu and bagMenu:IsShown() then bagMenu:Hide(); GameTooltip:Hide(); return end
+    for _,settings in pairs(settingsMenus) do
+        if settings.menu:IsShown() then settings.menu:Hide(); GameTooltip:Hide(); return end
+    end
     rootClick()
 end)
 local entries = {
-    {"人物背包设置",openBagSettings},
-    {"银行背包设置",function() options(OneBank) end},
+    {"人物背包设置",function() openSettings(OneBag,"OnesBagSettings","人物背包设置") end},
+    {"银行背包设置",function() openSettings(OneBank,"OnesBankSettings","银行背包设置") end},
     {"打开/关闭钥匙包",function() OneRing:ToggleKeyRing() end},
     {"跨角色背包设置",function() options(OneView) end},
     {"打开/关闭跨角色背包",function() toggle(OneViewFrame) end},
@@ -176,7 +179,7 @@ for i,entry in ipairs(entries) do
 end
 button:SetScript("OnDragStart",function()
     menu:Hide()
-    if bagMenu then bagMenu:Hide() end
+    for _,settings in pairs(settingsMenus) do settings.menu:Hide() end
     CloseDropDownMenus()
     button:SetScript("OnUpdate",function()
         local x,y = GetCursorPosition()
