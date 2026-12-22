@@ -1,0 +1,378 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/
+C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
+	<Script file="BuffMaster.lua"/>
+	<Button name="BufferMasterPartyBuffButtonTemplate" virtual="true" hidden="true">
+		<Size>
+			<AbsDimension x="15" y="15"/>
+		</Size>
+		<Layers>
+			<Layer level="ARTWORK">
+				<Texture name="$parentIcon" setAllPoints="true"/>
+			</Layer>
+		</Layers>
+		<Scripts>
+			<OnEnter>
+				GameTooltip:SetOwner(this, "ANCHOR_RIGHT");
+				GameTooltip:SetUnitBuff("party"..this:GetParent():GetID(), this:GetID());
+			</OnEnter>
+			<OnLeave>
+				GameTooltip:Hide();
+			</OnLeave>
+		</Scripts>
+	</Button>
+	<Button name="BufferMasterPartyDebuffButtonTemplate" virtual="true" hidden="true">
+		<Size>
+			<AbsDimension x="15" y="15"/>
+		</Size>
+		<Layers>
+			<Layer level="ARTWORK">
+				<Texture name="$parentIcon" setAllPoints="true"/>
+			</Layer>
+			<Layer level="OVERLAY">
+				<Texture name="$parentOverlay" file="Interface\Buttons\UI-Debuff-Border">
+					<Size>
+						<AbsDimension x="17" y="17"/>
+					</Size>
+					<Anchors>
+						<Anchor point="CENTER">
+							<Offset>
+								<AbsDimension x="0" y="0"/>
+							</Offset>
+						</Anchor>
+					</Anchors>
+				</Texture>
+			</Layer>
+		</Layers>
+		<Scripts>
+			<OnEnter>
+				GameTooltip:SetOwner(this, "ANCHOR_RIGHT");
+				GameTooltip:SetUnitDebuff("party"..this:GetParent():GetID(), this:GetID());
+			</OnEnter>
+			<OnLeave>
+				GameTooltip:Hide();
+			</OnLeave>
+		</Scripts>
+	</Button>
+	<Frame name="BufferMasterPartyBufferFrameTemplate" virtual="true" hidden="true">
+		<Size>
+			<AbsDimension x="150" y="40"/>
+		</Size>
+		<Frames>
+			<Button name="$parentBuff1" inherits="BufferMasterPartyBuffButtonTemplate" id="1">
+				<Anchors>
+					<Anchor point="TOPLEFT">
+						<Offset>
+							<AbsDimension x="120" y="23"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<Button name="$parentBuff2" inherits="BufferMasterPartyBuffButtonTemplate" id="2">
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="$parentBuff1" relativePoint="RIGHT">
+						<Offset>
+							<AbsDimension x="2" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<Button name="$parentBuff3" inherits="BufferMasterPartyBuffButtonTemplate" id="3">
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="$parentBuff2" relativePoint="RIGHT">
+						<Offset>
+							<AbsDimension x="2" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<Button name="$parentBuff4" inherits="BufferMasterPartyBuffButtonTemplate" id="4">
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="$parentBuff3" relativePoint="RIGHT">
+						<Offset>
+							<AbsDimension x="2" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<Button name="$parentBuff5" inherits="BufferMasterPartyBuffButtonTemplate" id="5">
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="$parentBuff4" relativePoint="RIGHT">
+						<Offset>
+							<AbsDimension x="2" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<Button name="$parentBuff6" inherits="BufferMasterPartyBuffButtonTemplate" id="6">
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="$parentBuff5" relativePoint="RIGHT">
+						<Offset>
+							<AbsDimension x="2" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<Button name="$parentBuff7" inherits="BufferMasterPartyBuffButtonTemplate" id="7">
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="$parentBuff6" relativePoint="RIGHT">
+						<Offset>
+							<AbsDimension x="2" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<Button name="$parentBuff8" inherits="BufferMasterPartyBuffButtonTemplate" id="8">
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="$parentBuff7" relativePoint="RIGHT">
+						<Offset>
+							<AbsDimension x="2" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<Button name="$parentBuff9" inherits="BufferMasterPartyBuffButtonTemplate" id="9">
+				<Anchors>
+					<Anchor point="TOP" relativeTo="$parentBuff1" relativePoint="BOTTOM">
+						<Offset>
+							<AbsDimension x="0" y="-1"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<Button name="$parentBuff10" inherits="BufferMasterPartyBuffButtonTemplate" id="10">
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="$parentBuff9" relativePoint="RIGHT">
+						<Offset>
+							<AbsDimension x="2" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<Button name="$parentBuff11" inherits="BufferMasterPartyBuffButtonTemplate" id="11">
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="$parentBuff10" relativePoint="RIGHT">
+						<Offset>
+							<AbsDimension x="2" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<Button name="$parentBuff12" inherits="BufferMasterPartyBuffButtonTemplate" id="12">
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="$parentBuff11" relativePoint="RIGHT">
+						<Offset>
+							<AbsDimension x="2" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<Button name="$parentBuff13" inherits="BufferMasterPartyBuffButtonTemplate" id="13">
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="$parentBuff12" relativePoint="RIGHT">
+						<Offset>
+							<AbsDimension x="2" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<Button name="$parentBuff14" inherits="BufferMasterPartyBuffButtonTemplate" id="14">
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="$parentBuff13" relativePoint="RIGHT">
+						<Offset>
+							<AbsDimension x="2" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<Button name="$parentBuff15" inherits="BufferMasterPartyBuffButtonTemplate" id="15">
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="$parentBuff14" relativePoint="RIGHT">
+						<Offset>
+							<AbsDimension x="2" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<Button name="$parentBuff16" inherits="BufferMasterPartyBuffButtonTemplate" id="16">
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="$parentBuff15" relativePoint="RIGHT">
+						<Offset>
+							<AbsDimension x="2" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+		</Frames>
+		<Scripts>
+			<OnEvent>
+				BufferMasterPartyBuffFrame_OnEvent(arg1);
+			</OnEvent>
+		</Scripts>
+	</Frame>
+	<Frame name="BufferMasterPartyDebufferFrameTemplate" virtual="true" hidden="true">
+		<Size>
+			<AbsDimension x="150" y="20"/>
+		</Size>
+		<Frames>
+			<Button name="$parentDebuff1" inherits="BufferMasterPartyDebuffButtonTemplate" id="1">
+				<Anchors>
+					<Anchor point="TOPLEFT">
+						<Offset>
+							<AbsDimension x="-54" y="-28"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<Button name="$parentDebuff2" inherits="BufferMasterPartyDebuffButtonTemplate" id="2">
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="$parentDebuff1" relativePoint="RIGHT">
+						<Offset>
+							<AbsDimension x="2" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<Button name="$parentDebuff3" inherits="BufferMasterPartyDebuffButtonTemplate" id="3">
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="$parentDebuff2" relativePoint="RIGHT">
+						<Offset>
+							<AbsDimension x="2" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<Button name="$parentDebuff4" inherits="BufferMasterPartyDebuffButtonTemplate" id="4">
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="$parentDebuff3" relativePoint="RIGHT">
+						<Offset>
+							<AbsDimension x="2" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<Button name="$parentDebuff5" inherits="BufferMasterPartyDebuffButtonTemplate" id="5">
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="$parentDebuff4" relativePoint="RIGHT">
+						<Offset>
+							<AbsDimension x="2" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<Button name="$parentDebuff6" inherits="BufferMasterPartyDebuffButtonTemplate" id="6">
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="$parentDebuff5" relativePoint="RIGHT">
+						<Offset>
+							<AbsDimension x="2" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<Button name="$parentDebuff7" inherits="BufferMasterPartyDebuffButtonTemplate" id="7">
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="$parentDebuff6" relativePoint="RIGHT">
+						<Offset>
+							<AbsDimension x="2" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<Button name="$parentDebuff8" inherits="BufferMasterPartyDebuffButtonTemplate" id="8">
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="$parentDebuff7" relativePoint="RIGHT">
+						<Offset>
+							<AbsDimension x="2" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+		</Frames>
+		<Scripts>
+			<OnEvent>
+				BufferMasterPartyDebuffFrame_OnEvent(arg1);
+			</OnEvent>
+		</Scripts>
+	</Frame>
+	<Frame name="BufferMasterPartyBuffFrame1" inherits="BufferMasterPartyBufferFrameTemplate" frameStrata="MEDIUM" parent="PartyMemberFrame1" id="1">
+		<Anchors>
+			<Anchor point="TOPLEFT" relativeTo="PartyMemberFrame1" relativePoint="TOPLEFT">
+				<Offset>
+					<AbsDimension x="47" y="-32"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</Frame>
+	<Frame name="BufferMasterPartyDebuffFrame1" inherits="BufferMasterPartyDebufferFrameTemplate" frameStrata="MEDIUM" parent="PartyMemberFrame1" id="1">
+		<Anchors>
+			<Anchor point="TOPLEFT" relativeTo="PartyMemberFrame1" relativePoint="TOPRIGHT">
+				<Offset>
+					<AbsDimension x="93" y="-13"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</Frame>
+	<Frame name="BufferMasterPartyBuffFrame2" inherits="BufferMasterPartyBufferFrameTemplate" frameStrata="MEDIUM" parent="PartyMemberFrame2" id="2">
+		<Anchors>
+			<Anchor point="TOPLEFT" relativeTo="PartyMemberFrame2" relativePoint="TOPLEFT">
+				<Offset>
+					<AbsDimension x="47" y="-32"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</Frame>
+	<Frame name="BufferMasterPartyDebuffFrame2" inherits="BufferMasterPartyDebufferFrameTemplate" frameStrata="MEDIUM" parent="PartyMemberFrame2" id="2">
+		<Anchors>
+			<Anchor point="TOPLEFT" relativeTo="PartyMemberFrame2" relativePoint="TOPRIGHT">
+				<Offset>
+					<AbsDimension x="93" y="-13"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</Frame>
+	<Frame name="BufferMasterPartyBuffFrame3" inherits="BufferMasterPartyBufferFrameTemplate" frameStrata="MEDIUM" parent="PartyMemberFrame3" id="3">
+		<Anchors>
+			<Anchor point="TOPLEFT" relativeTo="PartyMemberFrame3" relativePoint="TOPLEFT">
+				<Offset>
+					<AbsDimension x="47" y="-32"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</Frame>
+	<Frame name="BufferMasterPartyDebuffFrame3" inherits="BufferMasterPartyDebufferFrameTemplate" frameStrata="MEDIUM" parent="PartyMemberFrame3" id="3">
+		<Anchors>
+			<Anchor point="TOPLEFT" relativeTo="PartyMemberFrame3" relativePoint="TOPRIGHT">
+				<Offset>
+					<AbsDimension x="93" y="-13"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</Frame>
+	<Frame name="BufferMasterPartyBuffFrame4" inherits="BufferMasterPartyBufferFrameTemplate" frameStrata="MEDIUM" parent="PartyMemberFrame4" id="4">
+		<Anchors>
+			<Anchor point="TOPLEFT" relativeTo="PartyMemberFrame4" relativePoint="TOPLEFT">
+				<Offset>
+					<AbsDimension x="47" y="-32"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</Frame>
+	<Frame name="BufferMasterPartyDebuffFrame4" inherits="BufferMasterPartyDebufferFrameTemplate" frameStrata="MEDIUM" parent="PartyMemberFrame4" id="4">
+		<Anchors>
+			<Anchor point="TOPLEFT" relativeTo="PartyMemberFrame4" relativePoint="TOPRIGHT">
+				<Offset>
+					<AbsDimension x="93" y="-13"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</Frame>
+	<Frame name="BuffMasterFrame" parent="UIParent" frameStrata="MEDIUM" toplevel="true">
+		<Size>
+			<AbsDimension x="50" y="50"/>
+		</Size>
+		<Scripts>
+			<OnLoad>
+				BuffMaster_OnLoad();
+			</OnLoad>
+		</Scripts>
+	</Frame>
+</Ui>

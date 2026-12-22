@@ -1,0 +1,12 @@
+## Interface: 11200
+## Title: |CFF99FF99大脸插件:|RBUFF倒计时[1.0.19-2026.12.21]
+## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\BuffMaster" |CFF00BB00家雀制作(QQ:183855152)
+
+## SavedVariablesPerCharacter: BuffMasterSettings
+## OptionalDeps: XPerl, LunaUnitFrames, DUF, pfUI
+
+Standalone.lua
+BuffMaster.xml
+
+Debuffs.lua
+DebuffTimers.lua
