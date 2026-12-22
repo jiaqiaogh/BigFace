@@ -43,13 +43,15 @@ local function BigFace_CreateMapButton(name, texture, title, x, y)
 end
 
 -- BigFace UI template v1.0 | BanzaiAlert 2026.12.21.11
-local function BigFace_CreateMenu(name, icon, caption, db, height, manual)
-    local box = CreateFrame("Frame",name.."Menu",UIParent)
+local function BigFace_CreateMenu(name, icon, caption, db, height, manual, existing)
+    local box = existing or CreateFrame("Frame",name.."Menu",UIParent)
     box:Hide()
     box:SetFrameStrata("DIALOG")
-    box:SetWidth(242)
-    box:SetHeight(height or 304)
-    box:SetPoint("TOPRIGHT",icon,"BOTTOMLEFT",0,0)
+    if not existing then
+        box:SetWidth(242)
+        box:SetHeight(height or 304)
+        box:SetPoint("TOPRIGHT",icon,"BOTTOMLEFT",0,0)
+    end
     -- 仅在菜单打开时接收外部点击，按钮和菜单均在此层上方。
     local outside=CreateFrame("Frame",nil,UIParent)
     outside:Hide()
@@ -58,8 +60,10 @@ local function BigFace_CreateMenu(name, icon, caption, db, height, manual)
     outside:EnableMouse(true)
     local function hideMenu() box:Hide() end
     outside:SetScript("OnMouseDown",hideMenu)
-    box:SetScript("OnShow",function() outside:Show() end)
-    box:SetScript("OnHide",function() outside:Hide() end)
+    local oldShow=box:GetScript("OnShow")
+    local oldHide=box:GetScript("OnHide")
+    box:SetScript("OnShow",function() outside:Show(); if oldShow then oldShow() end end)
+    box:SetScript("OnHide",function() outside:Hide(); if oldHide then oldHide() end end)
     box:SetClampedToScreen(true)
     box:EnableMouse(true)
     box:SetBackdrop({
@@ -68,7 +72,8 @@ local function BigFace_CreateMenu(name, icon, caption, db, height, manual)
         tile=true,tileSize=32,edgeSize=16,
         insets={left=4,right=4,top=4,bottom=4}
     })
-    table.insert(UISpecialFrames,name.."Menu")
+    table.insert(UISpecialFrames,box:GetName())
+    if existing then return box end
     local title=box:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
     title:SetPoint("TOPLEFT",box,"TOPLEFT",18,-16)
     title:SetText(caption)
@@ -148,6 +153,8 @@ local function openSettings(module, name, caption)
     end
     bagMenu:Show()
 end
+local capacityMenu = BigFace_CreateMenu("OnesCapacitySettings",button,"背包容量统计设置",{},nil,true,BSM_Options)
+settingsMenus["OnesCapacitySettings"] = {menu=capacityMenu}
 local rootClick=button:GetScript("OnClick")
 button:SetScript("OnClick",function()
     for _,settings in pairs(settingsMenus) do
@@ -159,9 +166,9 @@ local entries = {
     {"人物背包设置",function() openSettings(OneBag,"OnesBagSettings","人物背包设置") end},
     {"银行背包设置",function() openSettings(OneBank,"OnesBankSettings","银行背包设置") end},
     {"打开/关闭钥匙包",function() OneRing:ToggleKeyRing() end},
-    {"跨角色背包设置",function() options(OneView) end},
+    {"跨角色背包设置",function() openSettings(OneView,"OnesViewSettings","跨角色背包设置") end},
     {"打开/关闭跨角色背包",function() toggle(OneViewFrame) end},
-    {"背包容量统计设置",function() toggle(BSM_Options) end},
+    {"背包容量统计设置",function() toggle(capacityMenu) end},
 }
 local function position()
     local angle = OnesMinimapAngle or 225
