@@ -122,9 +122,43 @@ frame:SetScript("OnEvent",function()
     previous=current
     if event=="PLAYER_LOGIN" then
         SpellHelperSettings=SpellHelperSettings or {}
-        LittleFeature_RegisterOptions("LittleFeatureSpellHelper","法术助手",SpellHelperSettings,{
+        local db=SpellHelperSettings
+        local options={
             {"enabled","自动升级法术",1,function() end},
             {"showIcons","显示新学法术图标",1,function(value) if value~=1 then queue={}; refreshIcons() end end}
-        })
+        }
+        local texture="Interface\\Icons\\INV_Misc_Book_09"
+        for _,entry in ipairs(options) do
+            if db[entry[1]]==nil then db[entry[1]]=entry[3] end
+            entry[4](db[entry[1]])
+        end
+        if ModManagement_RegisterMod and ModManagement_RegisterCheckBox and BigFace_SetModVariable and BigFace_Config then
+            ModManagement_RegisterMod("SpellHelper",texture,"法术助手","",nil)
+            for _,opt in ipairs(options) do
+                local entry=opt
+                ModManagement_RegisterCheckBox("SpellHelper",entry[2],nil,entry[1],db[entry[1]],function(v)
+                    db[entry[1]]=v
+                    entry[4](v)
+                end)
+                BigFace_SetModVariable("SpellHelper",entry[1],db[entry[1]])
+            end
+        else
+            local icon=LittleFeature_CreateMapButton("SpellHelper",texture,"法术助手")
+            LittleFeature_EnableMapPosition(icon,db,225)
+            local checks={}
+            local box,add=LittleFeature_CreateMenu("SpellHelper",icon,"法术助手",checks,123)
+            for i,opt in ipairs(options) do
+                local entry=opt
+                checks[entry[1]]=db[entry[1]]==1
+                add(entry[1],entry[2],-43-(i-1)*29,function(v)
+                    db[entry[1]]=v and 1 or 0
+                    entry[4](db[entry[1]])
+                end)
+            end
+            icon:SetScript("OnClick",function()
+                GameTooltip:Hide()
+                if box:IsShown() then box:Hide() else box:Show() end
+            end)
+        end
     end
 end)
