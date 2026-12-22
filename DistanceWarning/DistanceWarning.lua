@@ -47,12 +47,7 @@ function DistanceWarning_OnLoad()
 	end
 	DW_NEEDSCAN=false;
 	
-	SLASH_DISTANCEWARNING1="/distancewarning";
-	SLASH_DISTANCEWARNING2="/dw";
-	SLASH_DISTANCEWARNING3="/DW";
-	SlashCmdList["DISTANCEWARNING"]=function(msg)
-		DistanceWarning_SlashCommanHandler(msg);
-	end
+
 end
 
 local function PositionDistanceWarning()
@@ -261,7 +256,7 @@ function DistanceWarning_OnEvent(event,arg1)
 			end
 			DW_MELEE_MODIFYER=melee_mod1+melee_mod2;
 			DW_RANGE_MODIFYER=range_mod1+range_mod2;
-			if not LittleFeatureDisplaySettings or LittleFeatureDisplaySettings.distance ~= 0 then DistanceWarningBar:Show(); end
+			if not DistanceWarningSettings or DistanceWarningSettings.distance ~= 0 then DistanceWarningBar:Show(); end
 		else
 			DistanceWarningBar:Hide();
 		end
@@ -1484,8 +1479,33 @@ end
 local dwMenu=CreateFrame("Frame")
 dwMenu:RegisterEvent("PLAYER_LOGIN")
 dwMenu:SetScript("OnEvent",function()
- LittleFeatureDisplaySettings=LittleFeatureDisplaySettings or {}
- LittleFeature_RegisterOptions("LittleFeatureDistance","距离显示",LittleFeatureDisplaySettings,{{"distance","显示距离",1,function(v)
- if v==1 then DistanceWarning_OnEvent("PLAYER_TARGET_CHANGED"); PositionDistanceWarning() else DistanceWarningBar:Hide() end
- end}})
+    DistanceWarningSettings=DistanceWarningSettings or {}
+    local db=DistanceWarningSettings
+    if db.distance==nil then db.distance=1 end
+    local function change(v)
+        db.distance=v
+        if v==1 then
+            DistanceWarning_OnEvent("PLAYER_TARGET_CHANGED")
+            PositionDistanceWarning()
+        else
+            DistanceWarningBar:Hide()
+        end
+    end
+    change(db.distance)
+    local texture="Interface\\Icons\\INV_Misc_Spyglass_03"
+    if ModManagement_RegisterMod and ModManagement_RegisterCheckBox and BigFace_SetModVariable and BigFace_Config then
+        ModManagement_RegisterMod("DistanceWarning",texture,"距离显示","",nil)
+        ModManagement_RegisterCheckBox("DistanceWarning","显示距离",nil,"distance",db.distance,change)
+        BigFace_SetModVariable("DistanceWarning","distance",db.distance)
+    else
+        local icon=LittleFeature_CreateMapButton("DistanceWarning",texture,"距离显示")
+        LittleFeature_EnableMapPosition(icon,db,225)
+        local checks={distance=db.distance==1}
+        local box,option=LittleFeature_CreateMenu("DistanceWarning",icon,"距离显示",checks,94)
+        option("distance","显示距离",-43,function(v) change(v and 1 or 0) end)
+        icon:SetScript("OnClick",function()
+            GameTooltip:Hide()
+            if box:IsShown() then box:Hide() else box:Show() end
+        end)
+    end
 end)
