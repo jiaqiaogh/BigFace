@@ -578,6 +578,17 @@ function OneView:LoadCharacter(faction, characterId)
 	self:FillBags()
 end
 
+function OneView:SetItemTooltip(itemId)
+    local link = tostring(itemId)
+    local _, _, payload = string.find(link, "(item:[%d:%-]+)")
+    if not payload then
+        local id = tonumber(link)
+        if not id or id <= 0 then GameTooltip:Hide(); return end
+        payload = "item:" .. id .. ":0:0:0"
+    end
+    GameTooltip:SetHyperlink(payload)
+end
+
 function OneView:LinkItem(itemId)
 	local name, link, quality = GetItemInfo(itemId)
 	if ( ChatFrameEditBox:IsShown() ) then

@@ -9,7 +9,7 @@
 			<OnEnter>
 				if this.itemId then
 					GameTooltip:SetOwner(this, "ANCHOR_RIGHT");
-					GameTooltip:SetHyperlink(this.itemId) 
+					OneView:SetItemTooltip(this.itemId) 
 				end
 			</OnEnter>
 			<OnLeave>
@@ -28,7 +28,7 @@
 			<OnEnter>
 				if this.itemId then
 					GameTooltip:SetOwner(this, "ANCHOR_RIGHT");
-					GameTooltip:SetHyperlink(this.itemId) 
+					OneView:SetItemTooltip(this.itemId) 
 				end
 				
 				OneView:HighlightBagSlots(this:GetID())
