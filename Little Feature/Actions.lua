@@ -1,8 +1,12 @@
 function LittleFeature_ReloadUI()
-    ReloadUI()
+    ConsoleExec("reloadui()")
 end
 function LittleFeature_ResetInstances()
-    ResetInstances()
+    if SlashCmdList["SCRIPT"] then
+        SlashCmdList["SCRIPT"]("ResetInstances()")
+    else
+        ResetInstances()
+    end
 end
 SLASH_LITTLEFEATURERELOAD1="/rl"
 SlashCmdList["LITTLEFEATURERELOAD"]=LittleFeature_ReloadUI
