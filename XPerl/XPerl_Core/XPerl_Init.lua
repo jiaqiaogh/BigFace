@@ -537,7 +537,7 @@ function XPerl_OptionActions()
 		local ts = XPerl_Target:GetEffectiveScale()
 
 		-- 计算坐标
-		local x = sw * gap
+		local x = sw * gap + 1.0
 		local y = sh * height
 
 		-- 玩家框，人物左侧
