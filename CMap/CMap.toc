@@ -1,0 +1,5 @@
+﻿## Interface: 11200
+## Title: |CFF99FF99大脸插件:|R性感小地图[1.0-2026.12.22]
+## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\CMap" |CFF00BB00家雀制作(QQ:183855152)
+
+CMap.lua
