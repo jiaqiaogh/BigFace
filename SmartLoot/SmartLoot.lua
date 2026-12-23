@@ -546,7 +546,7 @@ function SmartLoot:AddLootFrame(id)
     else
         frame:SetPoint("TOPLEFT", self.frames[id-1], "BOTTOMLEFT", 0, -4)
     end
-    button:SetPoint("LEFT", frame, "LEFT", 15, 0)
+    button:SetPoint("LEFT", frame, "LEFT", 0, 0)
     button:RegisterForDrag("LeftButton")
     button:SetScript("OnDragStart", function() self:DragStart() end)
     button:SetScript("OnDragStop", function() self:DragStop() end)

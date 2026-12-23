@@ -1,5 +1,5 @@
 local E = CreateFrame("Frame","FrameEditorWindow",UIParent)
-E:SetWidth(540); E:SetHeight(460); E:SetPoint("CENTER",UIParent,"CENTER",0,0)
+E:SetWidth(540); E:SetHeight(600); E:SetPoint("CENTER",UIParent,"CENTER",0,0)
 E:SetFrameStrata("DIALOG"); E:EnableMouse(1); E:SetMovable(1)
 E:RegisterForDrag("LeftButton")
 E:SetScript("OnDragStart",function() E:StartMoving() end)
@@ -28,7 +28,7 @@ close:SetScript("OnClick",function() E:Hide() end)
 local input=edit("Input",22,-47,380,28)
 local info=label(20,-84,"输入控件名称后读取")
 info:SetWidth(500); info:SetJustifyH("LEFT")
-local output=edit("Output",22,-300,495,130)
+local output=edit("Output",22,-440,495,130)
 output:SetMultiLine(true); output:SetMaxLetters(0)
 local target,index,mode=nil,1,"位置"
 local originals,changed={},{}
@@ -52,9 +52,50 @@ local function restore(o,p)
  o:ClearAllPoints()
  for i=1,table.getn(p) do local a=p[i]; o:SetPoint(a[1],a[2],a[3],a[4],a[5]) end
 end
-local function number(n) return string.format("%.10g",n) end
+local function number(n) return string.format("%.2f",n) end
 local function describe(p)
  return p[1]..", "..name(p[2])..", "..tostring(p[3])..", "..number(p[4])..", "..number(p[5])
+end
+local function scale(o,method)
+ local k=o
+ while k do
+  if k[method] then return k[method](k) end
+  k=k:GetParent()
+ end
+ return 1
+end
+local function pct(v,d)
+ if not v or not d or d==0 then return "N/A" end
+ return number(v/d*100).."%"
+end
+local function details(o,p)
+ local parent=o:GetParent()
+ local ref=p and p[2] or parent
+ if type(ref)=="string" then ref=getglobal(ref) end
+ local es=scale(o,"GetEffectiveScale")
+ local lines={}
+ local resolutions=GetScreenResolutions and {GetScreenResolutions()} or {}
+ local resolution=GetCurrentResolution and resolutions[GetCurrentResolution() or 0]
+ table.insert(lines,"分辨率: "..(resolution or "未知").."  UI: "..number(UIParent:GetWidth()).." x "..number(UIParent:GetHeight()))
+ table.insert(lines,"Scale: "..number(scale(o,"GetScale")).."  EffectiveScale: "..number(es))
+ if ref and p then
+  local rw,rh=ref:GetWidth(),ref:GetHeight()
+  local rs=scale(ref,"GetEffectiveScale")
+  table.insert(lines,"相对框体: "..name(ref).."  "..number(rw).." x "..number(rh))
+  table.insert(lines,"锚点偏移比例 X: "..pct(p[4]*es,rw*rs).."  Y: "..pct(p[5]*es,rh*rs))
+ end
+ local l,r,t,b=o:GetLeft(),o:GetRight(),o:GetTop(),o:GetBottom()
+ if l and r and t and b then
+  table.insert(lines,"逻辑边界 L/R/T/B: "..number(l).."/"..number(r).."/"..number(t).."/"..number(b))
+  if parent then
+   local ps=scale(parent,"GetEffectiveScale")
+   local pl,pt=parent:GetLeft(),parent:GetTop()
+   if pl and pt then
+    table.insert(lines,"父级位置(左上起) X: "..pct(l*es-pl*ps,parent:GetWidth()*ps).."  Y: "..pct(pt*ps-t*es,parent:GetHeight()*ps))
+   end
+  end
+ end
+ return table.concat(lines,"\n")
 end
 local function refresh()
  if not target then return end
@@ -66,7 +107,7 @@ local function refresh()
  local layer=""
  if target.GetFrameStrata then layer=target:GetFrameStrata().." / "..target:GetFrameLevel()
  elseif target.GetDrawLayer then layer=target:GetDrawLayer() end
- info:SetText(name(target).."  ["..target:GetObjectType().."]\n父级: "..name(parent).."  层级: "..layer.."\n锚点 "..index.."/"..n..": "..(p[index] and describe(p[index]) or "无").."\n宽: "..number(target:GetWidth()).."  高: "..number(target:GetHeight()).."\n"..hierarchy)
+ info:SetText(name(target).."  ["..target:GetObjectType().."]\n父级: "..name(parent).."  层级: "..layer.."\n锚点 "..index.."/"..n..": "..(p[index] and describe(p[index]) or "无").."\n宽: "..number(target:GetWidth()).."  高: "..number(target:GetHeight()).."\n"..hierarchy.."\n"..details(target,p[index]))
  local lines={}
  for o,_ in pairs(changed) do
   local old=originals[o]; local now=points(o)
@@ -78,6 +119,8 @@ local function refresh()
  if table.getn(lines)==0 then
   for i=1,n do table.insert(lines,"SetPoint: "..describe(p[i])) end
  end
+ table.insert(lines,"当前控件: "..name(target))
+ table.insert(lines,details(target,p[index]))
  output:SetText(table.concat(lines,"\n"))
 end
 local function selectObject(o)
@@ -97,24 +140,24 @@ local function lookup()
 end
 input:SetScript("OnEnterPressed",lookup)
 button("Read",410,-47,105,28,"读取",lookup)
-button("Parent",20,-184,85,26,"父级",function() if target then selectObject(target:GetParent()) end end)
+button("Parent",20,-324,85,26,"父级",function() if target then selectObject(target:GetParent()) end end)
 local children={}
 local childIndex=0
-button("Child",110,-184,85,26,"子级",function()
+button("Child",110,-324,85,26,"子级",function()
  if not target then return end
  local list={}
  if target.GetChildren then for _,v in ipairs({target:GetChildren()}) do table.insert(list,v) end end
  if target.GetRegions then for _,v in ipairs({target:GetRegions()}) do table.insert(list,v) end end
  if list[1] then children=list; childIndex=1; selectObject(list[1]) end
 end)
-button("Sibling",200,-184,85,26,"下一子级",function()
+button("Sibling",200,-324,85,26,"下一子级",function()
  if table.getn(children)>0 then childIndex=math.mod(childIndex,table.getn(children))+1; selectObject(children[childIndex]) end
 end)
-button("Anchor",290,-184,100,26,"下一锚点",function()
+button("Anchor",290,-324,100,26,"下一锚点",function()
  if target and target:GetNumPoints()>0 then index=math.mod(index,target:GetNumPoints())+1; refresh() end
 end)
 local modeButton
-modeButton=button("Mode",395,-184,120,26,"位置模式",function()
+modeButton=button("Mode",395,-324,120,26,"位置模式",function()
  if mode=="位置" then mode="尺寸" else mode="位置" end
  modeButton:SetText(mode.."模式")
 end)
@@ -140,17 +183,17 @@ local function arrow(id,x,y,s,dx,dy)
  b:SetScript("OnLeave",function() held=nil end)
  b:SetScript("OnHide",function() held=nil end)
 end
-arrow("Up",70,-215,"↑",0,1)
-arrow("Left",20,-247,"←",-1,0)
-arrow("Down",70,-247,"↓",0,-1)
-arrow("Right",120,-247,"→",1,0)
-button("Reset",190,-224,125,26,"恢复原值",function()
+arrow("Up",70,-355,"↑",0,1)
+arrow("Left",20,-387,"←",-1,0)
+arrow("Down",70,-387,"↓",0,-1)
+arrow("Right",120,-387,"→",1,0)
+button("Reset",190,-364,125,26,"恢复原值",function()
  if not target then return end
  local old=originals[target]; restore(target,old.p); target:SetWidth(old.w); target:SetHeight(old.h)
  changed[target]=nil; refresh()
 end)
-button("Copy",325,-224,190,26,"选中记录 (Ctrl+C)",function() output:SetFocus(); output:HighlightText() end)
-label(190,-258,"按住方向键持续调整，松开停止")
+button("Copy",325,-364,190,26,"选中记录 (Ctrl+C)",function() output:SetFocus(); output:HighlightText() end)
+label(190,-398,"按住方向键持续调整，松开停止")
 E:SetScript("OnUpdate",function()
  if not held then return end
  elapsed=elapsed+arg1
