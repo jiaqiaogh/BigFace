@@ -47,6 +47,16 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 			<OnShow>
 				this:SetFrameLevel(Minimap:GetFrameLevel()+1);
 			</OnShow>
+			<OnEnter>
+				GameTooltip:SetOwner(this, "ANCHOR_LEFT");
+				GameTooltip:SetText("大脸插件");
+				GameTooltip:AddLine("左键：打开大脸设置", 1, 1, 1);
+				GameTooltip:AddLine("右键：查看更新日志", 1, 1, 1);
+				GameTooltip:Show();
+			</OnEnter>
+			<OnLeave>
+				GameTooltip:Hide();
+			</OnLeave>
 			<OnClick>
 				BigFaceMiniButton_OnClick(arg1);
 			</OnClick>

@@ -1,5 +1,5 @@
 ## Interface: 11200
-## Title: |CFF99FF99大脸插件:|R大脸设置[1.12.0023-2026.12.22.7]
+## Title: |CFF99FF99大脸插件:|R大脸设置[1.12.0023-2026.12.23]
 ## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\BigFace" |CFF00BB00家雀制作（原版 BigFoot 改编）
 
 ## SavedVariables: BigFace_Config
