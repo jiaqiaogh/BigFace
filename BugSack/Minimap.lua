@@ -9,15 +9,14 @@ function BugSack_CreateMapButton(name, texture, title, x, y)
     icon:RegisterForClicks("LeftButtonUp")
     local face = icon:CreateTexture(nil,"ARTWORK")
     face:SetTexture(texture)
-    face:SetTexCoord(0,0.5,0,1)
-    face:SetWidth(8)
+    face:SetWidth(21)
     face:SetHeight(21)
     local function press(down)
         local offset=down and 1 or 0
         local shade=down and 0.75 or 1
         face:ClearAllPoints()
         face:SetPoint("CENTER",icon,"CENTER",offset,-offset)
-        face:SetVertexColor(shade,0,0)
+        face:SetVertexColor(shade,shade,shade)
     end
     local function release() press(false) end
     release()

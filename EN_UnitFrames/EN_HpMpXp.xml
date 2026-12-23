@@ -233,9 +233,7 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 			<Layer level="OVERLAY">
 				<FontString name="$parentHPPercent" inherits="GameTooltipTextSmall" text="">
 					<Anchors>
-						<Anchor point="TOPRIGHT" relativeTo="$parent" relativePoint="TOPLEFT">
-							<Offset x="2" y="-41"/>
-						</Anchor>
+						<Anchor point="CENTER" relativeTo="TargetFrameHealthBar" relativePoint="CENTER"/>
 					</Anchors>
 					<Color r="1" g="0.75" b="0"/>
 					<Shadow>
@@ -247,9 +245,7 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 				</FontString>
 				<FontString name="$parentMPPercent" inherits="GameTooltipTextSmall" text="">
 					<Anchors>
-						<Anchor point="TOPRIGHT" relativeTo="$parent" relativePoint="TOPLEFT">
-							<Offset x="2" y="-52"/>
-						</Anchor>
+						<Anchor point="CENTER" relativeTo="TargetFrameManaBar" relativePoint="CENTER"/>
 					</Anchors>
 					<Color r="0.75" g="0.75" b="1"/>
 					<Shadow>
