@@ -526,7 +526,6 @@ end
 --Get or Create a config based on the current player
 function DSCT_Config_GetPlayer()
 	if (DSCT_NEWCONFIG[UnitName("player").." of "..GetCVar("realmName")] == nil) then
-		DSCT_Debug("NEWDSCT"..UnitName("player").." of "..GetCVar("realmName"));
 		DSCT_Config_NewPlayer(UnitName("player").." of "..GetCVar("realmName"));
 	end
 	return DSCT_NEWCONFIG[UnitName("player").." of "..GetCVar("realmName")];

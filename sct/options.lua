@@ -5,7 +5,8 @@ end
 local SCT_Login=CreateFrame("Frame")
 SCT_Login:RegisterEvent("PLAYER_LOGIN")
 SCT_Login:SetScript("OnEvent",function()
-    if ModManagement_RegisterButton then
+    if ModManagement_RegisterMod and ModManagement_RegisterButton then
+        ModManagement_RegisterMod("RaidToolkit","Interface\\Icons\\Ability_Warrior_BattleShout","团队工具","",nil)
         ModManagement_RegisterButton("RaidToolkit","SCT设置",SCT_ToggleSettings)
     else
         DSCT_NEWCONFIG=DSCT_NEWCONFIG or {}
