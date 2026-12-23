@@ -482,27 +482,47 @@ function SmartLoot:UpdateFrameBorders()
 end 
 
 function SmartLoot:PositionAtCursor()
-    x, y = GetCursorPosition()
-    local s = SmartLootFrame:GetEffectiveScale()
-    x = (x / s) - 30
-    y = (y / s) + 30
-    local screenWidth = GetScreenWidth()
-    if (UIParent:GetWidth() > screenWidth) then screenWidth = UIParent:GetWidth() end
-    local screenHeight = GetScreenHeight()
-    local windowWidth = SmartLootFrame:GetWidth()
-    local windowHeight = SmartLootFrame:GetHeight()
-    if (x + windowWidth) > screenWidth then x = screenWidth - windowWidth end
-    if y > screenHeight then y = screenHeight end
-    if x < 0 then x = 0 end
-    if (y - windowHeight) < 0 then y = windowHeight end
-    LootFrame:ClearAllPoints()
-    if (self.db.profile.smartsnap and self.visible) then
-        x = SmartLootFrame:GetLeft();
-    else 
-        x = x + self.db.profile.snapoffset
+    local first, index
+    for i = 1, self.numButtons do
+        if self.buttons[i]:IsShown() and self.frames[i]:IsShown() then
+            first = self.buttons[i]
+            index = i
+            break
+        end
     end
-    SmartLootFrame:ClearAllPoints()
-    SmartLootFrame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, y);
+    if not first then return end
+
+    -- Reveal the first remaining loot row before measuring its icon.
+    local stride = self.frames[1]:GetHeight() + 4
+    local low, high = self.listBar:GetMinMaxValues()
+    local scroll = math.min(high, math.max(low, (index - 1) * stride))
+    self.listTarget = nil
+    self.listBar:SetValue(scroll)
+    self.listScroll:SetVerticalScroll(scroll)
+
+    local frame = self.frame
+    local scale = frame:GetEffectiveScale()
+    local parentScale = UIParent:GetEffectiveScale()
+    local screenWidth = UIParent:GetWidth() * parentScale / scale
+    local screenHeight = UIParent:GetHeight() * parentScale / scale
+    local windowWidth, windowHeight = frame:GetWidth(), frame:GetHeight()
+    local mouseX, mouseY = GetCursorPosition()
+
+    -- Establish a valid anchor even on the first opening.
+    frame:ClearAllPoints()
+    frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", 0, screenHeight)
+    local iconX, iconY = first:GetCenter()
+    local iconScale = first:GetEffectiveScale()
+    if not iconX or not iconY then return end
+    local offsetX = iconX * iconScale / scale - frame:GetLeft()
+    local offsetY = frame:GetTop() - iconY * iconScale / scale
+    local x = mouseX / scale - offsetX
+    local y = mouseY / scale + offsetY
+
+    x = math.max(0, math.min(x, screenWidth - windowWidth))
+    y = math.max(windowHeight, math.min(y, screenHeight))
+    frame:ClearAllPoints()
+    frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, y)
 end
 
 function SmartLoot:ColorNativeLootButton(button, color, highlight)
