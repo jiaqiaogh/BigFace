@@ -106,14 +106,50 @@ function WorldMap_BindPinFeedback(p,t)
     p:SetScript('OnHide',function() release() hidePinName(p) end)
     return release
 end
+local pendingClicks={}
+local function teleport(record)
+    local x,y,z=tonumber(record[2]),tonumber(record[3]),tonumber(record[4])
+    if not x or not y or not z then return end
+    local body="/run 传送:"..x..","..y..","..z
+    local index=GetMacroIndexByName("传送")
+    if index==0 then
+        CreateMacro("传送",234,body,nil)
+    else
+        EditMacro(index,"传送",234,body,nil)
+    end
+    MultiBarRightButton12:Click()
+end
+local function clickPin(p)
+    local record=p.record
+    if not record then return end
+    local now=GetTime()
+    local pending=pendingClicks[p]
+    if pending and pending.record==record and now-pending.time<=0.35 then
+        pendingClicks[p]=nil
+        open(record)
+    else
+        pendingClicks[p]={record=record,time=now}
+    end
+end
+local clickWatcher=CreateFrame('Frame',nil,WorldMapFrame)
+clickWatcher:SetScript('OnUpdate',function()
+    local now=GetTime()
+    for p,pending in pairs(pendingClicks) do
+        if p.record~=pending.record or not p:IsVisible() or pending.record.zone~=zone() then
+            pendingClicks[p]=nil
+        elseif now-pending.time>0.35 then
+            pendingClicks[p]=nil
+            teleport(pending.record)
+        end
+    end
+end)
+clickWatcher:SetScript('OnHide',function() pendingClicks={} end)
 function WorldMap_BindFixedPin(p,t)
     local release=WorldMap_BindPinFeedback(p,t)
     p:RegisterForClicks('LeftButtonUp')
     p:SetScript('OnLeave',function() release() hidePinName(p) end)
     p:SetScript('OnClick',function()
-        if not p.record then return end
-        local now=GetTime()
-        if p.last and now-p.last<=0.35 then p.last=nil open(p.record) else p.last=now end
+        clickPin(p)
     end)
 end
 function WorldMap_GetFixedPinRecord(key,id,name)
@@ -142,13 +178,13 @@ local function create()
         local record=p.record
         if not record then return end
         if arg1=='RightButton' then
+            pendingClicks[p]=nil
             local list=db()[record.zone]
             for i,v in ipairs(list) do if v==record then table.remove(list,i) break end end
             if focus==record then editor:Hide() end
             hidePinName(p) refresh()
         else
-            local now=GetTime()
-            if p.last and now-p.last<=0.35 then p.last=nil open(record) else p.last=now end
+            clickPin(p)
         end
     end)
     p:SetScript('OnEnter',function()
