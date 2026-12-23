@@ -18,8 +18,10 @@ function EUF_TargetInfo_OnEvent(event)
 	end
 end
 
-function EUF_TargetInfo_Update()
-	CombatFeedback_OnUpdate(elapsed)
+function EUF_TargetInfo_Update(elapsed)
+	if this.feedbackStartTime then
+		CombatFeedback_OnUpdate(elapsed)
+	end
 end;
 
 function EUF_GetUnitInfoString(unit, withLevel, withLevelTag, withRace, withClass, withElite)

@@ -1,5 +1,5 @@
 ﻿## Interface: 11200
-## Title: |CFF99FF99大脸插件:|R头像增强[2.5.3-2026.12.23.03]
+## Title: |CFF99FF99大脸插件:|R头像增强[2.5.3-2026.12.23.04]
 ## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\EN_UnitFrames" |CFF00BB00家雀制作(QQ:183855152)
 
 TargetCastBar\SpellGlobals.lua
