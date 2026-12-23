@@ -14,8 +14,10 @@ local function button(name,x,y,w,h,s,fn)
  b:SetWidth(w); b:SetHeight(h); b:SetPoint("TOPLEFT",E,"TOPLEFT",x,y)
  b:SetText(s); b:SetScript("OnClick",fn); return b
 end
-local function edit(name,x,y,w,h)
- local b=CreateFrame("EditBox","FrameEditor"..name,E,"InputBoxTemplate")
+local function edit(name,x,y,w,h,plain)
+ local template
+ if not plain then template="InputBoxTemplate" end
+ local b=CreateFrame("EditBox","FrameEditor"..name,E,template)
  b:SetWidth(w); b:SetHeight(h); b:SetPoint("TOPLEFT",E,"TOPLEFT",x,y)
  b:SetAutoFocus(false); b:SetFontObject(ChatFontNormal)
  b:SetScript("OnEscapePressed",function() this:ClearFocus() end)
@@ -28,7 +30,7 @@ close:SetScript("OnClick",function() E:Hide() end)
 local input=edit("Input",22,-47,380,28)
 local info=label(20,-84,"输入控件名称后读取")
 info:SetWidth(500); info:SetJustifyH("LEFT")
-local output=edit("Output",22,-495,495,130)
+local output=edit("Output",22,-495,495,130,true)
 output:SetMultiLine(true); output:SetMaxLetters(0)
 local fields={}
 local fieldLabels={"X","Y","X %","Y %"}
