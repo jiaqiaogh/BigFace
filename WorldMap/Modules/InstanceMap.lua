@@ -115,6 +115,12 @@ local function sync()
  local info=current and byTexture[current[index]]
  if not info then return end
  category=info[1]
+ local regionID
+ for i,row in ipairs(groups[category].rows) do
+  if row[2]==current[index] then regionID=i break end
+ end
+ UIDropDownMenu_SetSelectedID(continent,category+2)
+ UIDropDownMenu_SetSelectedID(region,regionID)
  UIDropDownMenu_SetText(groups[category].name,continent)
  UIDropDownMenu_SetText(info[2],region)
 end
@@ -161,7 +167,10 @@ local nativeContinentInitialize=WorldMapContinentsDropDown_Initialize
 local nativeZoneInitialize=WorldMapZoneDropDown_Initialize
 function WorldMapContinentsDropDown_Initialize()
  local add=UIDropDownMenu_AddButton
+ local nativeCount=0
  UIDropDownMenu_AddButton=function(info,level)
+  nativeCount=nativeCount+1
+  if category then info.checked=false end
   if info.func then
    local callback=info.func
    info.func=function() nativeMode() callback() end
@@ -171,6 +180,7 @@ function WorldMapContinentsDropDown_Initialize()
  local ok,err=pcall(nativeContinentInitialize)
  UIDropDownMenu_AddButton=add
  if not ok then error(err) end
+ if category then UIDropDownMenu_SetSelectedID(continent,nativeCount+category) end
  for g,group in ipairs(groups) do
   local id=g
   UIDropDownMenu_AddButton({text=group.name,checked=category==id,func=function() choose(id,groups[id].rows[1]) end})
@@ -179,6 +189,9 @@ end
 function WorldMapZoneDropDown_Initialize()
  if not category then return nativeZoneInitialize() end
  local g=category
+ for i,row in ipairs(groups[g].rows) do
+  if current and current[index]==row[2] then UIDropDownMenu_SetSelectedID(region,i) break end
+ end
  for _,row in ipairs(groups[g].rows) do
   local item=row
   UIDropDownMenu_AddButton({text=item[1],checked=current and current[index]==item[2],func=function() choose(g,item) end})
