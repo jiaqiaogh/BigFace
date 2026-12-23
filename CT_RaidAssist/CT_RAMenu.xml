@@ -1677,7 +1677,7 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 						</Anchors>
 						<Scripts>
 							<OnClick>
-								SlashCmdList["RAUPDATE"]();
+								CT_RA_Action_RAUPDATE();
 							</OnClick>
 						</Scripts>
 					</Button>
