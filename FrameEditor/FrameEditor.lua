@@ -27,7 +27,7 @@ label(20,-18,"框体调试器  |  0.1 步进")
 local close=CreateFrame("Button","FrameEditorClose",E,"UIPanelCloseButton")
 close:SetPoint("TOPRIGHT",E,"TOPRIGHT",-5,-5)
 close:SetScript("OnClick",function() E:Hide() end)
-local input=edit("Input",22,-47,380,28)
+local input=edit("Input",22,-47,290,28)
 local info=label(20,-84,"输入控件名称后读取")
 info:SetWidth(500); info:SetJustifyH("LEFT")
 local output=edit("Output",22,-545,495,130,true)
@@ -219,7 +219,95 @@ local function lookup()
  selectObject(getglobal(input:GetText()))
 end
 input:SetScript("OnEnterPressed",lookup)
-button("Read",410,-47,105,28,"读取",lookup)
+button("Read",320,-47,90,28,"读取",lookup)
+local picker=CreateFrame("Frame","FrameEditorPicker",UIParent)
+picker:SetAllPoints(UIParent)
+picker:SetFrameStrata("TOOLTIP")
+picker:SetFrameLevel(100)
+picker:EnableMouse(1)
+picker:EnableKeyboard(1)
+picker:Hide()
+local hint=picker:CreateFontString(nil,"OVERLAY","GameFontNormal")
+hint:SetPoint("TOP",UIParent,"TOP",0,-40)
+local outline=CreateFrame("Frame",nil,picker)
+outline:SetBackdrop({edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12})
+outline:SetBackdropBorderColor(0,1,0,1)
+outline:Hide()
+local strata={BACKGROUND=1,LOW=2,MEDIUM=3,HIGH=4,DIALOG=5,FULLSCREEN=6,FULLSCREEN_DIALOG=7,TOOLTIP=8}
+local layers={BACKGROUND=1,BORDER=2,ARTWORK=3,OVERLAY=4,HIGHLIGHT=5}
+local function pickAtCursor()
+ local cx,cy=GetCursorPosition()
+ local best,rank,area
+ local function consider(o,f,layer)
+  if not o.GetName or not o:GetName() or not o.GetNumPoints or not o.SetPoint or not o.GetWidth or not o.GetLeft then return end
+  if o.IsVisible and not o:IsVisible() then return end
+  if o.GetAlpha and o:GetAlpha()==0 then return end
+  local l,r,t,b=o:GetLeft(),o:GetRight(),o:GetTop(),o:GetBottom()
+  if not l or not r or not t or not b then return end
+  local s=scale(o,"GetEffectiveScale")
+  if s<=0 then return end
+  if cx<l*s or cx>r*s or cy<b*s or cy>t*s then return end
+  local z=(strata[f:GetFrameStrata()] or 0)*1000000+f:GetFrameLevel()*10+layer
+  local size=(r-l)*(t-b)*s*s
+  if not rank or z>rank or (z==rank and size<area) then best,rank,area=o,z,size end
+ end
+ local f=EnumerateFrames()
+ while f do
+  if f~=UIParent and f~=WorldFrame and f:IsVisible() then
+   local p=f
+   local excluded=false
+   while p do
+    if p==E or p==picker then excluded=true; break end
+    p=p:GetParent()
+   end
+   if not excluded then
+    consider(f,f,0)
+    if f.GetRegions then
+     for _,o in ipairs({f:GetRegions()}) do
+      consider(o,f,o.GetDrawLayer and (layers[o:GetDrawLayer()] or 1) or 1)
+     end
+    end
+   end
+  end
+  f=EnumerateFrames(f)
+ end
+ return best
+end
+local function stopPicking()
+ picker:Hide()
+ outline:Hide()
+end
+local delay=0
+picker:SetScript("OnUpdate",function()
+ delay=delay+arg1
+ if delay<0.05 then return end
+ delay=0
+ local o=pickAtCursor()
+ if o then
+  hint:SetText("点击拾取: "..name(o).."  |  ESC 取消")
+  outline:ClearAllPoints()
+  outline:SetPoint("TOPLEFT",o,"TOPLEFT",-2,2)
+  outline:SetPoint("BOTTOMRIGHT",o,"BOTTOMRIGHT",2,-2)
+  outline:Show()
+ else
+  hint:SetText("等待拾取：点击控件，ESC 取消")
+  outline:Hide()
+ end
+end)
+picker:SetScript("OnKeyDown",function() if arg1=="ESCAPE" then stopPicking() end end)
+picker:SetScript("OnMouseUp",function()
+ if arg1=="RightButton" then stopPicking(); return end
+ if arg1~="LeftButton" then return end
+ local o=pickAtCursor()
+ if o then stopPicking(); selectObject(o) end
+end)
+button("Pick",415,-47,100,28,"拾取",function()
+ input:ClearFocus()
+ held=nil
+ delay=0
+ hint:SetText("等待拾取：点击控件，ESC 取消")
+ picker:Show()
+end)
 button("Parent",20,-429,85,26,"父级",function() if target then selectObject(target:GetParent()) end end)
 local children={}
 local childIndex=0
@@ -279,7 +367,7 @@ E:SetScript("OnUpdate",function()
  elapsed=elapsed+arg1
  while elapsed>=0.05 and held do elapsed=elapsed-0.05; move(held[1],held[2]) end
 end)
-E:SetScript("OnHide",function() held=nil end)
+E:SetScript("OnHide",function() held=nil; stopPicking() end)
 E:Hide()
 local function toggle() if E:IsShown() then E:Hide() else E:Show(); refresh() end end
 local init=CreateFrame("Frame")
