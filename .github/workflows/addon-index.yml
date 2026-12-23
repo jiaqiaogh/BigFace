@@ -1,0 +1,39 @@
+name: Publish addon index
+on:
+  push:
+    branches: [AddOns]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: addon-index
+  cancel-in-progress: false
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: AddOns
+      - name: Generate index
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, re, subprocess
+          root = pathlib.Path('.')
+          revision = subprocess.check_output(['git','rev-parse','HEAD'], text=True).strip()
+          addons = []
+          for p in sorted(root.glob('*/*.toc')):
+              if p.parent.name.lower() != p.stem.lower(): continue
+              title = re.search(r'^##\s*Title:\s*(.*)$', p.read_text(encoding='utf-8-sig', errors='replace'), re.M)
+              version = re.search(r'\[([^\[\]]+)\]', title.group(1)) if title else None
+              addons.append({'name':p.parent.name,'version':version.group(1) if version else '未标注'})
+          for p in sorted(root.glob('*.zip')):
+              addons.append({'name':p.name,'version':'未标注'})
+          pathlib.Path('addons.json').write_text(json.dumps({'revision':revision,'addons':addons},ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add addons.json
+          git diff --cached --quiet && exit 0
+          git commit -m 'Publish addon index'
+          git push origin HEAD:AddOns
