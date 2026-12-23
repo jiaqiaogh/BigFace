@@ -83,10 +83,6 @@ function SpellTimer_RegisterSettings()
  init:SetScript("OnEvent",function()
   local texture="Interface\\Icons\\INV_Misc_PocketWatch_01"
   if ModManagement_RegisterMod then
-   SpellTimerOptionFrame:SetParent(ModManagementFrame)
-   SpellTimerOptionFrame:ClearAllPoints()
-   SpellTimerOptionFrame:SetFrameStrata(ModManagementFrame:GetFrameStrata())
-   SpellTimerOptionFrame:SetFrameLevel(ModManagementFrameLogoFrame:GetFrameLevel()+1)
    ModManagement_RegisterMod("SpellTimer",texture,"法术计时","",nil,"SpellTimerOptionFrame")
   else
    local panel=CreateFrame("Frame","SpellTimerStandaloneSettings",UIParent)
