@@ -579,6 +579,8 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 				if (this:GetParent() == ModManagementFrame) then
 					this:ClearAllPoints();
 					this:SetPoint("TOPLEFT", ModManagementFrame, "TOPLEFT", 300, -70);
+					this:SetFrameStrata("TOOLTIP");
+					this:SetFrameLevel(100);
 				end
 				SpellTimerOptionFrame_OnShow();
 			</OnShow>
