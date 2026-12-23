@@ -28,6 +28,7 @@ local close=CreateFrame("Button","FrameEditorClose",E,"UIPanelCloseButton")
 close:SetPoint("TOPRIGHT",E,"TOPRIGHT",-5,-5)
 close:SetScript("OnClick",function() E:Hide() end)
 local input=edit("Input",22,-47,260,28)
+input:SetMaxLetters(0)
 local info=label(20,-84,"输入控件名称后读取")
 info:SetWidth(500); info:SetJustifyH("LEFT")
 local output=edit("Output",22,-601,495,130,true)
@@ -44,8 +45,8 @@ local fields={}
 local fieldLabels={"X","Y","X %","Y %"}
 for i=1,4 do
  local x=22+(i-1)*125
- label(x,-431,fieldLabels[i])
- fields[i]=edit("Coordinate"..i,x,-450,110,26)
+ label(x,-375,fieldLabels[i])
+ fields[i]=edit("Coordinate"..i,x,-394,110,26)
 end
 local dimensions={}
 for i=1,2 do
@@ -133,6 +134,8 @@ local function details(o,p)
 end
 local function refresh()
  if not target then return end
+ info:SetText("")
+ output:SetText("")
  local p=points(target); local n=table.getn(p)
  index=math.max(1,math.min(index,n))
  local current=p[index]
@@ -162,7 +165,8 @@ local function refresh()
  elseif target.GetDrawLayer then layer=target:GetDrawLayer() end
  info:SetText(name(target).."  ["..target:GetObjectType().."]\n父级: "..name(parent).."  层级: "..layer.."\n锚点 "..index.."/"..n..": "..(p[index] and describe(p[index]) or "无").."\n宽: "..number(target:GetWidth()).."  高: "..number(target:GetHeight()).."\n"..hierarchy.."\n"..details(target,p[index]))
  local lines={}
- for o,_ in pairs(changed) do
+ if changed[target] then
+  local o=target
   local old=originals[o]; local now=points(o)
   table.insert(lines,name(o))
   for i=1,table.getn(old.p) do table.insert(lines,"原 SetPoint: "..describe(old.p[i])) end
@@ -253,13 +257,26 @@ for i=1,2 do
 end
 local function selectObject(o)
  held=nil
+ target=nil
+ index=1
+ info:SetText("")
+ output:ClearFocus()
+ output:SetText("")
+ for _,group in ipairs({anchors,fields,dimensions}) do
+  for _,field in ipairs(group) do
+   field:ClearFocus()
+   field:SetText("")
+  end
+ end
  if not o or not o.GetNumPoints or not o.SetPoint or not o.GetWidth then info:SetText("未找到可调整的控件"); return end
  if o==E or o==UIParent then info:SetText("不调整调试器或 UIParent"); return end
  local k=o
  while k do if k==E then info:SetText("不能调整调试器自身"); return end; k=k:GetParent() end
  target=o; index=1
  if not originals[o] then originals[o]=snapshot(o) end
+ input:SetText("")
  input:SetText(o:GetName() or "")
+ if input.SetCursorPosition then input:SetCursorPosition(0) end
  refresh()
 end
 local function lookup()
@@ -267,6 +284,7 @@ local function lookup()
  selectObject(getglobal(input:GetText()))
 end
 input:SetScript("OnEnterPressed",lookup)
+input:SetScript("OnEditFocusGained",function() this:HighlightText() end)
 button("Read",290,-47,90,28,"读取",lookup)
 local picker=CreateFrame("Frame","FrameEditorPicker",UIParent)
 picker:SetAllPoints(UIParent)
