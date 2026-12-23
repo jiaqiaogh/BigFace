@@ -81,10 +81,10 @@ function MCP_AddonList_OnShow()
 	local origNumAddons = numAddons;
 	numAddons = numAddons + table.getn(MCP_BLIZZARD_ADDONS);
 	if not scroll then return end
-	local height = math.max(400, numAddons * 20)
+	local height = math.max(410, numAddons * 20 + 5)
 	child:SetHeight(height)
 	scroll:UpdateScrollChildRect()
-	local range = math.max(0, height - 400)
+	local range = math.max(0, height - 410)
 	target = nil
 	bar:SetMinMaxValues(0, range)
 	bar:SetValue(math.min(bar:GetValue(), range))
@@ -203,8 +203,8 @@ end
 function MCP_SetupScroll()
     scroll = MCP_AddonList_ScrollFrame
     child = CreateFrame("Frame", "MCP_ListContent", scroll)
-    child:SetWidth(550)
-    child:SetHeight(400)
+    child:SetWidth(534)
+    child:SetHeight(410)
     scroll:SetScrollChild(child)
     bar = CreateFrame("Slider", "MCP_ListBar", MCP_AddonList, "UIPanelScrollBarTemplate")
     bar:SetPoint("TOPLEFT", scroll, "TOPRIGHT", 0, -16)

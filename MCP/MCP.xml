@@ -238,7 +238,7 @@
 			</Button>
 			<ScrollFrame name = "$parent_ScrollFrame" >
 				<Size>
-					<AbsDimension x = "550" y = "400"/>
+					<AbsDimension x = "534" y = "410"/>
 				</Size>
 				<Anchors>
 					<Anchor point = "TOPLEFT">
