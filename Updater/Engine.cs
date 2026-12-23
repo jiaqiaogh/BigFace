@@ -19,6 +19,7 @@ class Item {
     public string notes{get;set;}
     internal Dictionary<string,byte[]> files=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);
     internal string original;
+    internal string sourceRevision;
     internal List<Engine.Change> plan;
     internal Dictionary<string,string> hashes;
 }
@@ -60,7 +61,7 @@ class Engine {
         return commit;
     }
     public class AddonIndex { public string revision{get;set;} public IndexEntry[] addons{get;set;} }
-    public class IndexEntry { public string name{get;set;} public string version{get;set;} }
+    public class IndexEntry { public string name{get;set;} public string version{get;set;} public string displayName{get;set;} public string notes{get;set;} public Dictionary<string,string> files{get;set;} }
     internal static AddonIndex ParseIndex(byte[] raw){
         var index=Json().Deserialize<AddonIndex>(Encoding.UTF8.GetString(raw).TrimStart('\uFEFF'));
         if(index==null||index.addons==null||!Regex.IsMatch(index.revision??"","^[0-9a-f]{40}$"))
@@ -73,11 +74,38 @@ class Engine {
             var minute=DateTime.UtcNow.ToString("yyyyMMddHHmm",System.Globalization.CultureInfo.InvariantCulture);
             var index=ParseIndex(Download("https://raw.githubusercontent.com/jiaqiaogh/BigFace/AddOns/addons.json?t="+minute));
             if(revision!=index.revision){
-                var next=index.addons.Length>0?ReadRelease(Download("https://codeload.github.com/jiaqiaogh/BigFace/zip/"+index.revision)):new List<Item>();
+                var next=index.addons.Any(x=>x.files==null)
+                    ?ReadRelease(Download("https://codeload.github.com/jiaqiaogh/BigFace/zip/"+index.revision))
+                    :ReadIndex(index);
                 Items=next;revision=index.revision;
             }
             CompareLocal();Connected=true;
         }catch{throw;}
+    }
+    internal List<Item> ReadIndex(AddonIndex index){
+        var result=new List<Item>();
+        foreach(var entry in index.addons){
+            var name=Validate(entry.name);
+            if(name.Contains("/")||entry.files==null)throw new InvalidDataException("插件索引无效");
+            var hashes=new Dictionary<string,string>(CI);
+            foreach(var pair in entry.files){
+                Validate(pair.Key);
+                if(Convert.FromBase64String(pair.Value).Length!=32)throw new InvalidDataException("文件哈希无效");
+                hashes.Add(pair.Key,pair.Value);
+            }
+            if(!hashes.ContainsKey(name+".toc"))throw new InvalidDataException("插件 TOC 缺失");
+            result.Add(new Item{name=name,remote=entry.version,displayName=String.IsNullOrEmpty(entry.displayName)?name:entry.displayName,notes=entry.notes,hashes=hashes,sourceRevision=index.revision});
+        }
+        if(result.GroupBy(i=>i.name,CI).Any(g=>g.Count()>1))throw new InvalidDataException("发现同名插件");
+        return result;
+    }
+    internal Func<string,byte[]> FetchFile=Download;
+    byte[] RemoteFile(Item item,Change change){
+        if(item.sourceRevision==null)return item.files[change.path];
+        var path=String.Join("/",(item.name+"/"+change.path).Split('/').Select(Uri.EscapeDataString));
+        var bytes=FetchFile("https://raw.githubusercontent.com/jiaqiaogh/BigFace/"+item.sourceRevision+"/"+path);
+        if(Digest(bytes)!=change.next)throw new InvalidDataException("下载文件校验失败 "+change.path);
+        return bytes;
     }
     internal string Summary(){
         if(Items.Count==0)return "GitHub 已连接，AddOns 分支暂无插件";
@@ -249,7 +277,7 @@ class Engine {
     static string CheckLocal(Item item,string dest,out string version,bool initialize=false){
         item.plan=new List<Change>();
         item.original=null;
-        item.hashes=item.files.ToDictionary(k=>k.Key,k=>Digest(k.Value),CI);
+        if(item.sourceRevision==null)item.hashes=item.files.ToDictionary(k=>k.Key,k=>Digest(k.Value),CI);
         version="未安装";
         bool exists=Directory.Exists(dest);
         if(exists){
@@ -265,7 +293,7 @@ class Engine {
         bool versionChanged=exists&&!String.Equals(version,item.remote,StringComparison.Ordinal);
         var state=StatePath(dest);
         var baseline=exists?LoadState(state):new Dictionary<string,string>(CI);
-        var paths=new HashSet<string>(item.files.Keys,CI);
+        var paths=new HashSet<string>(item.hashes.Keys,CI);
         if(exists){
             paths.UnionWith(baseline.Keys);
             foreach(var f in DocsFiles(dest,false))paths.Add(f.Substring(dest.Length+1).Replace(Path.DirectorySeparatorChar,'/'));
@@ -359,7 +387,7 @@ class Engine {
                         if(FileHash(copy)!=c.old)throw new IOException("备份校验失败 "+file);
                     }
                     if(c.next==null)Retry(file,()=>File.Delete(file));
-                    else Put(file,item.files[c.path],c.old!=null);
+                    else Put(file,RemoteFile(item,c),c.old!=null);
                     done.Push(c);
                     if(c.next!=null&&FileHash(file)!=c.next)throw new IOException("更新校验失败 "+file);
                     notify(j,done.Count*95/work.Count);
