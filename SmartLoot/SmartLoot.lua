@@ -307,11 +307,7 @@ function SmartLoot:Update()
             end
             table.insert(self.currentloot, { texture = texture, item = item, quantity = quantity, quality = quality, link = linkitem })
             
-            if db.lootexpand then
-                textobj:SetWidth(700)
-            else
-                textobj:SetWidth(155)
-            end
+            textobj:SetWidth(700)
             textobj:SetVertexColor(color.r, color.g, color.b);
             textobj:SetText(item);
             
@@ -321,9 +317,7 @@ function SmartLoot:Update()
             
             self:ColorNativeLootButton(button, color, LootSlotIsItem(slot) and quality >= db.loothighlightthreshold)
             
-            if db.lootexpand then 
-                framewidth = max(framewidth, textobj:GetStringWidth())
-            end
+            framewidth = max(framewidth, textobj:GetStringWidth())
             
             SetItemButtonCount(button, quantity)
             button.quality = quality
@@ -342,19 +336,10 @@ function SmartLoot:Update()
         
     self:LayoutLootList(curshift)
     
-    if db.lootexpand then
-        self.loothasbeenexpanded = true
-        local fwidth, bwidth = (self.buttons[1]:GetWidth() + framewidth + 21), -(framewidth + 16)
-        if fwidth<208 then 
-        bwidth = -(208-self.buttons[1]:GetWidth() -5)
-        fwidth = 208 end
-        self:UpdateWidths(curshift, fwidth, bwidth, fwidth+32)
-    else
-        self.loothasbeenexpanded = false
-        self:UpdateWidths(table.getn(self.frames), 208, -171, 240)
-    end
-        
-    
+    self.loothasbeenexpanded = true
+    local fwidth = math.max(208, self.buttons[1]:GetWidth() + framewidth + 21)
+    self:UpdateWidths(curshift, fwidth, -(fwidth-self.buttons[1]:GetWidth()-5), fwidth+32)
+
     if db.cursor then
         self:PositionAtCursor()
     end
@@ -377,6 +362,9 @@ end
  function SmartLoot:UpdateWidths(framenum, fwidth, bwidth, ofwidth)
     for i = 1, framenum do
         self.frames[i]:SetWidth(fwidth)
+        local button = self.buttons[i]
+        if button.nativeNameTexture then button.nativeNameTexture:SetWidth(fwidth - 30) end
+        getglobal(button:GetName().."Text"):SetWidth(fwidth - button:GetWidth() - 8)
         self.buttons[i]:SetHitRectInsets(0, bwidth, 0, -1)
     end
     self.listContent:SetWidth(fwidth + 8)
@@ -387,8 +375,7 @@ end
 
 function SmartLoot:LayoutLootList(count)
     local stride = self.frames[1]:GetHeight() + 4
-    local extra = self.preview and 32 or 0
-    local top = 80 + extra
+    local top = 80
     local bottom = 14
     local contentHeight = math.max(1, count * stride + 8)
     local limit = math.max(1, math.floor((UIParent:GetHeight() * 0.7 / self.db.profile.scale - top - bottom - 8) / stride))
@@ -400,7 +387,6 @@ function SmartLoot:LayoutLootList(count)
     self.listScroll:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 12, -top)
     self.listScroll:SetPoint("TOPRIGHT", self.frame, "TOPRIGHT", self.listOverflow and -34 or -12, -top)
     self.listScroll:SetHeight(height)
-    if self.preview then self.previewSlider:Show() else self.previewSlider:Hide() end
     self.listContent:SetHeight(contentHeight)
     self.listScroll:UpdateScrollChildRect()
     local range = math.max(0, contentHeight - height)
@@ -461,25 +447,6 @@ function SmartLoot:SetupLootList()
     self.frame:EnableMouseWheel(1)
     self.frame:SetScript("OnMouseWheel", wheel)
     self.listWheel = wheel
-    local slider = CreateFrame("Slider", "SmartLootPreviewCount", self.frame, "OptionsSliderTemplate")
-    slider:SetWidth(174)
-    slider:SetHeight(16)
-    slider:SetPoint("TOP", self.frame, "TOP", 0, -88)
-    slider:SetMinMaxValues(1, 4)
-    slider:SetValueStep(1)
-    local counts = {1, 5, 10, 30}
-    local label = getglobal("SmartLootPreviewCountText")
-    getglobal("SmartLootPreviewCountLow"):SetText("1")
-    getglobal("SmartLootPreviewCountHigh"):SetText("30")
-    slider:SetValue(4)
-    label:SetText("模拟物品：30")
-    slider:SetScript("OnValueChanged", function()
-        local index = math.floor(arg1 + 0.5)
-        label:SetText("模拟物品："..counts[index])
-        if self.preview then self:TestLootDisplay(counts[index]) end
-    end)
-    slider:Hide()
-    self.previewSlider = slider
 end
 
 function SmartLoot:ResizeNativePanel()
@@ -732,8 +699,7 @@ function SmartLoot:TestLootDisplay(count)
     if self.announceFrame then self.announceFrame:Show() end
     
     self.listBar:SetValue(0)
-    local counts = {1, 5, 10, 30}
-    local testItemCount = count or counts[math.floor(self.previewSlider:GetValue()+0.5)]
+    local testItemCount = count or self.previewCount or 30
     local itemQualities = {0, 1, 2, 2, 3, 3, 3, 4}
     local itemNames = {
         "灰色测试物品",
@@ -769,19 +735,9 @@ function SmartLoot:TestLootDisplay(count)
     local db = self.db.profile
     local fwidth, bwidth, ofwidth
     
-    if db.lootexpand then
-        fwidth = (self.buttons[1]:GetWidth() + framewidth + 21)
-        bwidth = -(framewidth + 16)
-        if fwidth < 208 then 
-            bwidth = -(208 - self.buttons[1]:GetWidth() - 5)
-            fwidth = 208 
-        end
-        ofwidth = fwidth + 32
-    else
-        fwidth = 208
-        bwidth = -171
-        ofwidth = 240
-    end
+    fwidth = math.max(208, self.buttons[1]:GetWidth() + framewidth + 21)
+    bwidth = -(fwidth-self.buttons[1]:GetWidth()-5)
+    ofwidth = fwidth + 32
     
     for i = 1, displayCount do
         local qualityIndex = math.random(1, table.getn(itemQualities))
@@ -794,13 +750,11 @@ function SmartLoot:TestLootDisplay(count)
         SetItemButtonTexture(button, "Interface\\Icons\\INV_Misc_QuestionMark")
         local textobj = _G["SmartLootButton"..i.."Text"]
         textobj:SetText(itemName.." x"..i)
+        textobj:SetWidth(700)
+        framewidth = math.max(framewidth, textobj:GetStringWidth())
         textobj:SetVertexColor(color.r, color.g, color.b)
         
-        if db.lootexpand then
-            textobj:SetWidth(700)
-        else
-            textobj:SetWidth(155)
-        end
+        textobj:SetWidth(700)
         
         SetItemButtonCount(button, math.random(1, 5))
         
@@ -818,6 +772,9 @@ function SmartLoot:TestLootDisplay(count)
         })
     end
     
+    fwidth = math.max(208, self.buttons[1]:GetWidth() + framewidth + 21)
+    bwidth = -(fwidth-self.buttons[1]:GetWidth()-5)
+    ofwidth = fwidth + 32
     self:LayoutLootList(displayCount)
     
     self:UpdateWidths(displayCount, fwidth, bwidth, ofwidth)

@@ -1,3 +1,25 @@
+local function SmartLoot_CreatePreviewSlider(parent)
+    local self = SmartLoot
+    local slider = CreateFrame("Slider", "SmartLootPreviewCount", parent, "OptionsSliderTemplate")
+    slider:SetWidth(174)
+    slider:SetHeight(16)
+    slider:SetPoint("TOP", parent, "TOP", 0, -18)
+    slider:SetMinMaxValues(1, 4)
+    slider:SetValueStep(1)
+    local counts = {1, 5, 10, 30}
+    local label = getglobal("SmartLootPreviewCountText")
+    getglobal("SmartLootPreviewCountLow"):SetText("1")
+    getglobal("SmartLootPreviewCountHigh"):SetText("30")
+    slider:SetValue(4)
+    label:SetText("模拟物品：30")
+    slider:SetScript("OnValueChanged", function()
+        local index = math.floor(arg1 + 0.5)
+        label:SetText("模拟物品："..counts[index])
+        self.previewCount = counts[index]
+        if self.preview and self.frame:IsShown() then self:TestLootDisplay(counts[index]) end
+    end)
+end
+
 function SmartLoot_RegisterSettings()
     local db=SmartLoot.db.profile
     local title="拾取增强"
@@ -10,7 +32,10 @@ function SmartLoot_RegisterSettings()
         SmartLoot:TestLootDisplay()
     end
     if ModManagement_RegisterMod and ModManagement_RegisterCheckBox and ModManagement_RegisterButton and BigFace_SetModVariable then
-        ModManagement_RegisterMod("SmartLoot",texture,title,"",nil)
+        local panel = CreateFrame("Frame","SmartLootPreviewSettings",UIParent)
+        panel:SetWidth(206); panel:SetHeight(55); panel:Hide()
+        SmartLoot_CreatePreviewSlider(panel)
+        ModManagement_RegisterMod("SmartLoot",texture,title,"",nil,{frame="SmartLootPreviewSettings",offsetx=300,offsety=-140})
         ModManagement_RegisterCheckBox("SmartLoot",title,nil,"Enabled",1,apply)
         BigFace_SetModVariable("SmartLoot","Enabled",db.enabled and 1 or 0)
         ModManagement_RegisterButton("SmartLoot","显示模拟窗口",preview)
@@ -18,14 +43,18 @@ function SmartLoot_RegisterSettings()
         local icon=LittleFeature_CreateMapButton("SmartLoot",texture,title)
         LittleFeature_EnableMapPosition(icon,db,225)
         local checks={Enabled=db.enabled}
-        local box,add=LittleFeature_CreateMenu("SmartLoot",icon,title,checks,120)
+        local box,add=LittleFeature_CreateMenu("SmartLoot",icon,title,checks,175)
         add("Enabled",title,-43,apply)
         local button=CreateFrame("Button","SmartLootPreviewButton",box,"UIPanelButtonTemplate")
         button:SetWidth(206)
         button:SetHeight(25)
-        button:SetPoint("BOTTOM",box,"BOTTOM",0,14)
+        button:SetPoint("TOP",box,"TOP",0,-75)
+        local panel = CreateFrame("Frame",nil,box)
+        panel:SetWidth(206); panel:SetHeight(55)
+        panel:SetPoint("TOP",button,"BOTTOM",0,-4)
+        SmartLoot_CreatePreviewSlider(panel)
         button:SetText("显示模拟窗口")
-        button:SetScript("OnClick",function() box:Hide(); preview() end)
+        button:SetScript("OnClick",function() preview() end)
         icon:SetScript("OnClick",function()
             GameTooltip:Hide()
             if box:IsShown() then box:Hide() else box:Show() end
