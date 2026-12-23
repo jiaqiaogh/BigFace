@@ -343,18 +343,6 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 			<AbsDimension x="256" y="256"/>
 		</Size>
 		<Frames>
-			<Frame>
-				<Size>
-					<AbsDimension x="256" y="256"/>
-				</Size>
-				<Anchors>
-					<Anchor point="TOPLEFT">
-						<Offset>
-							<AbsDimension x="0" y="0"/>
-						</Offset>
-					</Anchor>
-				</Anchors>
-				<Frames>
 					<CheckButton name="$parentEnable" inherits="UICheckButtonTemplate" hidden="false">
 						<Anchors>
 							<Anchor point="TOPLEFT" relativeTo="SpellTimerOptionFrame">
@@ -495,8 +483,6 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 							</OnVerticalScroll>
 						</Scripts>
 					</ScrollFrame>
-				</Frames>
-			</Frame>
 		</Frames>
 		<Scripts>
 			<OnShow>
