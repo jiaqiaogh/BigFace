@@ -2,17 +2,42 @@ local function SCT_ToggleSettings()
     if DSCTOptions:IsShown() then HideUIPanel(DSCTOptions)
     else ShowUIPanel(DSCTOptions) end
 end
+local function SCT_SetEnabled(v)
+    DSCT_Enable(v)
+    if BigFace_SetModVariable and BigFace_Config then
+        BigFace_SetModVariable("CombatAlert","sctEnabled",DSCT_Get("ENABLED"))
+    end
+    local check=getglobal("SCTOptionenabled")
+    if check then check:SetChecked(DSCT_Get("ENABLED")==1) end
+end
 local SCT_Login=CreateFrame("Frame")
 SCT_Login:RegisterEvent("PLAYER_LOGIN")
 SCT_Login:SetScript("OnEvent",function()
-    if ModManagement_RegisterMod and ModManagement_RegisterButton then
-        ModManagement_RegisterMod("RaidToolkit","Interface\\Icons\\Ability_Warrior_BattleShout","团队工具","",nil)
-        ModManagement_RegisterButton("RaidToolkit","SCT设置",SCT_ToggleSettings)
+    local texture="Interface\\Icons\\Ability_Warrior_BattleShout"
+    if ModManagement_RegisterMod and ModManagement_RegisterCheckBox and ModManagement_RegisterButton and BigFace_SetModVariable and BigFace_Config then
+        ModManagement_RegisterMod("CombatAlert",texture,"状态提醒","",nil)
+        ModManagement_RegisterCheckBox("CombatAlert","使用SCT（更多功能）",nil,"sctEnabled",0,SCT_SetEnabled)
+        BigFace_SetModVariable("CombatAlert","sctEnabled",DSCT_Get("ENABLED"))
+        ModManagement_RegisterButton("CombatAlert","SCT功能设置",SCT_ToggleSettings)
     else
         DSCT_NEWCONFIG=DSCT_NEWCONFIG or {}
-        local icon=LittleFeature_CreateMapButton("SCT","Interface\\Icons\\Ability_Warrior_BattleShout","战斗信息")
+        local icon=LittleFeature_CreateMapButton("SCT",texture,"战斗信息")
         LittleFeature_EnableMapPosition(icon,DSCT_NEWCONFIG,225)
-        icon:SetScript("OnClick",SCT_ToggleSettings)
+        local checks={enabled=DSCT_Get("ENABLED")==1}
+        local box,option=LittleFeature_CreateMenu("SCT",icon,"战斗信息",checks,125)
+        option("enabled","使用SCT（更多功能）",-43,function(v) SCT_SetEnabled(v and 1 or 0) end)
+        local button=CreateFrame("Button","SCTSettingsButton",box,"UIPanelButtonTemplate")
+        button:SetWidth(124)
+        button:SetHeight(25)
+        button:SetPoint("TOPLEFT",box,"TOPLEFT",18,-77)
+        button:SetText("功能设置")
+        button:SetScript("OnClick",function() box:Hide(); SCT_ToggleSettings() end)
+        icon:SetScript("OnClick",function()
+            GameTooltip:Hide()
+            checks.enabled=DSCT_Get("ENABLED")==1
+            SCTOptionenabled:SetChecked(checks.enabled)
+            if box:IsShown() then box:Hide() else box:Show() end
+        end)
     end
 end)
 
@@ -380,6 +405,7 @@ function DSCT_OptionsCheckButtonOnClick(name,checkboxname)
 	local button = getglobal(checkboxname);
 	local val;
 	if button:GetChecked() then val = 1;else val = 0;end
+	if button.saveName == "ENABLED" then SCT_SetEnabled(val); return; end
 	DSCT_Set(button.saveName,val);	
 	DSCT_RefreshAllEvent();
 end

@@ -3,7 +3,7 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 	<Script file="EN_TargetInfo.lua"/>
 	<Script file="EN_TargetInfoLocal.lua"/>
 <!-- Target Info -->
-	<Frame name="EUF_TargetInfo_General" parent="UIParent">
+	<Frame name="EUF_TargetInfo_General" parent="TargetFrame" frameStrata="HIGH">
 		<Layers>
 			<Layer level="OVERLAY">
 				<FontString name="EUF_TargetHitIndicator" inherits="NumberFontNormalHuge" hidden="true">

@@ -65,7 +65,7 @@ arrCusMessData = {
 
 local default_config = {
 		["VERSION"] = DSCT_Version,
-		["ENABLED"] = 1,
+		["ENABLED"] = 0,
 		["ANIMATIONSPEED"] = 1,
 		["TEXTSIZE"] = 22,
 		["ENTEXTSIZE"] = 22,
@@ -287,6 +287,11 @@ function DSCT_Debug(msg)
 end
 
 function DSCT_Enable(flag)
+	if DSCT_NameRegistered == 0 then
+		DSCT_Set("ENABLED", flag == 1 and 1 or 0);
+		if flag == 1 then DSCT_Initialize(); end
+		return;
+	end
 	DSCT_UnRegisterAllEvent();	
 	if flag then
 		if flag == 1 then
@@ -467,7 +472,7 @@ function DSCT_Initialize()
 	if DSCT_Support_NewFont then DSCT_Support_NewFont();end
 	
 	currentclass = UnitClass("player");
-	DSCT_This = this;
+	DSCT_This = DSCT_HEALTHTEXT;
 	DSCT_EventRecord = {};
 	-- Add my options frame to the global UI panel list
 	--UIPanelWindows["DSCTOptions"] = {area = "center", pushable = 0};
