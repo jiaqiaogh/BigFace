@@ -22,10 +22,11 @@ local function spellList()
     return list
 end
 local queue, buttons = {}, {}
+local preview
 local function refreshIcons()
     for i=1,4 do
         local button=buttons[i]
-        local entry=queue[i]
+        local entry=preview and preview[i] or (not preview and queue[i])
         button.entry=entry
         if entry then
             button.icon:SetTexture(entry.texture)
@@ -36,6 +37,12 @@ end
 local function dismiss(button, pickup)
     local entry=button.entry
     if not entry then return end
+    if entry.preview then
+        preview=nil
+        GameTooltip:Hide()
+        refreshIcons()
+        return
+    end
     if pickup then
         local spell=spellList()[entry.name]
         if not spell or CursorHasItem() or CursorHasSpell() then return end
@@ -64,6 +71,12 @@ for i=1,4 do
     button:SetScript("OnEnter",function()
         local entry=this.entry
         if not entry then return end
+        if entry.preview then
+            GameTooltip:SetOwner(this,"ANCHOR_RIGHT")
+            GameTooltip:SetText(entry.name.."（模拟）")
+            GameTooltip:Show()
+            return
+        end
         local spell=spellList()[entry.name]
         if spell then
             GameTooltip:SetOwner(this,"ANCHOR_RIGHT")
@@ -74,6 +87,24 @@ for i=1,4 do
     button:SetScript("OnLeave",function() GameTooltip:Hide() end)
     buttons[i]=button
     button:Hide()
+end
+local function togglePreview()
+    if preview then
+        preview=nil
+    else
+        preview={}
+        for name,spell in pairs(spellList()) do
+            if not IsSpellPassive or not IsSpellPassive(spell.index,BOOKTYPE_SPELL) then
+                local texture=GetSpellTexture(spell.index,BOOKTYPE_SPELL)
+                if texture then table.insert(preview,{name=name,texture=texture,preview=true}) end
+                if table.getn(preview)>=4 then break end
+            end
+        end
+        if table.getn(preview)==0 then
+            preview[1]={name="测试技能",texture="Interface\\Icons\\Spell_Nature_Lightning",preview=true}
+        end
+    end
+    refreshIcons()
 end
 local function notifySpell(name,spell)
     if IsSpellPassive and IsSpellPassive(spell.index,BOOKTYPE_SPELL) then return end
@@ -125,14 +156,14 @@ frame:SetScript("OnEvent",function()
         local db=SpellHelperSettings
         local options={
             {"enabled","自动升级法术",1,function() end},
-            {"showIcons","显示新学法术图标",1,function(value) if value~=1 then queue={}; refreshIcons() end end}
+            {"showIcons","显示新学法术图标",1,function(value) if value~=1 then queue={}; preview=nil; refreshIcons() end end}
         }
         local texture="Interface\\Icons\\INV_Misc_Book_09"
         for _,entry in ipairs(options) do
             if db[entry[1]]==nil then db[entry[1]]=entry[3] end
             entry[4](db[entry[1]])
         end
-        if ModManagement_RegisterMod and ModManagement_RegisterCheckBox and BigFace_SetModVariable and BigFace_Config then
+        if ModManagement_RegisterMod and ModManagement_RegisterCheckBox and ModManagement_RegisterButton and BigFace_SetModVariable and BigFace_Config then
             ModManagement_RegisterMod("SpellHelper",texture,"法术助手","",nil)
             for _,opt in ipairs(options) do
                 local entry=opt
@@ -142,11 +173,12 @@ frame:SetScript("OnEvent",function()
                 end)
                 BigFace_SetModVariable("SpellHelper",entry[1],db[entry[1]])
             end
+            ModManagement_RegisterButton("SpellHelper","显示模拟技能",togglePreview)
         else
             local icon=LittleFeature_CreateMapButton("SpellHelper",texture,"法术助手")
             LittleFeature_EnableMapPosition(icon,db,225)
             local checks={}
-            local box,add=LittleFeature_CreateMenu("SpellHelper",icon,"法术助手",checks,123)
+            local box,add=LittleFeature_CreateMenu("SpellHelper",icon,"法术助手",checks,157)
             for i,opt in ipairs(options) do
                 local entry=opt
                 checks[entry[1]]=db[entry[1]]==1
@@ -155,6 +187,11 @@ frame:SetScript("OnEvent",function()
                     entry[4](db[entry[1]])
                 end)
             end
+            local test=CreateFrame("Button","SpellHelperPreviewButton",box,"UIPanelButtonTemplate")
+            test:SetWidth(206); test:SetHeight(25)
+            test:SetPoint("BOTTOM",box,"BOTTOM",0,14)
+            test:SetText("显示模拟技能")
+            test:SetScript("OnClick",function() box:Hide(); togglePreview() end)
             icon:SetScript("OnClick",function()
                 GameTooltip:Hide()
                 if box:IsShown() then box:Hide() else box:Show() end
