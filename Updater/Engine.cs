@@ -268,11 +268,19 @@ class Engine {
             Retry(path,()=>{if(File.Exists(path))File.Replace(temp,path,null);else File.Move(temp,path);});
         }finally{if(File.Exists(temp))File.Delete(temp);}
     }
-    static IEnumerable<string> DocsFiles(string dir,bool inside){
+    static IEnumerable<string> LocalFiles(string dir){
         Plain(dir);
         foreach(var sub in Directory.EnumerateDirectories(dir))
-            foreach(var f in DocsFiles(sub,inside||CI.Equals(Path.GetFileName(sub),"Docs")))yield return f;
-        if(inside)foreach(var f in Directory.EnumerateFiles(dir)){Plain(f);yield return f;}
+            foreach(var f in LocalFiles(sub))yield return f;
+        foreach(var f in Directory.EnumerateFiles(dir)){Plain(f);yield return f;}
+    }
+    static IEnumerable<string> LocalDirectories(string dir){
+        Plain(dir);
+        foreach(var sub in Directory.EnumerateDirectories(dir)){
+            Plain(sub);
+            yield return sub;
+            foreach(var child in LocalDirectories(sub))yield return child;
+        }
     }
     static string CheckLocal(Item item,string dest,out string version,bool initialize=false){
         item.plan=new List<Change>();
@@ -283,22 +291,20 @@ class Engine {
         if(exists){
             Plain(dest);
             string toc=SafePath(dest,item.name+".toc");
-            if(!File.Exists(toc))return "conflict";
+            if(File.Exists(toc)){
             byte[] bytes=null;
             Retry(toc,()=>{using(var f=new FileStream(toc,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
                 using(var m=new MemoryStream()){f.CopyTo(m);bytes=m.ToArray();}});
             version=AddonVersion(bytes);
-
+            }
         }
-        bool versionChanged=exists&&!String.Equals(version,item.remote,StringComparison.Ordinal);
         var state=StatePath(dest);
         var baseline=exists?LoadState(state):new Dictionary<string,string>(CI);
         var paths=new HashSet<string>(item.hashes.Keys,CI);
         if(exists){
             paths.UnionWith(baseline.Keys);
-            foreach(var f in DocsFiles(dest,false))paths.Add(f.Substring(dest.Length+1).Replace(Path.DirectorySeparatorChar,'/'));
+            foreach(var f in LocalFiles(dest))paths.Add(f.Substring(dest.Length+1).Replace(Path.DirectorySeparatorChar,'/'));
         }
-        bool custom=false;
         var stamp=new StringBuilder();
         foreach(var rel in paths.OrderBy(k=>k,CI)){
             string prior,next,local=null;
@@ -310,19 +316,22 @@ class Engine {
             }
             stamp.Append(rel.Length).Append(':').Append(rel).Append('|').Append(local).Append('|').Append(prior).Append(';');
             if(local==next)continue;
-            if(!versionChanged&&prior==next&&!IsDocs(rel)){custom=true;continue;}
-            bool clash=!versionChanged&&!IsDocs(rel)&&local!=prior&&(local!=null||prior!=null&&next!=prior);
-            item.plan.Add(new Change{path=rel,old=local,next=next,conflict=clash});
+            item.plan.Add(new Change{path=rel,old=local,next=next,conflict=false});
+        }
+        bool empty=false;
+        if(exists)foreach(var dir in LocalDirectories(dest).OrderBy(x=>x,CI)){
+            stamp.Append("dir:").Append(dir).Append(';');
+            if(!Directory.EnumerateFileSystemEntries(dir).Any())empty=true;
         }
         item.original=Digest(Encoding.UTF8.GetBytes(stamp.ToString()));
         if(!exists)return "missing";
         if(item.plan.Any(c=>c.conflict))return "review";
-        if(item.plan.Count>0)return "available";
+        if(item.plan.Count>0||empty)return "available";
         if(initialize&&!File.Exists(state)){
             SaveState(state,item.hashes);
             return CheckLocal(item,dest,out version);
         }
-        return custom?"custom":"latest";
+        return "latest";
     }
     internal void CompareLocal(){
         foreach(var i in Items){
@@ -414,6 +423,8 @@ class Engine {
                     dir=Path.GetDirectoryName(dir);
                 }
             }
+            foreach(var dir in LocalDirectories(dest).OrderByDescending(x=>x.Length).ToList())
+                if(!Directory.EnumerateFileSystemEntries(dir).Any())Directory.Delete(dir,false);
             item.status=CheckLocal(item,dest,out version);item.local=version;
             completed++;notify(j,100);
         }

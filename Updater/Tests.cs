@@ -90,7 +90,7 @@ static class Tests {
         try{engine.Install(-1,progress);}catch(IOException){blocked=true;}
         Assert(blocked&&File.ReadAllText(extra)=="edited","protect changes since scan");
         engine.CompareLocal();
-        Assert(engine.Items.Single().status=="review"&&engine.Install(-1,progress)==0,"skip edited deletion");
+        Assert(engine.Items.Single().status=="available","edited deletion available");
         engine.ResolveConflict=(path,action)=>true;
         Assert(engine.Install(0,progress)==1&&!File.Exists(extra)&&Directory.GetFiles(dir,"*.lua").Length==9,"ten to nine");
         var backup=Path.Combine(Directory.GetParent(folder).FullName,"BigFaceBackups");
@@ -109,32 +109,25 @@ static class Tests {
         var e=new Engine{Folder=folder,Connected=true};
         string dir=Path.Combine(folder,"Custom"),docs=Path.Combine(dir,"Docs");
         Directory.CreateDirectory(docs);
-        var toc=Path.Combine(dir,"Custom.toc");
-        var local=Path.Combine(dir,"DistanceWarning.lua");
-        var a=Path.Combine(dir,"a.lua");var b=Path.Combine(dir,"b.lua");
-        File.WriteAllText(toc,body+"\nDistanceWarning.xml");File.WriteAllText(local,"private");
+        Directory.CreateDirectory(Path.Combine(dir,"Empty","Nested"));
+        File.WriteAllText(Path.Combine(dir,"Custom.toc"),body);
+        File.WriteAllText(Path.Combine(dir,"extra.lua"),"private");
         File.WriteAllText(Path.Combine(docs,"readme.txt"),"old");
-        File.WriteAllText(a,"a1");File.WriteAllText(b,"b1");
-        Action<int,int> progress=(i,n)=>{};
-        e.Items=e.ReadRelease(Pack("repo/Custom/Custom.toc",body,"repo/Custom/Docs/info.txt","doc","repo/Custom/a.lua","a1","repo/Custom/b.lua","b1"));
+        File.WriteAllText(Path.Combine(dir,"a.lua"),"a1");
+        File.WriteAllText(Path.Combine(dir,"b.lua"),"b1");
+        var hashes=new Dictionary<string,string>();
+        var data=new Dictionary<string,string>{{"Custom.toc",body},{"a.lua","a2"},{"b.lua","b1"}};
+        using(var sha=System.Security.Cryptography.SHA256.Create())
+            foreach(var kv in data)hashes.Add(kv.Key,Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes(kv.Value))));
+        e.Items=e.ReadIndex(new Engine.AddonIndex{revision=new string('a',40),addons=new[]{new Engine.IndexEntry{name="Custom",version=Engine.AddonVersion(Encoding.UTF8.GetBytes(body)),files=hashes}}});
+        int downloads=0;
+        e.FetchFile=url=>{downloads++;Assert(url.EndsWith("/a.lua"),"only changed file downloaded");return Encoding.UTF8.GetBytes("a2");};
         e.CompareLocal();
-        Assert(e.Items[0].status=="review"&&e.Install(-1,progress)==0,"legacy modified TOC requires review");
-        e.ResolveConflict=(path,action)=>null;
-        Assert(e.Install(0,progress)==0&&Directory.Exists(docs),"cancel leaves files");
-        e.ResolveConflict=(path,action)=>false;
-        Assert(e.Install(0,progress)==1&&!Directory.Exists(docs)&&File.ReadAllText(toc).Contains("DistanceWarning.xml"),"protect TOC and remove docs");
-        e.Items=e.ReadRelease(Pack("repo/Custom/Custom.toc",body,"repo/Custom/a.lua","a2","repo/Custom/b.lua","b2"));
-        e.CompareLocal();
-        bool failed=false;
-        using(var handle=File.Open(b,FileMode.Open,FileAccess.Read,FileShare.Read)){
-            try{e.Install(-1,progress);}catch(IOException ex){failed=ex.Message.Contains("b.lua");}
-        }
-        Assert(failed&&File.ReadAllText(a)=="a1"&&File.ReadAllText(b)=="b1","locked file rollback");
-        e.CompareLocal();
-        using(var handle=File.Open(local,FileMode.Open,FileAccess.Read,FileShare.None)){
-            Assert(e.Install(-1,progress)==1,"ignore locked private file");
-        }
-        Assert(File.ReadAllText(local)=="private"&&File.ReadAllText(toc).Contains("DistanceWarning.xml")&&File.ReadAllText(a)=="a2","preserve private changes");
+        Assert(e.Items[0].status=="available"&&downloads==0,"scan without downloads");
+        Assert(e.Install(-1,(i,n)=>{})==1&&downloads==1,"incremental strict mirror");
+        Assert(Directory.GetFiles(dir,"*",SearchOption.AllDirectories).Length==3&&!Directory.Exists(docs)&&!Directory.Exists(Path.Combine(dir,"Empty")),"remove unknown files and empty directories");
+        Assert(File.ReadAllText(Directory.GetFiles(Path.Combine(Directory.GetParent(folder).FullName,"BigFaceBackups"),"extra.lua",SearchOption.AllDirectories).Single())=="private","backup unknown file");
+        e.CompareLocal();Assert(e.Items[0].status=="latest","strict mirror stable");
     }
     internal static void Run(){
         var temp=Path.Combine(Path.GetTempPath(),"BigFace-"+Guid.NewGuid().ToString("N"));
@@ -181,13 +174,7 @@ static class Tests {
             File.WriteAllText(localToc,body);
             File.WriteAllText(lua,"old");
             e.CompareLocal();
-            Assert(e.Items.Any(i=>i.name=="Test"&&i.status=="custom"),"keep local edits");
-            e.Items=e.ReadRelease(Pack("repo/Test/Test.toc",body,"repo/Test/file.lua","new"));
-            e.CompareLocal();
-            Assert(e.Items[0].status=="review"&&e.Install(-1,p)==0,"skip conflict");
-            e.ResolveConflict=(path,action)=>false;
-            Assert(e.Install(0,p)==1&&File.ReadAllText(lua)=="old","keep local choice");
-            e.CompareLocal();Assert(e.Items[0].status=="custom","remember local choice");
+            Assert(e.Items.Any(i=>i.name=="Test"&&i.status=="available"),"local edits require mirror");
             File.WriteAllText(lua,"new");
             e.Items=e.ReadRelease(source);e.CompareLocal();
             Assert(e.Items[0].status=="available","same version remote change");
