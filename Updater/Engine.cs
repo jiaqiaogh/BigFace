@@ -71,8 +71,8 @@ class Engine {
     internal void Scan(){
         Connected=false;
         try{
-            var minute=DateTime.UtcNow.ToString("yyyyMMddHHmm",System.Globalization.CultureInfo.InvariantCulture);
-            var index=ParseIndex(Download("https://raw.githubusercontent.com/jiaqiaogh/BigFace/AddOns/addons.json?t="+minute));
+            var requestId=Guid.NewGuid().ToString("N");
+            var index=ParseIndex(Download("https://raw.githubusercontent.com/jiaqiaogh/BigFace/AddOns/addons.json?t="+requestId));
             if(revision!=index.revision){
                 var next=index.addons.Any(x=>x.files==null)
                     ?ReadRelease(Download("https://codeload.github.com/jiaqiaogh/BigFace/zip/"+index.revision))
