@@ -340,15 +340,26 @@ function SmartLoot:Update()
     local fwidth = math.max(208, self.buttons[1]:GetWidth() + framewidth + 21)
     self:UpdateWidths(curshift, fwidth, -(fwidth-self.buttons[1]:GetWidth()-5), fwidth+32)
 
-    if db.cursor then
-        self:PositionAtCursor()
-    end
-    
     self.frame:Show()
+    if self.cursorPositionTimer then
+        self.cursorPositionTimer:Cancel()
+        self.cursorPositionTimer = nil
+    end
+    if db.cursor then
+        local mouseX, mouseY = GetCursorPosition()
+        if not self:PositionAtCursor(mouseX, mouseY) then
+            self.cursorPositionTimer = self:StartCloseTimer(0, function()
+                self.cursorPositionTimer = nil
+                if self.frame:IsShown() and self.db.profile.cursor and not self.preview then
+                    self:PositionAtCursor(mouseX, mouseY)
+                end
+            end)
+        end
+    end
     
     self.overflowText:Hide()
     
-    self:msg("显示位置: "..SmartLootFrame:GetLeft().." "..SmartLootFrame:GetTop());
+    self:msg("显示位置: "..tostring(SmartLootFrame:GetLeft()).." "..tostring(SmartLootFrame:GetTop()));
     self.visible = true
     
     if self:AutoClose() then
@@ -481,7 +492,7 @@ function SmartLoot:UpdateFrameBorders()
     end
 end 
 
-function SmartLoot:PositionAtCursor()
+function SmartLoot:PositionAtCursor(mouseX, mouseY)
     local first, index
     for i = 1, self.numButtons do
         if self.buttons[i]:IsShown() and self.frames[i]:IsShown() then
@@ -506,16 +517,14 @@ function SmartLoot:PositionAtCursor()
     local screenWidth = UIParent:GetWidth() * parentScale / scale
     local screenHeight = UIParent:GetHeight() * parentScale / scale
     local windowWidth, windowHeight = frame:GetWidth(), frame:GetHeight()
-    local mouseX, mouseY = GetCursorPosition()
+    if not mouseX or not mouseY then mouseX, mouseY = GetCursorPosition() end
 
-    -- Establish a valid anchor even on the first opening.
-    frame:ClearAllPoints()
-    frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", 0, screenHeight)
     local iconX, iconY = first:GetCenter()
     local iconScale = first:GetEffectiveScale()
-    if not iconX or not iconY then return end
-    local offsetX = iconX * iconScale / scale - frame:GetLeft()
-    local offsetY = frame:GetTop() - iconY * iconScale / scale
+    local left, top = frame:GetLeft(), frame:GetTop()
+    if not iconX or not iconY or not left or not top then return end
+    local offsetX = iconX * iconScale / scale - left
+    local offsetY = top - iconY * iconScale / scale
     local x = mouseX / scale - offsetX
     local y = mouseY / scale + offsetY
 
@@ -523,6 +532,7 @@ function SmartLoot:PositionAtCursor()
     y = math.max(windowHeight, math.min(y, screenHeight))
     frame:ClearAllPoints()
     frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, y)
+    return true
 end
 
 function SmartLoot:ColorNativeLootButton(button, color, highlight)
@@ -619,7 +629,9 @@ function SmartLoot:SetupFrames()
     self.frame:SetScript("OnHide", function() SmartLoot:OnHide() end) 
 
     self.frame:ClearAllPoints()
-    if not self.db.profile.cursor then
+    if self.db.profile.cursor then
+        self.frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+    else
         self.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", self.db.profile.pos.x, self.db.profile.pos.y)
     end
 
@@ -697,6 +709,10 @@ function SmartLoot:msg( text )
 end
 
 function SmartLoot:Clear()
+    if self.cursorPositionTimer then
+        self.cursorPositionTimer:Cancel()
+        self.cursorPositionTimer = nil
+    end
     for slot, button in pairs(self.buttons) do
         SetItemButtonCount(button, 0)
         button:Hide()
