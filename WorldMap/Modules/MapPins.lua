@@ -174,7 +174,7 @@ local function clickPin(p)
     if not record then return end
     local now=GetTime()
     local pending=pendingClicks[p]
-    if pending and pending.record==record and now-pending.time<=0.35 then
+    if pending and pending.record==record and now-pending.time<=0.15 then
         pendingClicks[p]=nil
         open(record)
     else
@@ -187,7 +187,7 @@ clickWatcher:SetScript('OnUpdate',function()
     for p,pending in pairs(pendingClicks) do
         if p.record~=pending.record or not p:IsVisible() or pending.record.zone~=zone() then
             pendingClicks[p]=nil
-        elseif (not drag or drag.pin~=p) and now-pending.time>0.35 then
+        elseif (not drag or drag.pin~=p) and now-pending.time>0.15 then
             pendingClicks[p]=nil
             teleport(pending.record)
         end
