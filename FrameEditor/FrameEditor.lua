@@ -1,5 +1,5 @@
 local E = CreateFrame("Frame","FrameEditorWindow",UIParent)
-E:SetWidth(540); E:SetHeight(705); E:SetPoint("CENTER",UIParent,"CENTER",0,0)
+E:SetWidth(540); E:SetHeight(761); E:SetPoint("CENTER",UIParent,"CENTER",0,0)
 E:SetFrameStrata("DIALOG"); E:EnableMouse(1); E:SetMovable(1)
 E:RegisterForDrag("LeftButton")
 E:SetScript("OnDragStart",function() E:StartMoving() end)
@@ -30,20 +30,28 @@ close:SetScript("OnClick",function() E:Hide() end)
 local input=edit("Input",22,-47,260,28)
 local info=label(20,-84,"输入控件名称后读取")
 info:SetWidth(500); info:SetJustifyH("LEFT")
-local output=edit("Output",22,-545,495,130,true)
+local output=edit("Output",22,-601,495,130,true)
 output:SetMultiLine(true); output:SetMaxLetters(0)
+local anchors={}
+local anchorLabels={"自身锚点","相对控件","相对锚点"}
+local anchorX={22,142,397}
+local anchorWidth={110,245,118}
+for i=1,3 do
+ label(anchorX[i],-319,anchorLabels[i])
+ anchors[i]=edit("AnchorField"..i,anchorX[i],-338,anchorWidth[i],26)
+end
 local fields={}
 local fieldLabels={"X","Y","X %","Y %"}
 for i=1,4 do
  local x=22+(i-1)*125
- label(x,-319,fieldLabels[i])
- fields[i]=edit("Coordinate"..i,x,-338,110,26)
+ label(x,-431,fieldLabels[i])
+ fields[i]=edit("Coordinate"..i,x,-450,110,26)
 end
 local dimensions={}
 for i=1,2 do
  local x=22+(i-1)*250
- label(x,-375,i==1 and "宽度 (Width)" or "高度 (Height)")
- dimensions[i]=edit("Dimension"..i,x,-394,235,26)
+ label(x,-431,i==1 and "宽度 (Width)" or "高度 (Height)")
+ dimensions[i]=edit("Dimension"..i,x,-450,235,26)
 end
 local target,index,mode=nil,1,"位置"
 local originals,changed={},{}
@@ -128,6 +136,9 @@ local function refresh()
  local p=points(target); local n=table.getn(p)
  index=math.max(1,math.min(index,n))
  local current=p[index]
+ anchors[1]:SetText(current and current[1] or "")
+ anchors[2]:SetText(current and name(current[2]) or "")
+ anchors[3]:SetText(current and current[3] or "")
  for i=1,4 do
   local value=""
   if current then
@@ -164,6 +175,43 @@ local function refresh()
  table.insert(lines,"当前控件: "..name(target))
  table.insert(lines,details(target,p[index]))
  output:SetText(table.concat(lines,"\n"))
+end
+local validAnchor={TOPLEFT=true,TOP=true,TOPRIGHT=true,LEFT=true,CENTER=true,RIGHT=true,BOTTOMLEFT=true,BOTTOM=true,BOTTOMRIGHT=true}
+for i=1,3 do
+ anchors[i]:SetScript("OnEnterPressed",function()
+  held=nil
+  this:ClearFocus()
+  if not target then return end
+  local p=points(target)
+  local current=p[index]
+  if not current then refresh(); return end
+  local first=string.upper(string.gsub(anchors[1]:GetText(),"%s+",""))
+  local last=string.upper(string.gsub(anchors[3]:GetText(),"%s+",""))
+  local relativeName=string.gsub(anchors[2]:GetText(),"^%s*(.-)%s*$","%1")
+  local relative
+  if relativeName==name(current[2]) then relative=current[2]
+  else relative=getglobal(relativeName) end
+  if not validAnchor[first] or not validAnchor[last] or not relative or relative==target or not relative.GetWidth or not relative.GetLeft then refresh(); return end
+  local k=relative
+  while k do
+   if k==target then refresh(); return end
+   k=k:GetParent()
+  end
+  for j=1,table.getn(p) do
+   if j~=index and p[j][1]==first then refresh(); return end
+  end
+  local previous=points(target)
+  current[1],current[2],current[3]=first,relative,last
+  local ok=pcall(restore,target,p)
+  if not ok then
+   restore(target,previous)
+   refresh()
+   return
+  end
+  changed[target]=true
+  refresh()
+ end)
+ anchors[i]:SetScript("OnEscapePressed",function() this:ClearFocus(); refresh() end)
 end
 for i=1,4 do
  local fieldIndex=i
@@ -308,24 +356,24 @@ button("Pick",385,-47,130,28,"获取指针控件",function()
  hint:SetText("等待获取指针控件：点击控件，ESC 取消")
  picker:Show()
 end)
-button("Parent",20,-429,85,26,"父级",function() if target then selectObject(target:GetParent()) end end)
+button("Parent",20,-485,85,26,"父级",function() if target then selectObject(target:GetParent()) end end)
 local children={}
 local childIndex=0
-button("Child",110,-429,85,26,"子级",function()
+button("Child",110,-485,85,26,"子级",function()
  if not target then return end
  local list={}
  if target.GetChildren then for _,v in ipairs({target:GetChildren()}) do table.insert(list,v) end end
  if target.GetRegions then for _,v in ipairs({target:GetRegions()}) do table.insert(list,v) end end
  if list[1] then children=list; childIndex=1; selectObject(list[1]) end
 end)
-button("Sibling",200,-429,85,26,"下一子级",function()
+button("Sibling",200,-485,85,26,"下一子级",function()
  if table.getn(children)>0 then childIndex=math.mod(childIndex,table.getn(children))+1; selectObject(children[childIndex]) end
 end)
-button("Anchor",290,-429,100,26,"下一锚点",function()
+button("Anchor",290,-485,100,26,"下一锚点",function()
  if target and target:GetNumPoints()>0 then index=math.mod(index,target:GetNumPoints())+1; refresh() end
 end)
 local modeButton
-modeButton=button("Mode",395,-429,120,26,"位置模式",function()
+modeButton=button("Mode",395,-485,120,26,"位置模式",function()
  if mode=="位置" then mode="尺寸" else mode="位置" end
  modeButton:SetText(mode.."模式")
 end)
@@ -351,17 +399,17 @@ local function arrow(id,x,y,s,dx,dy)
  b:SetScript("OnLeave",function() held=nil end)
  b:SetScript("OnHide",function() held=nil end)
 end
-arrow("Up",70,-460,"↑",0,1)
-arrow("Left",20,-492,"←",-1,0)
-arrow("Down",70,-492,"↓",0,-1)
-arrow("Right",120,-492,"→",1,0)
-button("Reset",190,-469,125,26,"恢复原值",function()
+arrow("Up",70,-516,"↑",0,1)
+arrow("Left",20,-548,"←",-1,0)
+arrow("Down",70,-548,"↓",0,-1)
+arrow("Right",120,-548,"→",1,0)
+button("Reset",190,-525,125,26,"恢复原值",function()
  if not target then return end
  local old=originals[target]; restore(target,old.p); target:SetWidth(old.w); target:SetHeight(old.h)
  changed[target]=nil; refresh()
 end)
-button("Copy",325,-469,190,26,"选中记录 (Ctrl+C)",function() output:SetFocus(); output:HighlightText() end)
-label(190,-503,"按住方向键持续调整，松开停止")
+button("Copy",325,-525,190,26,"选中记录 (Ctrl+C)",function() output:SetFocus(); output:HighlightText() end)
+label(190,-559,"按住方向键持续调整，松开停止")
 E:SetScript("OnUpdate",function()
  if not held then return end
  elapsed=elapsed+arg1
