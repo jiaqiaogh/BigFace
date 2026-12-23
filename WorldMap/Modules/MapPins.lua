@@ -114,7 +114,7 @@ local function bindInstanceDrag(p,release)
         if down then down() end
         if arg1~='LeftButton' or not p.record then return end
         p.suppressClick=nil
-        local f,key=WorldMap_GetInstancePinSurface()
+        local f,key=surface()
         if not f or key~=p.record.zone then return end
         local x,y=GetCursorPosition()
         local scale=f:GetEffectiveScale()
@@ -136,7 +136,7 @@ local dragWatcher=CreateFrame('Frame',nil,WorldMapFrame)
 dragWatcher:SetScript('OnUpdate',function()
     if not drag then return end
     local d=drag
-    local f,key=WorldMap_GetInstancePinSurface()
+    local f,key=surface()
     if f~=d.surface or d.pin.record~=d.record or key~=d.record.zone then drag=nil return end
     local x,y=GetCursorPosition()
     if not d.moved and math.abs(x-d.x)+math.abs(y-d.y)<5 then return end
@@ -187,7 +187,7 @@ clickWatcher:SetScript('OnUpdate',function()
     for p,pending in pairs(pendingClicks) do
         if p.record~=pending.record or not p:IsVisible() or pending.record.zone~=zone() then
             pendingClicks[p]=nil
-        elseif now-pending.time>0.35 then
+        elseif (not drag or drag.pin~=p) and now-pending.time>0.35 then
             pendingClicks[p]=nil
             teleport(pending.record)
         end
@@ -231,7 +231,7 @@ local function create()
         if not record then return end
         if arg1=='RightButton' then
             pendingClicks[p]=nil
-            if string.sub(record.zone,1,9)=='Instance:' then return end
+            if record.fixed then return end
             local list=db()[record.zone]
             for i,v in ipairs(list) do if v==record then table.remove(list,i) break end end
             if focus==record then editor:Hide() end
