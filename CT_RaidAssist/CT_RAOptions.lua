@@ -1,6 +1,6 @@
 CT_RA_VersionNumber = 1.541; -- Used for number comparisons
 
-CT_RA_Version = "v" .. CT_RA_VersionNumber;
+CT_RA_Version = "v1.541-2026.12.23.01";
 CT_RA_MOVINGMEMBER = nil;
 CT_RA_CURRSLOT = nil;
 CT_RA_CurrPositions = { };
