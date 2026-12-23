@@ -2348,7 +2348,7 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 				</Anchors>
 				<Scripts>
 					<OnClick>
-						SlashCmdList[this:GetParent().type](this:GetParent().arg);
+						CT_RA_RefreshReport(this:GetParent().type, this:GetParent().arg);
 					</OnClick>
 				</Scripts>
 			</Button>
