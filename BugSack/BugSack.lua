@@ -254,7 +254,8 @@ init:SetScript("OnEvent",function()
  BugSack.db=BugSackDB
  for _,err in ipairs(BugSack:GetErrors("session")) do BugSack:QueueError(err,true) end
  local db=BugSackDB.profile
- local icon=BugSack_CreateMapButton("BugSack","Interface\\Icons\\INV_Misc_Bug_01","错误收集")
+ if db.auto == nil then db.auto = true end
+ local icon=BugSack_CreateMapButton("BugSack","Interface\\Icons\\INV_Misc_Bone_Skull_01","错误收集")
  BugSack_EnableMapPosition(icon,db,225)
  local box,option=BugSack_CreateMenu("BugSack",icon,"错误收集设置",db,350)
  option("auto","自动弹出", -45)
