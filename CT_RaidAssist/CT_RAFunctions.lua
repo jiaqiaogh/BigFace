@@ -126,3 +126,186 @@ function SendChatMessage(msg, type, language, target)
 	end
 	oldSendChatMessage(msg, type, language, target);
 end
+-- Existing CT_RaidAssist actions retained for its interface buttons.
+function CT_RA_Action_RAUPDATE()
+	if ( CT_RA_Level >= 1 ) then
+		CT_RA_AddMessage("SR");
+		CT_RA_Print("<团队助手> 团队状态已更新。", 1, 0.5, 0);
+	else
+		CT_RA_Print("<团队助手> 你必须是团队领袖或者助理才能那么做！", 1, 0.5, 0);
+	end
+end,
+
+function CT_RA_Action_RADUR()
+	if ( CT_RA_Level >= 1 ) then
+		CT_RADurability_Shown = { };
+		CT_RADurability_Sorting = {
+			["curr"] = 4,
+			[3] = { "a", "a" },
+			[4] = { "a", "a" }
+		};
+		CT_RA_DurabilityFrame.type = "RADUR";
+		CT_RA_DurabilityFrame.arg = nil;
+		CT_RADurability_Update();
+		ShowUIPanel(CT_RA_DurabilityFrame);
+		CT_RA_DurabilityFrameValueTab:SetText("耐久度百分比");
+		CT_RA_DurabilityFrameValueTab:Show();
+		for i = 1, 5, 1 do
+			getglobal("CT_RA_DurabilityFrameResistTab" .. i):Hide();
+		end
+		CT_RA_DurabilityFrameTitle:SetText("耐久度检查");
+		CT_RA_AddMessage("DURC");
+	else
+		CT_RA_Print("<团队助手> 你必须是团队领袖或者助理才能那么做！", 1, 0.5, 0);
+	end
+end,
+
+function CT_RA_Action_RAREG()
+	if ( CT_RA_Level >= 1 ) then
+		CT_RADurability_Shown = { };
+		CT_RADurability_Sorting = {
+			["curr"] = 3,
+			[3] = { "a", "a" },
+			[4] = { "a", "a" }
+		};
+		CT_RA_DurabilityFrame.type = "RAREG";
+		CT_RA_DurabilityFrame.arg = nil;
+		CT_RA_DurabilityFrameValueTab:SetText("施法材料数量");
+		CT_RA_DurabilityFrameValueTab:Show();
+		for i = 1, 5, 1 do
+			getglobal("CT_RA_DurabilityFrameResistTab" .. i):Hide();
+		end
+		CT_RADurability_Update();
+		ShowUIPanel(CT_RA_DurabilityFrame);
+		CT_RA_DurabilityFrameTitle:SetText("施法材料检查");
+		CT_RA_AddMessage("REAC");
+	else
+		CT_RA_Print("<团队助手> 你必须是团队领袖或者助理才能那么做！", 1, 0.5, 0);
+	end
+end,
+
+function CT_RA_Action_RAITEM(itemName)
+	if ( CT_RA_Level >= 1 ) then
+		if ( not itemName ) then
+			CT_RA_Print("<团队助手> 用法：|c00FFFFFF/raitem 物品名称|r  注意：你也可以使用物品链接。", 1, 0.5, 0);
+			return;
+		end
+		local _, _, linkName = string.find(itemName, "%[(.+)%]");
+		if ( linkName ) then
+			itemName = linkName;
+		end
+		CT_RADurability_Shown = { };
+		CT_RADurability_Sorting = {
+			["curr"] = 4,
+			[3] = { "a", "a" },
+			[4] = { "a", "a" }
+		};
+		CT_RA_DurabilityFrame.type = "RAITEM";
+		CT_RA_DurabilityFrame.arg = itemName;
+		CT_RA_DurabilityFrameValueTab:SetText("物品数量");
+		CT_RA_DurabilityFrameValueTab:Show();
+		for i = 1, 5, 1 do
+			getglobal("CT_RA_DurabilityFrameResistTab" .. i):Hide();
+		end
+		CT_RADurability_Update();
+		ShowUIPanel(CT_RA_DurabilityFrame);
+		CT_RA_DurabilityFrameTitle:SetText("物品检查");
+		CT_RA_AddMessage("ITMC " .. itemName);
+	else
+		CT_RA_Print("<团队助手> 你必须是团队领袖或者助理才能那么做！", 1, 0.5, 0);
+	end
+end,
+
+function CT_RA_Action_RAVERSION()
+		CT_RADurability_Shown = { };
+		CT_RADurability_Sorting = {
+			["curr"] = 4,
+			[3] = { "a", "b" },
+			[4] = { "a", "b" }
+		};
+		CT_RA_DurabilityFrame.type = "RAVERSION";
+		CT_RA_DurabilityFrameValueTab:SetText("版本");
+		CT_RA_DurabilityFrameValueTab:Show();
+		for i = 1, 5, 1 do
+			getglobal("CT_RA_DurabilityFrameResistTab" .. i):Hide();
+		end
+		CT_RADurability_Update();
+		ShowUIPanel(CT_RA_DurabilityFrame);
+		CT_RA_DurabilityFrameTitle:SetText("版本检查");
+		for i = 1, GetNumRaidMembers(), 1 do
+			local name = UnitName("raid" .. i);
+			if ( CT_RA_Stats[name] and CT_RA_Stats[name]["Version"] ) then
+				local name, rank, subgroup, level, class, fileName = GetRaidRosterInfo(i);
+				CT_RADurability_Add(name, CT_RA_Stats[name]["Version"], fileName, CT_RA_Stats[name]["Version"]);
+			else
+				local name, rank, subgroup, level, class, fileName = GetRaidRosterInfo(i);
+				CT_RADurability_Add(name, "|c00666666没有找到团队助手|r", fileName, 0);
+			end
+		end
+end,
+
+function CT_RA_Action_RARST(msg)
+	if ( CT_RA_Level >= 1 ) then
+		CT_RADurability_Shown = { };
+		CT_RADurability_Sorting = {
+			["curr"] = 3,
+			[3] = { "a", "a" },
+			[4] = { "b", "b" },
+			[5] = { "b", "b" },
+			[6] = { "b", "b" },
+			[7] = { "b", "b" },
+			[8] = { "b", "b" },
+		};
+		
+		CT_RA_DurabilityFrame.type = "RARST";
+		CT_RA_DurabilityFrameValueTab:Hide();
+		for i = 1, 5, 1 do
+			getglobal("CT_RA_DurabilityFrameResistTab" .. i):Show();
+		end
+		CT_RADurability_Update();
+		ShowUIPanel(CT_RA_DurabilityFrame);
+		CT_RA_DurabilityFrameTitle:SetText("抗性检查");
+		CT_RA_AddMessage("RSTC");
+	else
+		CT_RA_Print("<团队助手> 你必须是团队领袖或者助理才能那么做！", 1, 0.5, 0);
+	end
+end,
+
+function CT_RA_Action_RAZONE(msg)
+	CT_RADurability_Shown = { };
+	CT_RADurability_Sorting = {
+		["curr"] = 3,
+		[3] = { "a", "a" },
+		[4] = { "a", "a" }
+	};
+	CT_RA_DurabilityFrame.type = "RAZONE";
+	CT_RA_DurabilityFrameValueTab:Show();
+	for i = 1, 5, 1 do
+		getglobal("CT_RA_DurabilityFrameResistTab" .. i):Hide();
+	end
+	CT_RADurability_Update();
+	ShowUIPanel(CT_RA_DurabilityFrame);
+	CT_RA_DurabilityFrameTitle:SetText("区域检查");
+	CT_RA_DurabilityFrameValueTab:SetText("区域名字");
+	
+	local name, rank, subgroup, level, class, fileName, zone;
+	for i = 1, GetNumRaidMembers(), 1 do
+		name, rank, subgroup, level, class, fileName, zone = GetRaidRosterInfo(i);
+		if ( name ~= UnitName("player") and zone and zone ~= "" and zone ~= "离线" and zone ~= GetRealZoneText() ) then
+			CT_RADurability_Add(name, zone, fileName);
+		end
+	end
+end,
+
+local CT_RA_VisibleReportActions = {
+    RADUR = CT_RA_Action_RADUR,
+    RAREG = CT_RA_Action_RAREG,
+    RAITEM = CT_RA_Action_RAITEM,
+    RAVERSION = CT_RA_Action_RAVERSION,
+    RARST = CT_RA_Action_RARST,
+    RAZONE = CT_RA_Action_RAZONE,
+}
+function CT_RA_RefreshReport(reportType, argument)
+    local action = CT_RA_VisibleReportActions[reportType]
+    if action then action(argument) end
+end
