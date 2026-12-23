@@ -1,5 +1,5 @@
-MBB_Version = "0.508-2026.12.23";
-MBB_DebugFlag = 0;
+local _, _, version = string.find(GetAddOnMetadata("MBB", "Title") or "", "%[([^%]]+)%]");
+MBB_Version = version;
 MBB_DragFlag = 0;
 MBB_ShowTimeout = -1;
 MBB_Buttons = {};
@@ -102,63 +102,7 @@ _starttime = GetTime();
 function MBB_OnLoad()
 	this:RegisterEvent("VARIABLES_LOADED");
 	this:RegisterEvent("ADDON_LOADED");
-	SLASH_MBB1 = "/mbb";
-	SlashCmdList["MBB"] = MBB_SlashHandler;
-end
 
-function MBB_SlashHandler(cmd)
-	if( cmd == "buttons" ) then
-		MBB_Print("MBB Buttons:");
-		for i,name in ipairs(MBB_Buttons) do
-			MBB_Print("  " .. name);
-		end
-	elseif( string.sub(cmd, 1, 6) == "debug " ) then
-		local iStart, iEnd, sFrame = string.find(cmd, "debug (.+)");
-		
-		local hasClick, hasMouseUp, hasMouseDown, hasEnter, hasLeave = MBB_TestFrame(sFrame);
-		
-		MBB_Debug("Frame: " .. sFrame);
-		if( hasClick ) then
-			MBB_Debug("  has OnClick script");
-		else
-			MBB_Debug("  has no OnClick script");
-		end
-		if( hasMouseUp ) then
-			MBB_Debug("  has OnMouseUp script");
-		else
-			MBB_Debug("  has no OnMouseUp script");
-		end
-		if( hasMouseDown ) then
-			MBB_Debug("  has OnMouseDown script");
-		else
-			MBB_Debug("  has no OnMouseDown script");
-		end
-		if( hasEnter ) then
-			MBB_Debug("  has OnEnter script");
-		else
-			MBB_Debug("  has no OnEnter script");
-		end
-		if( hasLeave ) then
-			MBB_Debug("  has OnLeave script");
-		else
-			MBB_Debug("  has no OnLeave script");
-		end
-	elseif( cmd == "reset position" ) then
-		MBB_ResetPosition();
-	elseif( cmd == "reset all" ) then
-		MBB_Options = CloneTable(MBB_DefaultOptions);
-		for i=1,table.getn(MBB_Exclude) do
-			MBB_AddButton(MBB_Exclude[1]);
-		end
-		MBB_SetPositions();
-		MBB_ResetPosition();
-	else
-		MBB_Print("MBB v" .. MBB_Version .. ":");
-		MBB_Print(MBB_HELP1);
-		MBB_Print(MBB_HELP2);
-		MBB_Print(MBB_HELP3);
-		MBB_Print(MBB_HELP4);
-	end
 end
 
 function MBB_TestFrame(name)
@@ -233,7 +177,6 @@ function MBB_GatherIcons()
 	for _,child in ipairs(children) do
 		if( child:GetName() ) then
 			local ignore = false;
-			local exclude = false;
 			for i,needle in ipairs(MBB_Ignore) do
 				if( string.find(child:GetName(), needle) ) then
 					ignore = true;
@@ -256,21 +199,9 @@ function MBB_GatherIcons()
 					
 					MBB_PrepareButton(name);
 					if( not MBB_IsExcluded(name) ) then
-						if( child:IsVisible() ) then
-							MBB_Debug("Button is visible: " .. name);
-						else
-							MBB_Debug("Button is not visible: " .. name);
-						end
-						MBB_Debug("Button added: " .. name);
 						MBB_AddButton(name);
-					else
-						MBB_Debug("Button excluded: " .. name);
 					end
-				else
-					MBB_Debug("Frame is no button: " .. child:GetName());
 				end
-			else
-				MBB_Debug("Frame ignored: " .. child:GetName());
 			end
 		end
 	end
@@ -293,7 +224,6 @@ function MBB_PrepareButton(name)
 		frame.oshow = frame.Show;
 		frame.Show = function(frame)
 			frame.isvisible = true;
-			MBB_Debug("Showing frame: " .. frame:GetName());
 			if( not MBB_IsExcluded(frame:GetName()) ) then
 				MBB_SetPositions();
 			end
@@ -304,7 +234,6 @@ function MBB_PrepareButton(name)
 		frame.ohide = frame.Hide;
 		frame.Hide = function(frame)
 			frame.isvisible = false;
-			MBB_Debug("Hiding frame: " .. frame:GetName());
 			frame.ohide(frame);
 			if( not MBB_IsExcluded(frame:GetName()) ) then
 				MBB_SetPositions();
@@ -382,7 +311,6 @@ function MBB_PrepareButton(name)
 		
 		if MBB_CallBack[name] then
 			
-			MBB_Debug("Calling callback: ".. name)
 			local func = MBB_CallBack[name];
 			func();
 		end
@@ -517,12 +445,9 @@ function MBB_OnClick(arg1)
 	if( arg1 and arg1 == "RightButton" and IsControlKeyDown() ) then
 		if( MBB_Options.AttachToMinimap == 1 ) then
 			local xpos,ypos = GetCursorPosition();
-			local scale = MBB_Options.Scale/100;--UIParent:GetEffectiveScale(); --GetCVar("uiScale");
-			MBB_Debug("cursor "..(xpos).." "..(ypos))
+			local scale = MBB_Options.Scale/100;
 			MBB_Options.AttachToMinimap = 0;
-			MBB_Options.ButtonPos ={xpos/scale ,ypos/scale } --{(xpos/scale)-10, (ypos/scale)-10}
-			MBB_Debug("position "..(xpos/scale ).." "..(ypos/scale ))
-			--(xpos/scale)-10, (ypos/scale)-10};
+			MBB_Options.ButtonPos ={xpos/scale ,ypos/scale }
 			MBB_SetButtonPosition();
 		else
 			MBB_ResetPosition();
@@ -537,7 +462,6 @@ function MBB_OnClick(arg1)
 				local frame = getglobal(name);
 				if frame.isvisible then frame.oshow(frame); end
 			end
-			--MBB_ShowTimeout = 0;
 		end
 	end
 end
@@ -552,11 +476,9 @@ function MBB_DragStart()
 		else
 			local _,_,_,xpos,ypos = this:GetPoint();
 			MBB_DragPos["orig"] = {xpos, ypos};
-			MBB_Debug("orig "..(MBB_DragPos.orig[1]).." "..(MBB_DragPos.orig[2]))
 			this:StartMoving();
 			_,_,_,xpos,ypos = this:GetPoint();
 			MBB_DragPos["start"]= {xpos, ypos};
-			MBB_Debug("start "..(MBB_DragPos.start[1]).." "..(MBB_DragPos.start[2]))
 		end
 	else
 		MBB_DragFlag = 0;
@@ -567,7 +489,6 @@ end
 function MBB_DragStop()
 	if MBB_DragFlag == 1 then 
 		local _,_,_,xpos,ypos = this:GetPoint();
-		MBB_Debug("stop "..(xpos).." "..(ypos))
 		if( MBB_Options.AttachToMinimap == 1 ) then
 			
 			
@@ -575,13 +496,9 @@ function MBB_DragStop()
 		else
 			this:StopMovingOrSizing();
 			
-	--		local xpos,ypos = GetCursorPosition();
-	--		local scale = MBB_Options.Scale/100;
-	--		MBB_Options.ButtonPos ={xpos/scale ,ypos/scale }
 			xpos = MBB_DragPos.orig[1] + (xpos - MBB_DragPos.start[1])
 			ypos = MBB_DragPos.orig[2] + (ypos - MBB_DragPos.start[2])
 			MBB_Options.ButtonPos ={xpos ,ypos }
-			MBB_Debug("options "..(MBB_Options.ButtonPos[1]).." "..(MBB_Options.ButtonPos[2]))
 		end
 		MBB_DragFlag = 0;
 	end
@@ -610,8 +527,6 @@ function MBB_OnUpdate(elapsed)
 		local scale = Minimap:GetEffectiveScale();
 		local xdelta, ydelta = (xm - xmin)/2*scale, (ym - ymin) /2 * scale;
 		
-		MBB_Debug( xmin..","..ymin..","..xm..","..ym)
-		MBB_Debug( xdelta..","..ydelta)
 		
 		xpos = xmin*scale-xpos+xdelta;
 		ypos = ypos-ymin*scale-ydelta;
@@ -643,6 +558,21 @@ function MBB_OnUpdate(elapsed)
 	end
 end
 
+function MBB_ResetAll()
+	MBB_Options = CloneTable(MBB_DefaultOptions);
+	for i=1,table.getn(MBB_Exclude) do
+		local name = MBB_Exclude[1];
+		local frame = getglobal(name);
+		if frame and frame.ohide then
+			MBB_AddButton(name);
+		else
+			table.remove(MBB_Exclude, 1);
+		end
+	end
+	MBB_SetPositions();
+	MBB_ResetPosition();
+end
+
 function MBB_ResetPosition()
 	MBB_Options.ButtonPos[1] = MBB_DefaultOptions.ButtonPos[1];
 	MBB_Options.ButtonPos[2] = MBB_DefaultOptions.ButtonPos[2];
@@ -651,7 +581,7 @@ function MBB_ResetPosition()
 end
 
 function MBB_SetButtonPosition()
-	if (not MBB_Options) then MBB_Debug("NO MBB_Options");return; end
+	if (not MBB_Options) then return; end
 	MBB_MinimapButtonFrame:SetScale((MBB_Options.Scale or 100 ) * (1/Minimap:GetEffectiveScale())/100);
 	if( MBB_Options.AttachToMinimap == 1 ) then
 		MBB_MinimapButtonFrame:ClearAllPoints();
@@ -750,15 +680,8 @@ function MBB_UpdateAltRadioButtons()
 
 end
 
-function MBB_Debug(msg)
-	if (MBB_DebugFlag == 1) then
-		MBB_Print("MBB Debug : " .. tostring(msg));
-	end
-end
-
 function MBB_IsInArray(array, needle)
 	if(type(array) == "table") then
-		--MBB_Debug("Looking for " .. tostring(needle) .. " in " .. tostring(array));
 		for i, element in pairs(array) do
 			if(type(element) ==  type(needle) and element == needle) then
 				return i;
@@ -766,7 +689,4 @@ function MBB_IsInArray(array, needle)
 		end
 	end
 	return nil;
-end
-function MBB_Print(msg)
-	DEFAULT_CHAT_FRAME:AddMessage(msg, 0.2, 0.8, 0.8);
 end

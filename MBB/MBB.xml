@@ -90,7 +90,7 @@
 	
 	<Frame name="MBB_OptionsFrame" toplevel="true" enableMouse="true" movable="true" parent="UIParent" hidden="true">
 		<Size>
-			<AbsDimension x="300" y="330" />
+			<AbsDimension x="300" y="355" />
 		</Size>
 		<Anchors>
 			<Anchor point="CENTER" />
@@ -625,6 +625,11 @@
 				</Scripts>
 			</Slider>
 			
+			<Button name="$parent_ResetButton" inherits="UIPanelButtonTemplate" text="重置全部">
+				<Size><AbsDimension x="125" y="21"/></Size>
+				<Anchors><Anchor point="BOTTOM" relativeTo="$parent" relativePoint="BOTTOM"><Offset><AbsDimension x="0" y="39"/></Offset></Anchor></Anchors>
+				<Scripts><OnClick>MBB_ResetAll(); MBB_OptionsFrame:Hide(); MBB_OptionsFrame:Show();</OnClick></Scripts>
+			</Button>
 			<Button name="$parent_OKButton" inherits="UIPanelButtonTemplate" text="MBB_OPTIONS_OKBUTTON">
 				<Size>
 					<AbsDimension x="125" y="21" />

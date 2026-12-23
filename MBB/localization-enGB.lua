@@ -14,8 +14,3 @@ MBB_OPTIONS_MAXBUTTONSLABEL = "最大按钮:";
 MBB_OPTIONS_MAXBUTTONSINFO = "(0=不限)";
 MBB_OPTIONS_ALTEXPANSIONLABEL = "Alt.展开到:";
 MBB_OPTIONS_SCALE="按钮大小";
-MBB_HELP1 = "Type \"/mbb <cmd>\" where <cmd> is one of the following:";
-MBB_HELP2 = "  |c00ffffffbuttons|r: Shows a list of all frames in the MBB bar";
-MBB_HELP3 = "  |c00ffffffreset position|r: resets the position of the MBB minimap button";
-MBB_HELP4 = "  |c00ffffffreset all|r: resets all options";
-MBB_NOERRORS = "没有发现错误!";
