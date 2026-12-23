@@ -1,0 +1,29 @@
+## Interface: 11200
+## Title: |CFF99FF99大脸插件:|R聊天框增强[1.1-2026.12.23.03]
+## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\ChatMOD" |CFF00BB00家雀制作(QQ:183855152)
+
+## SavedVariables: ChatMODSettings
+## SavedVariablesPerCharacter: ChatMODCharacterSettings
+
+Settings.lua
+
+Minimap.lua
+Menu.lua
+
+localization.lua
+ErrorList.lua
+ChatMOD.lua
+
+ChatBar\localization.cn.lua
+ChatBar\ChatBar.lua
+ChatBar\ChatBar.xml
+
+xml\Changes_Form.xml
+xml\solColorChatNicksForm.xml
+xml\solColorChatNicks_scroller.xml
+xml\EasyCopy.xml
+xml\Config_Form.xml
+xml\Highlight_Form.xml
+xml\ShortChan_Form.xml
+xml\ChatSound_Form.xml
+xml\Welcome_Form.xml
