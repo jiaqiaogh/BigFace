@@ -164,6 +164,7 @@ hoverWatcher:SetScript('OnUpdate',function()
     for i,p in ipairs(S_MapPins) do
         if mouse==p and p.record and p:IsVisible() then found=p break end
     end
+    if not found and mouse and mouse.worldMapBossPin and mouse:IsVisible() then found=mouse end
     if found then
         if hoveredPin~=found or not pinTooltip:IsShown() then showPinName(found) end
     elseif hoveredPin then
