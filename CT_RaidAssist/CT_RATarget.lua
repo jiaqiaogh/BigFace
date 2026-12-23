@@ -403,19 +403,6 @@ function CT_RATarget_CheckAssist()
 	end
 end
 
--- Slash command
-CT_RA_RegisterSlashCmd("/tm", "显示目标管理系统对话框。", 15, "TM", function()
-	if ( CT_RA_Level >= 1 ) then
-		if ( CT_RATargetFrame:IsVisible() ) then
-			HideUIPanel(CT_RATargetFrame);
-		else
-			ShowUIPanel(CT_RATargetFrame);
-		end
-	else
-		CT_RA_Print("<团队助手> 你必须是团队领袖或者助理才能那么做！", 1, 0.5, 0);
-	end
-end, "/tm");
-
 -- Add to UISpecialFrames
 tinsert(UISpecialFrames, "CT_RATargetFrame");
 
