@@ -15,9 +15,9 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 			<AbsDimension x="34" y="34"/>
 		</Size>
 		<Anchors>
-			<Anchor point="CENTER" relativeTo="MinimapBackdrop">
+			<Anchor point="TOPRIGHT" relativeTo="ChatFrame1" relativePoint="TOPRIGHT">
 				<Offset>
-					<AbsDimension x="-63" y="-13"/>
+					<AbsDimension x="0" y="0"/>
 				</Offset>
 			</Anchor>
 		</Anchors>
