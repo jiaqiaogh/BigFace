@@ -1,4 +1,5 @@
 local function SCT_ToggleSettings()
+    if DSCT_Get("ENABLED") ~= 1 then return end
     if DSCTOptions:IsShown() then HideUIPanel(DSCTOptions)
     else ShowUIPanel(DSCTOptions) end
 end
@@ -10,6 +11,19 @@ local function SCT_SetEnabled(v)
     local check=getglobal("SCTOptionenabled")
     if check then check:SetChecked(DSCT_Get("ENABLED")==1) end
 end
+local function SCT_UpdateSettingsButton()
+    local enabled=DSCT_Get("ENABLED")==1
+    local button=getglobal("SCTSettingsButton")
+    if button then if enabled then button:Enable() else button:Disable() end end
+    for i=1,10 do
+        local b=getglobal("ModOptionCommandButton"..i)
+        if b and b.mod=="CombatAlert" and b.caption=="SCT功能设置" then
+            if enabled then b:Enable() else b:Disable() end
+        end
+    end
+end
+local SCT_Watch=CreateFrame("Frame")
+SCT_Watch:SetScript("OnUpdate",SCT_UpdateSettingsButton)
 local SCT_Login=CreateFrame("Frame")
 SCT_Login:RegisterEvent("PLAYER_LOGIN")
 SCT_Login:SetScript("OnEvent",function()

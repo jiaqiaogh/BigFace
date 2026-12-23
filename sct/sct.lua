@@ -332,7 +332,7 @@ function DSCT_hideMenu()
 	if DSCTOptions then
 		--PlaySound("igMainMenuClose");
 		HideUIPanel(DSCTOptions);
-		
+		if DSCT_Get("ENABLED") ~= 1 or DSCT_NameRegistered == 0 then return; end
 		DSCT_RefreshAllEvent();
 		DSCT_closePreView();
 		DSCT_RefreshStaticVar();
@@ -347,6 +347,7 @@ function DSCT_FreshVar()
 end
 
 function DSCT_RegisterEvent(event)
+	if not DSCT_EventRecord or not DSCT_This then return; end
 	if (DSCT_EventRecord[event]) then
 		if DSCT_EventRecord[event] ~= 1 then
 			DSCT_This:RegisterEvent(event);
@@ -358,6 +359,7 @@ function DSCT_RegisterEvent(event)
 	end	
 end
 function DSCT_UnRegisterEvent(event)	
+	if not DSCT_EventRecord or not DSCT_This then return; end
 	DSCT_This:UnregisterEvent(event);
 	DSCT_EventRecord[event] = 0;
 end
@@ -369,6 +371,7 @@ function DSCT_UnRegisterAllEvent()
 	end
 end
 function DSCT_RefreshAllEvent()	
+	if DSCT_Get("ENABLED") ~= 1 or not DSCT_EventRecord then return; end
 	for keyA, valueA in EVENT_LIST do
 		if DSCT_Get(keyA) ~= 0 then
 			if keyA ~= "SHOWSPELLALERT" then
