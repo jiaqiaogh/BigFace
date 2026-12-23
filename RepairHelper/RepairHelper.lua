@@ -43,7 +43,7 @@ local function repairBags()
             if link then
                 local _,_,id = string.find(link,"|Hitem:(%d+):")
                 if id then
-                    local _,_,quality,_,_,kind,subtype = GetItemInfo(tonumber(id))
+                    local _,_,quality,_,kind,subtype = GetItemInfo(tonumber(id))
                     if quality and quality >= 2 and (kind == weapon or (kind == armor and armorParts[subtype])) and InRepairMode() then
                         UseContainerItem(bag,slot)
                     end
