@@ -86,7 +86,7 @@ class Window:Form {
     readonly JavaScriptSerializer json=new JavaScriptSerializer();
     readonly Engine engine=new Engine();
     readonly string config=Path.Combine(App.root,"game.txt");
-    bool working,checkingSelf,upgrading;
+    bool working,checkingSelf,upgrading,initialScan=true;
     SelfUpdate.Release available;
     readonly System.Windows.Forms.Timer updaterTimer=new System.Windows.Forms.Timer{Interval=60000};
     async void CheckSelf(){
@@ -155,7 +155,7 @@ class Window:Form {
         web.NavigationStarting+=(s,e)=>e.Cancel=e.Uri!=Host;
         web.WebMessageReceived+=(s,e)=>{if(e.Source==Host)Command(e.TryGetWebMessageAsString());};
         engine.Folder=Engine.Resolve(AppDomain.CurrentDomain.BaseDirectory);
-        if(File.Exists(config)&&Engine.Resolve(File.ReadAllText(config))!=null)engine.Folder=Engine.Resolve(File.ReadAllText(config));
+        if(engine.Folder!=null&&!Directory.Exists(engine.Folder))engine.Folder=null;
         web.Navigate(Host);
       }catch(Exception ex){MessageBox.Show("启动失败，请确认已安装 Microsoft Edge WebView2 运行时。\n"+ex.Message,Text);Close();}
     }
@@ -163,6 +163,21 @@ class Window:Form {
         if(IsDisposed||Disposing)return;
         if(InvokeRequired){BeginInvoke(new Action(()=>Send(data)));return;}
         view.CoreWebView2.PostWebMessageAsJson(json.Serialize(data));
+    }
+    string GameExe(){
+        if(engine.Folder==null)return null;
+        var root=Directory.GetParent(engine.Folder).Parent.FullName;
+        var exe=Path.Combine(root,"WoW.exe");
+        return File.Exists(exe)?exe:null;
+    }
+    bool ChooseGame(){
+        using(var dlg=new FolderBrowserDialog{Description="选择魔兽世界 1.12.1 游戏根目录",ShowNewFolderButton=false}){
+            if(dlg.ShowDialog(this)!=DialogResult.OK)return false;
+            var folder=Engine.Resolve(dlg.SelectedPath);
+            if(folder==null)throw new Exception("请选择魔兽世界游戏根目录");
+            File.WriteAllText(config,folder);engine.Folder=folder;
+            return true;
+        }
     }
     async void Command(string cmd){
       if(cmd=="min"){WindowState=FormWindowState.Minimized;return;}
@@ -177,26 +192,29 @@ class Window:Form {
       }
       working=true;
       try{
-        if(cmd=="choose"){
-          using(var dlg=new FolderBrowserDialog{Description="选择魔兽世界 1.12.1 游戏根目录，或 Interface 下的 AddOns 文件夹",ShowNewFolderButton=false}){
-            if(dlg.ShowDialog(this)!=DialogResult.OK)return;
-            var folder=Engine.Resolve(dlg.SelectedPath);
-            if(folder==null)throw new Exception("请选择含 WoW.exe 的游戏目录或 Interface\\AddOns 文件夹");
-            File.WriteAllText(config,folder);engine.Folder=folder;
-          }
+        if(cmd=="play"){
+            var exe=GameExe();
+            if(exe==null)throw new Exception("未找到 WoW.exe");
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe){WorkingDirectory=Path.GetDirectoryName(exe),UseShellExecute=true});
+            return;
+        }
+        if(cmd=="choose"&&!ChooseGame())return;
+        if(cmd=="scan"&&initialScan){
+            initialScan=false;
+            if(engine.Folder==null)ChooseGame();
         }
         if(cmd=="scan"||cmd=="choose"){
             Send(new{busy=true,folder=engine.Folder,message="正在检查 GitHub…"});
             await Task.Run(()=>engine.Scan());
             Send(new{message=engine.Summary()});
-        } else if(cmd=="all"||cmd.StartsWith("one:")){
-            int i=-1;
-            if(cmd!="all"&&(!int.TryParse(cmd.Substring(4),out i)||i<0))return;
+        } else if(cmd=="all"||cmd=="install-all"||cmd.StartsWith("one:")){
+            int i=cmd=="install-all"?-2:-1;
+            if(cmd!="all"&&cmd!="install-all"&&(!int.TryParse(cmd.Substring(4),out i)||i<0))return;
             Send(new{busy=true,message="正在更新插件…"});
             int count=await Task.Run(()=>engine.Install(i,(index,percent)=>Send(new{index,percent})));
             Send(new{message="已完成 "+count+" 项，原插件已按需备份"});
         }
       }catch(Exception ex){Send(new{message=ex.Message,error=true});}
-      finally{working=false;Send(new{busy=false,connected=engine.Connected,folder=engine.Folder,items=engine.Items});}
+      finally{working=false;Send(new{busy=false,connected=engine.Connected,folder=engine.Folder,canPlay=GameExe()!=null,items=engine.Items});}
     }
 }

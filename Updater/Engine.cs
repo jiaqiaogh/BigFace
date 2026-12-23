@@ -77,7 +77,7 @@ class Engine {
     internal string Summary(){
         if(Items.Count==0)return "GitHub 已连接，AddOns 分支暂无插件";
         if(Folder==null)return "请选择游戏目录，已找到 "+Items.Count+" 个插件";
-        return "共 "+Items.Count+" 个插件，"+Items.Count(x=>x.status=="available")+" 个可更新";
+        return "共 "+Items.Count+" 个插件，"+Items.Count(x=>x.status=="available")+" 个可更新，"+Items.Count(x=>x.status=="missing")+" 个未安装";
     }
     static string Validate(string rel){
         if(string.IsNullOrWhiteSpace(rel)||rel.Length>230||rel.Contains("\\"))throw new Exception("插件路径无效");
@@ -298,7 +298,10 @@ class Engine {
             if(Directory.Exists(Folder))Plain(Folder);
             string v;i.status=CheckLocal(i,Path.Combine(Folder,i.name),out v,true);i.local=v;
         }
-        Items=Items.OrderBy(x=>x.status=="available"?0:x.status=="review"?1:2).ThenBy(x=>x.name,CI).ToList();
+        SortItems();
+    }
+    internal void SortItems(){
+        Items=Items.OrderBy(x=>x.status=="available"?0:x.status=="missing"?1:x.status=="review"?2:3).ThenBy(x=>x.name,CI).ToList();
     }
     static void Put(string path,byte[] bytes,bool replace){
         var parent=Path.GetDirectoryName(path);
@@ -319,7 +322,7 @@ class Engine {
         int completed=0;
         for(int j=0;j<Items.Count;j++){
             var item=Items[j];
-            if(index==-1?item.status!="available":(j!=index||(item.status!="available"&&item.status!="missing"&&item.status!="review")))continue;
+            if(index==-2?item.status!="missing":index==-1?item.status!="available":(j!=index||(item.status!="available"&&item.status!="missing"&&item.status!="review")))continue;
             string dest=Path.Combine(Folder,item.name),version;
             var before=item.original;
             if(CheckLocal(item,dest,out version)!=item.status||before!=item.original){
@@ -382,7 +385,7 @@ class Engine {
             completed++;notify(j,100);
         }
         return completed;
-      }finally{Installing=false;}
+      }finally{Installing=false;SortItems();}
     }
     static void RemoveEmpty(string dir){
         Plain(dir);

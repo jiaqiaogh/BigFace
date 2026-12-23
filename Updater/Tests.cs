@@ -167,6 +167,8 @@ static class Tests {
             Action<int,int> p=(i,n)=>{};
             Assert(e.Install(-1,p)==0,"no unsolicited install");
             Assert(e.Install(1,p)==1,"single");
+            Assert(e.Items[0].status=="missing","missing first");
+            Assert(e.Install(-2,p)==1&&e.Items.All(i=>i.status=="latest"),"batch install");
             string lua=Path.Combine(folder,"Test","file.lua");
             var localToc=Path.Combine(folder,"Test","Test.toc");
             File.WriteAllText(localToc,body.Replace("2026.12.21","2026.12.22"));

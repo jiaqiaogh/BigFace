@@ -1,4 +1,4 @@
-# 插件更新器 2026.12.21.09
+# 插件更新器 2026.12.23.01
 
 Windows x64，.NET Framework 4.8，Microsoft Edge WebView2 Runtime。下载 AddOns-Update 分支根目录的 插件更新器.EXE，放在 WoW.exe 旁或在启动后点击“选择游戏目录”。无需提供 GitHub 密码。启动和“检查更新”会访问 jiaqiaogh/BigFace 的 AddOns 分支。
 
@@ -8,7 +8,7 @@ Windows x64，.NET Framework 4.8，Microsoft Edge WebView2 Runtime。下载 AddO
 
 ## 更新范围
 
-- 对比当前文件、仓库快照和 Interface/BigFaceState 的 SHA256 清单。首次发现同名文件内容不同时需选择。只有本地修改时保留，双方都改过时由用户决定。全部更新跳过待选择、未安装和本地版本较新的插件。
+- 对比当前文件、仓库快照和 Interface/BigFaceState 的 SHA256 清单。首次发现同名文件内容不同时需选择。只有本地修改时保留，双方都改过时由用户决定。全部更新仅处理可更新插件；全部安装仅处理未安装插件。待选择插件仍需单独操作。
 - 逐文件写入。仓库删除且本地未改的受管文件会移除，未纳入清单的本地文件保留。Docs 目录例外，仓库中的 Docs 不安装，更新时备份并清理插件内的 Docs 文件。WTF 不在写入范围。
 - 旧文件备份到 Interface/BigFaceBackups/日期-编号/插件名/，仅含此次替换或删除的文件。恢复时将所需文件复制回原路径。写入失败时尝试回滚当前插件，失败会提示备份路径。
 - 首次发现插件取该提交的完整 ZIP 快照。上限 256 MiB，单文件 64 MiB。未认证请求受 GitHub 限流。仅检查当前分支提供的插件。
@@ -21,3 +21,5 @@ Windows x64，.NET Framework 4.8，Microsoft Edge WebView2 Runtime。下载 AddO
 窗口启动及每 60 秒读取 AddOns-Update 分支根目录的 updater.json。发现更高版本后，最小化左侧显示绿色“更新器升级”，悬停查看目标版本。单击后锁定 AddOns-Update 的提交，按该提交重新读取清单并下载 EXE，核对大小和 SHA256。下载或校验失败时最多重试两次，最后一次改用 GitHub API。验证通过后，等待旧程序退出，替换原文件并重启。不改变现有文件名、游戏目录或已保存的配置。插件操作期间暂时禁用此按钮。请放在当前用户有写入权限的文件夹内运行。
 
 工作流在 Windows 自测通过后将清单、校验文件与 EXE 一次提交。版本号采用 YYYY.MM.DD.NN，同日递增。从 2026.12.20.09 或更早版本切换到新分支需手动下载一次。SHA256 用于检查内容一致性，发布信任来源为该 GitHub 仓库。
+
+启动时优先识别更新器所在目录的 Interface/AddOns，不存在则选择游戏根目录。开始游戏启动所选根目录的 WoW.exe。可更新和未安装插件优先排序。
