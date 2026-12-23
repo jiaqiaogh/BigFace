@@ -121,7 +121,7 @@ local function teleport(record)
     if not index or index==0 then return end
     local name,icon,savedBody=GetMacroInfo(index)
     if savedBody~=body then return end
-    PickupMacro("传送")
+    PickupMacro(index)
     PlaceAction(36)
     ClearCursor()
     MultiBarRightButton12:Click()
