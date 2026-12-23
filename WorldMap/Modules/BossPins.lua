@@ -12,6 +12,7 @@ local data = {
  },
 }
 local pins={}
+local lastSurface,lastKey,lastWidth,lastHeight
 local function create(i,surface)
  local name="WorldMapBossPin"..i
  local p=CreateFrame("Button",name,surface)
@@ -20,11 +21,16 @@ local function create(i,surface)
  p:EnableMouse(true)
  local icon=p:CreateTexture(name.."Icon","ARTWORK")
  icon:SetTexture("Interface\\TutorialFrame\\TutorialFrame-QuestionMark")
- icon:SetAllPoints(p)
+ icon:SetWidth(24) icon:SetHeight(24)
+ icon:SetPoint("CENTER",p,"CENTER",0,0)
  return p
 end
 local function refresh()
  local surface,key=WorldMap_GetInstancePinSurface()
+ local width=surface and surface:GetWidth()
+ local height=surface and surface:GetHeight()
+ if surface==lastSurface and key==lastKey and width==lastWidth and height==lastHeight then return end
+ lastSurface,lastKey,lastWidth,lastHeight=surface,key,width,height
  local rows=surface and data[key]
  local count=rows and table.getn(rows) or 0
  for i=1,count do
@@ -35,7 +41,7 @@ local function refresh()
   p.record={row[3]}
   p:SetFrameLevel(surface:GetFrameLevel()+4)
   p:ClearAllPoints()
-  p:SetPoint("CENTER",surface,"TOPLEFT",row[1]/512*surface:GetWidth(),-row[2]/512*surface:GetHeight())
+  p:SetPoint("CENTER",surface,"TOPLEFT",row[1]/512*width,-row[2]/512*height)
   p:Show()
  end
  for i=count+1,table.getn(pins) do pins[i]:Hide() end
@@ -43,5 +49,6 @@ end
 local watcher=CreateFrame("Frame",nil,WorldMapFrame)
 watcher:SetScript("OnUpdate",refresh)
 watcher:SetScript("OnHide",function()
+ lastSurface,lastKey,lastWidth,lastHeight=nil,nil,nil,nil
  for _,p in ipairs(pins) do p:Hide() end
 end)
