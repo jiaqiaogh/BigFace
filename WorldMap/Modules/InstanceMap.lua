@@ -156,40 +156,47 @@ end
 local function nativeMode()
  restore() current=nil category=nil manual=true
 end
--- Extend the existing dropdown initializers, retaining native options and callbacks.
-local function extend(frame, extra, onlyCustom)
- local original=frame.initialize
- frame.initialize=function()
-  if not onlyCustom() and original then
-   local add=UIDropDownMenu_AddButton
-   UIDropDownMenu_AddButton=function(info,level)
-    if info.func then
-     local callback=info.func
-     info.func=function() nativeMode() callback() end
-    end
-    return add(info,level)
-   end
-   local ok,err=pcall(original)
-   UIDropDownMenu_AddButton=add
-   if not ok then error(err) end
+-- Preserve native 1.12.1 dropdown initialization across OnShow refreshes.
+local nativeContinentInitialize=WorldMapContinentsDropDown_Initialize
+local nativeZoneInitialize=WorldMapZoneDropDown_Initialize
+function WorldMapContinentsDropDown_Initialize()
+ local add=UIDropDownMenu_AddButton
+ UIDropDownMenu_AddButton=function(info,level)
+  if info.func then
+   local callback=info.func
+   info.func=function() nativeMode() callback() end
   end
-  extra()
+  return add(info,level)
  end
-end
-extend(continent,function()
+ local ok,err=pcall(nativeContinentInitialize)
+ UIDropDownMenu_AddButton=add
+ if not ok then error(err) end
  for g,group in ipairs(groups) do
   local id=g
-  UIDropDownMenu_AddButton({text=group.name,checked=category==g,func=function() choose(id,groups[id].rows[1]) end})
+  UIDropDownMenu_AddButton({text=group.name,checked=category==id,func=function() choose(id,groups[id].rows[1]) end})
  end
-end,function() return false end)
-extend(region,function()
- if not category then return end
+end
+function WorldMapZoneDropDown_Initialize()
+ if not category then return nativeZoneInitialize() end
  local g=category
  for _,row in ipairs(groups[g].rows) do
   local item=row
   UIDropDownMenu_AddButton({text=item[1],checked=current and current[index]==item[2],func=function() choose(g,item) end})
  end
-end,function() return category~=nil end)
+end
+-- Call the existing 1.12.1 menu toggle, without creating new controls.
+local function bindArrow(frame)
+ local button=getglobal(frame:GetName().."Button")
+ if button then
+  button:SetScript("OnClick",function()
+   ToggleDropDownMenu(1,nil,frame)
+   PlaySound("igMainMenuOptionCheckBoxOn")
+  end)
+ end
+end
+bindArrow(continent)
+bindArrow(region)
+
 local function refresh()
  local zone=GetRealZoneText()
  local entry=maps[zone]
