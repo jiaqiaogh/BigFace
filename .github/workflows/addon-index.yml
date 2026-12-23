@@ -18,7 +18,7 @@ jobs:
       - name: Generate index
         run: |
           python3 - <<'PY'
-          import json, pathlib, re, subprocess
+          import json, pathlib, re, subprocess, hashlib, base64
           root = pathlib.Path('.')
           revision = subprocess.check_output(['git','rev-parse','HEAD'], text=True).strip()
           addons = []
@@ -26,7 +26,43 @@ jobs:
               if p.parent.name.lower() != p.stem.lower(): continue
               title = re.search(r'^##\s*Title:\s*(.*)$', p.read_text(encoding='utf-8-sig', errors='replace'), re.M)
               version = re.search(r'\[([^\[\]]+)\]', title.group(1)) if title else None
-              addons.append({'name':p.parent.name,'version':version.group(1) if version else '未标注'})
+              body = p.read_text(encoding='utf-8-sig', errors='replace')
+              def field(name):
+                  m = re.search(r'^##[ \t]*'+name+r':[ \t]*([^\r\n]*)',body,re.M|re.I)
+                  return m.group(1).strip() if m else ''
+              if field('Interface') not in ('','11200','11201'): continue
+              title = re.sub(r'\|(?:c[0-9a-f]{8}|r)','',field('Title'),flags=re.I).strip()
+              title = re.sub(r'\s*[(（]\s*(?:命令行\s*[:：]\s*)?/[^()（）]*[)）]
+          for p in sorted(root.glob('*.zip')):
+              addons.append({'name':p.name,'version':'未标注'})
+          pathlib.Path('addons.json').write_text(json.dumps({'revision':revision,'addons':addons},ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add addons.json
+          git diff --cached --quiet && exit 0
+          git commit -m 'Publish addon index'
+          git push origin HEAD:AddOns
+,'',title)
+              version = re.search(r'\[([^\[\]]+)\]
+          for p in sorted(root.glob('*.zip')):
+              addons.append({'name':p.name,'version':'未标注'})
+          pathlib.Path('addons.json').write_text(json.dumps({'revision':revision,'addons':addons},ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add addons.json
+          git diff --cached --quiet && exit 0
+          git commit -m 'Publish addon index'
+          git push origin HEAD:AddOns
+,title)
+              files = {}
+              for f in sorted(p.parent.rglob('*')):
+                  if not f.is_file(): continue
+                  rel = f.relative_to(p.parent).as_posix()
+                  if any(part.lower() in ('docs','.git','.github') for part in rel.split('/')[:-1]): continue
+                  files[rel] = base64.b64encode(hashlib.sha256(f.read_bytes()).digest()).decode('ascii')
+              addons.append({'name':p.parent.name,'version':version.group(1).strip() if version else '未标注','displayName':title[:version.start()].strip() if version else title,'notes':field('Notes-zhCN') or field('Notes'),'files':files})
           for p in sorted(root.glob('*.zip')):
               addons.append({'name':p.name,'version':'未标注'})
           pathlib.Path('addons.json').write_text(json.dumps({'revision':revision,'addons':addons},ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
