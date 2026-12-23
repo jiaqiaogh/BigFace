@@ -87,7 +87,7 @@ function SpellTimer_RegisterSettings()
    SpellTimerOptionFrame:ClearAllPoints()
    SpellTimerOptionFrame:SetFrameStrata(ModManagementFrame:GetFrameStrata())
    SpellTimerOptionFrame:SetFrameLevel(ModManagementFrameLogoFrame:GetFrameLevel()+1)
-   ModManagement_RegisterMod("SpellTimer",texture,"法术计时","",nil,{frame="SpellTimerOptionFrame",offsetx=285,offsety=-70})
+   ModManagement_RegisterMod("SpellTimer",texture,"法术计时","",nil,"SpellTimerOptionFrame")
   else
    local panel=CreateFrame("Frame","SpellTimerStandaloneSettings",UIParent)
    panel:SetWidth(300); panel:SetHeight(310)
