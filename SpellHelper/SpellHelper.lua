@@ -24,7 +24,7 @@ end
 local queue, buttons = {}, {}
 local preview
 local function refreshIcons()
-    for i=1,4 do
+    for i=1,8 do
         local button=buttons[i]
         local entry=preview and preview[i] or (not preview and queue[i])
         button.entry=entry
@@ -54,10 +54,10 @@ local function dismiss(button, pickup)
     refreshIcons()
 end
 local panel=CreateFrame("Frame","LittleFeatureSpellHelperIcons",UIParent)
-panel:SetWidth(160); panel:SetHeight(40)
-panel:SetPoint("CENTER",UIParent,"CENTER",0,-150)
+panel:SetWidth(320); panel:SetHeight(40)
+panel:SetPoint("CENTER",UIParent,"CENTER",0,-200)
 panel:SetFrameStrata("LOW")
-for i=1,4 do
+for i=1,8 do
     local button=CreateFrame("Button","LittleFeatureSpellHelperIcon"..i,panel)
     button:SetID(i); button:SetWidth(37); button:SetHeight(37)
     button:SetPoint("LEFT",panel,"LEFT",(i-1)*40,0)
@@ -97,7 +97,7 @@ local function togglePreview()
             if not IsSpellPassive or not IsSpellPassive(spell.index,BOOKTYPE_SPELL) then
                 local texture=GetSpellTexture(spell.index,BOOKTYPE_SPELL)
                 if texture then table.insert(preview,{name=name,texture=texture,preview=true}) end
-                if table.getn(preview)>=4 then break end
+                if table.getn(preview)>=8 then break end
             end
         end
         if table.getn(preview)==0 then
