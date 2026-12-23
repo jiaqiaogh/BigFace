@@ -1,0 +1,37 @@
+local loader=CreateFrame("Frame")
+loader:RegisterEvent("PLAYER_LOGIN")
+loader:SetScript("OnEvent",function()
+    EquipCompareSettings=EquipCompareSettings or {}
+    local db=EquipCompareSettings
+    if db.statDifference==nil then db.statDifference=true end
+    local function changeDifference(v)
+        db.statDifference=(v==1 or v==true)
+        EquipCompare_Recheck=true
+    end
+    if EquipCompare_Enabled==nil then EquipCompare_Enabled=true end
+    if EquipCompare_Enabled==0 then EquipCompare_Enabled=false end
+    EquipCompare_Toggle(EquipCompare_Enabled)
+    local function change(v)
+        EquipCompare_Toggle(v==1 or v==true)
+    end
+    local texture="Interface\\Icons\\INV_Chest_Chain_04"
+    if ModManagement_RegisterMod and ModManagement_RegisterCheckBox and BigFace_SetModVariable and BigFace_Config then
+        local enabled=EquipCompare_Enabled and 1 or 0
+        ModManagement_RegisterMod("EquipCompare",texture,"装备对比","",nil)
+        ModManagement_RegisterCheckBox("EquipCompare","自动比较装备",nil,"enabled",enabled,change)
+        BigFace_SetModVariable("EquipCompare","enabled",enabled)
+        ModManagement_RegisterCheckBox("EquipCompare","显示属性差值",nil,"statDifference",db.statDifference and 1 or 0,changeDifference)
+        BigFace_SetModVariable("EquipCompare","statDifference",db.statDifference and 1 or 0)
+    else
+        local icon=LittleFeature_CreateMapButton("EquipCompare",texture,"装备对比")
+        LittleFeature_EnableMapPosition(icon,db,225)
+        local checks={enabled=EquipCompare_Enabled and true or false,statDifference=db.statDifference}
+        local box,option=LittleFeature_CreateMenu("EquipCompare",icon,"装备对比",checks,115)
+        option("enabled","自动比较装备",-43,function(v) change(v) end)
+        option("statDifference","显示属性差值",-73,changeDifference)
+        icon:SetScript("OnClick",function()
+            GameTooltip:Hide()
+            if box:IsShown() then box:Hide() else box:Show() end
+        end)
+    end
+end)
