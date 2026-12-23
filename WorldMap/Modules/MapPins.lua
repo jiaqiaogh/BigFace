@@ -107,6 +107,48 @@ function WorldMap_BindPinFeedback(p,t)
     return release
 end
 local pendingClicks={}
+local drag
+local function bindInstanceDrag(p,release)
+    local down=p:GetScript('OnMouseDown')
+    p:SetScript('OnMouseDown',function()
+        if down then down() end
+        if arg1~='LeftButton' or not p.record then return end
+        p.suppressClick=nil
+        local f,key=WorldMap_GetInstancePinSurface()
+        if not f or key~=p.record.zone then return end
+        local x,y=GetCursorPosition()
+        local scale=f:GetEffectiveScale()
+        drag={pin=p,record=p.record,surface=f,x=x,y=y}
+        local cx,cy=p:GetCenter()
+        drag.dx=cx*p:GetEffectiveScale()/scale-x/scale
+        drag.dy=cy*p:GetEffectiveScale()/scale-y/scale
+        p.suppressClick=nil
+    end)
+    p:SetScript('OnMouseUp',function()
+        release()
+        if drag and drag.pin==p then
+            if drag.moved then p.suppressClick=true pendingClicks[p]=nil end
+            drag=nil
+        end
+    end)
+end
+local dragWatcher=CreateFrame('Frame',nil,WorldMapFrame)
+dragWatcher:SetScript('OnUpdate',function()
+    if not drag then return end
+    local d=drag
+    local f,key=WorldMap_GetInstancePinSurface()
+    if f~=d.surface or d.pin.record~=d.record or key~=d.record.zone then drag=nil return end
+    local x,y=GetCursorPosition()
+    if not d.moved and math.abs(x-d.x)+math.abs(y-d.y)<5 then return end
+    d.moved=true
+    pendingClicks[d.pin]=nil
+    local scale=f:GetEffectiveScale()
+    d.record.x=math.max(0,math.min(1,(x/scale+d.dx-f:GetLeft())/f:GetWidth()))
+    d.record.y=math.max(0,math.min(1,(f:GetTop()-y/scale-d.dy)/f:GetHeight()))
+    d.pin:ClearAllPoints()
+    d.pin:SetPoint('CENTER',f,'TOPLEFT',d.record.x*f:GetWidth(),-d.record.y*f:GetHeight())
+end)
+dragWatcher:SetScript('OnHide',function() drag=nil end)
 local function teleport(record)
     local x,y,z=record[2],record[3],record[4]
     if not tonumber(x) or not tonumber(y) or not tonumber(z) then return end
@@ -127,6 +169,7 @@ local function teleport(record)
     MultiBarRightButton12:Click()
 end
 local function clickPin(p)
+    if p.suppressClick then p.suppressClick=nil return end
     local record=p.record
     if not record then return end
     local now=GetTime()
@@ -154,6 +197,7 @@ clickWatcher:SetScript('OnHide',function() pendingClicks={} end)
 function WorldMap_BindFixedPin(p,t)
     local release=WorldMap_BindPinFeedback(p,t)
     p:RegisterForClicks('LeftButtonUp')
+    bindInstanceDrag(p,release)
     p:SetScript('OnLeave',function() release() hidePinName(p) end)
     p:SetScript('OnClick',function()
         clickPin(p)
@@ -181,11 +225,13 @@ local function create()
     t:SetTexCoord(0,0.5,0,1)
     t:SetWidth(24) t:SetHeight(72)
     local release=WorldMap_BindPinFeedback(p,t)
+    bindInstanceDrag(p,release)
     p:SetScript('OnClick',function()
         local record=p.record
         if not record then return end
         if arg1=='RightButton' then
             pendingClicks[p]=nil
+            if string.sub(record.zone,1,9)=='Instance:' then return end
             local list=db()[record.zone]
             for i,v in ipairs(list) do if v==record then table.remove(list,i) break end end
             if focus==record then editor:Hide() end

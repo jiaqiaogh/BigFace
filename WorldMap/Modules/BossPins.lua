@@ -50,7 +50,7 @@ local function refresh()
   p.record=record
   p:SetFrameLevel(surface:GetFrameLevel()+4)
   p:ClearAllPoints()
-  p:SetPoint("CENTER",surface,"TOPLEFT",row[1]/512*width+10,-row[2]/512*height+12)
+  p:SetPoint("CENTER",surface,"TOPLEFT",record.x and record.x*width or row[1]/512*width+10,record.y and -record.y*height or -row[2]/512*height+12)
   p:Show()
  end
  for i=count+1,table.getn(pins) do pins[i]:Hide() end
