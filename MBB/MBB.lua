@@ -1,4 +1,4 @@
-MBB_Version = GetAddOnMetadata("MBB", "Version");
+MBB_Version = "0.508-2026.12.23";
 MBB_DebugFlag = 0;
 MBB_DragFlag = 0;
 MBB_ShowTimeout = -1;
@@ -43,7 +43,9 @@ MBB_Ignore = {
 	[17] = "MetaMap",
 	[18] = "LootLinkMinimapButton",
 	[19] = "TimeManagerClockButton",
-	[20] = "pfMiniMapPin"
+	[20] = "pfMiniMapPin",
+	[21] = "BigFaceMinimapButton",
+	[22] = "FrameEditorMapButton"
 };
 
 MBB_IgnoreSize = {
@@ -208,9 +210,10 @@ function MBB_OnEvent()
 		MBB_SetButtonPosition();
 	end
 	if ( event == "VARIABLES_LOADED" ) then
-		if ( MBB_Options == nil or MBB_Options["Version"] ~= MBB_Version)  then
+		if ( MBB_Options == nil ) then
 			MBB_Options = CloneTable(MBB_DefaultOptions)
 		end
+		MBB_Options["Version"] = MBB_Version;
 	end
 end
 

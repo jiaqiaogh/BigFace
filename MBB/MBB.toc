@@ -1,8 +1,7 @@
 ﻿## Interface: 11200
-## Title: |CFF99FF99大脸插件:|R小地图按钮整合0.508|CFFFF33FF(命令行:/MBB)
+## Title: |CFF99FF99大脸插件:|R小地图按钮整合[0.508-2026.12.23]
 ## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\MBB" |CFF00BB00家雀制作(QQ:183855152)
 
-## Version: 0.508
 ## SavedVariablesPerCharacter: MBB_Exclude, MBB_Options
 
 localization-enGB.lua
