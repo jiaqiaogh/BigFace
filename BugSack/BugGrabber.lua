@@ -1,5 +1,3 @@
-local ADDON_CALL_PROTECTED = "[%s] AddOn '%s' tried to call the protected function '%s'."
-local ADDON_CALL_PROTECTED_MATCH = "^%[(.*)%] (AddOn '.*' tried to call the protected function '.*'.)$"
 
 local f = CreateFrame("Frame", "BugGrabber")
 
@@ -26,9 +24,9 @@ function BugGrabber.GetDB()
 	return BugGrabberDB.errors
 end
 
-function BugGrabber.GrabError(_, err)
+local function capture(err)
 
-	err = err .. "\n" .. debugstack(4)
+	err = tostring(err) .. "\n" .. debugstack(4)
 
 	local errmsg = ""
 	
@@ -70,16 +68,6 @@ function BugGrabber.GrabError(_, err)
 		end
 
 		if not found then
-			match, _, file, msg = string.find(trace, ADDON_CALL_PROTECTED_MATCH)
-			if match then
-				found = true
-				path = '<event>'
-				file = 'ADDON_ACTION_BLOCKED'
-				line = ''
-			end
-		end
-
-		if not found then
 			path = '<unknown>'
 			file = ''
 			line = ''
@@ -90,6 +78,15 @@ function BugGrabber.GrabError(_, err)
 	end
 
 	BugGrabber.SaveError(errmsg)
+end
+
+local capturing
+function BugGrabber.GrabError(_, err)
+ if capturing then return end
+ capturing=true
+ local ok=pcall(capture,err)
+ capturing=nil
+ if not ok then BugGrabber.oldset(ScriptErrors_Message,tostring(err)) end
 end
 
 function BugGrabber.SaveError(message)
@@ -155,6 +152,7 @@ function BugGrabber.AddonLoaded()
 	if not BugGrabberDB.limit or type(BugGrabberDB.limit) ~= "number" then
 		BugGrabberDB.limit = 100
 	end
+	BugGrabberDB.limit = math.max(10,math.min(100,math.floor(BugGrabberDB.limit)))
 	if BugGrabberDB.save == nil or type(BugGrabberDB.save) ~= "boolean" then
 		BugGrabberDB.save = true
 	end
@@ -180,8 +178,6 @@ end
 function BugGrabber.OnEvent()
 	if event == "ADDON_LOADED" and arg1 == "BugSack" then
 		BugGrabber.AddonLoaded()
-	elseif event == "ADDON_ACTION_BLOCKED" or event == "ADDON_ACTION_FORBIDDEN" then
-		BugGrabber.GrabError(nil, string.format(ADDON_CALL_PROTECTED, event, arg1, arg2))
 	end
 end
 
