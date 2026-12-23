@@ -59,20 +59,25 @@ class Engine {
         if(!Regex.IsMatch(commit,"^[0-9a-f]{40}$"))throw new Exception("提交号无效");
         return commit;
     }
+    public class AddonIndex { public string revision{get;set;} public IndexEntry[] addons{get;set;} }
+    public class IndexEntry { public string name{get;set;} public string version{get;set;} }
+    internal static AddonIndex ParseIndex(byte[] raw){
+        var index=Json().Deserialize<AddonIndex>(Encoding.UTF8.GetString(raw).TrimStart('\uFEFF'));
+        if(index==null||index.addons==null||!Regex.IsMatch(index.revision??"","^[0-9a-f]{40}$"))
+            throw new InvalidDataException("插件索引无效");
+        return index;
+    }
     internal void Scan(){
         Connected=false;
         try{
-            var commit=BranchCommit("AddOns");
-            var raw=Download("https://api.github.com/repos/jiaqiaogh/BigFace/git/trees/"+commit+"?recursive=1");
-            var tree=new JavaScriptSerializer{MaxJsonLength=16777216}.Deserialize<Tree>(Encoding.UTF8.GetString(raw));
-            if(tree.truncated||tree.tree==null||!Regex.IsMatch(tree.sha,"^[0-9a-f]{40}$"))throw new Exception("GitHub 插件清单不完整");
-            if(revision!=tree.sha){
-                var addons=tree.tree.Any(t=>!t.path.StartsWith("Updater/",StringComparison.OrdinalIgnoreCase)&&Regex.IsMatch(t.path,@"\.(toc|zip)$",RegexOptions.IgnoreCase));
-                var next=addons?ReadRelease(Download("https://codeload.github.com/jiaqiaogh/BigFace/zip/"+commit)):new List<Item>();
-                Items=next;revision=tree.sha;
+            var minute=DateTime.UtcNow.ToString("yyyyMMddHHmm",System.Globalization.CultureInfo.InvariantCulture);
+            var index=ParseIndex(Download("https://raw.githubusercontent.com/jiaqiaogh/BigFace/AddOns/addons.json?t="+minute));
+            if(revision!=index.revision){
+                var next=index.addons.Length>0?ReadRelease(Download("https://codeload.github.com/jiaqiaogh/BigFace/zip/"+index.revision)):new List<Item>();
+                Items=next;revision=index.revision;
             }
             CompareLocal();Connected=true;
-        }catch{Items.Clear();revision=null;throw;}
+        }catch{throw;}
     }
     internal string Summary(){
         if(Items.Count==0)return "GitHub 已连接，AddOns 分支暂无插件";
