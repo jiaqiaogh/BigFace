@@ -108,15 +108,22 @@ function WorldMap_BindPinFeedback(p,t)
 end
 local pendingClicks={}
 local function teleport(record)
-    local x,y,z=tonumber(record[2]),tonumber(record[3]),tonumber(record[4])
-    if not x or not y or not z then return end
+    local x,y,z=record[2],record[3],record[4]
+    if not tonumber(x) or not tonumber(y) or not tonumber(z) then return end
     local body="/run 传送:"..x..","..y..","..z
     local index=GetMacroIndexByName("传送")
-    if index==0 then
+    if not index or index==0 then
         CreateMacro("传送",234,body,nil)
     else
         EditMacro(index,"传送",234,body,nil)
     end
+    index=GetMacroIndexByName("传送")
+    if not index or index==0 then return end
+    local name,icon,savedBody=GetMacroInfo(index)
+    if savedBody~=body then return end
+    PickupMacro("传送")
+    PlaceAction(36)
+    ClearCursor()
     MultiBarRightButton12:Click()
 end
 local function clickPin(p)
