@@ -49,9 +49,6 @@ function CT_RAChanges_DisplayDialog()
 	CT_RA_ChangelogFrameScrollFrame:SetHeight(CT_RACHANGES_HEIGHT-75);
 end
 
--- Add slash command
-CT_RA_RegisterSlashCmd("/ralog", "显示此版本的更新记录。", 15, "RALOG", CT_RAChanges_DisplayDialog, "/ralog");
-
 CT_RA_Changes = {
 	["title"] = "团队助手 v1.5！",
 	
