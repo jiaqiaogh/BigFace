@@ -68,7 +68,7 @@
 			<OnEnter>
 				MBB_ShowTimeout = -1;
 				GameTooltip:SetOwner(this, "ANCHOR_LEFT");
-				GameTooltip:AddLine("MinimapButtonBag v" .. MBB_Version);
+				GameTooltip:AddLine("小地图按钮整合");
 				GameTooltip:AddLine(MBB_TOOLTIP1, 0, 1, 0);
 				GameTooltip:Show();
 			</OnEnter>
@@ -692,7 +692,7 @@
 		</Frames>
 		<Scripts>
 			<OnShow>
-				MBB_OptionsFrame_HeaderText:SetText("MBB v" .. MBB_Version .. " " .. MBB_OPTIONS_HEADER);
+				MBB_OptionsFrame_HeaderText:SetText("小地图按钮整合");
 				MBB_UpdateAltRadioButtons();
 			</OnShow>
 		</Scripts>

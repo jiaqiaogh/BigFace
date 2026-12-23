@@ -1,5 +1,3 @@
-local _, _, version = string.find(GetAddOnMetadata("MBB", "Title") or "", "%[([^%]]+)%]");
-MBB_Version = version;
 MBB_DragFlag = 0;
 MBB_ShowTimeout = -1;
 MBB_Buttons = {};
@@ -15,8 +13,7 @@ MBB_DefaultOptions = {
 	["ExpandDirection"] = 1,
 	["MaxButtonsPerLine"] = 0,
 	["AltExpandDirection"] = 4,
-	["Scale"] = 100,
-	["Version"] = MBB_Version
+	["Scale"] = 100
 };
 
 MBB_Include = {
@@ -157,7 +154,6 @@ function MBB_OnEvent()
 		if ( MBB_Options == nil ) then
 			MBB_Options = CloneTable(MBB_DefaultOptions)
 		end
-		MBB_Options["Version"] = MBB_Version;
 	end
 end
 
