@@ -1,8 +1,20 @@
 function EUF_TargetInfo_OnLoad()
+ CombatFeedback_Initialize(EUF_TargetHitIndicator, 30)
+ this:RegisterEvent("UNIT_COMBAT")
+ this:RegisterEvent("UNIT_SPELLMISS")
  this:RegisterEvent("PLAYER_TARGET_CHANGED")
  this:RegisterEvent("PLAYER_ENTERING_WORLD")
 end
 function EUF_TargetInfo_OnEvent(event)
+ if event == "UNIT_COMBAT" then
+  if arg1 == "target" then CombatFeedback_OnCombatEvent(arg2, arg3, arg4, arg5) end
+  return
+ elseif event == "UNIT_SPELLMISS" then
+  if arg1 == "target" then CombatFeedback_OnSpellMissEvent(arg2) end
+  return
+ elseif event == "PLAYER_TARGET_CHANGED" then
+  EUF_TargetHitIndicator:Hide()
+ end
  EUF_TargetInfo:SetText(EUF_GetUnitInfoString("target",1,1,1,1,1))
 end
 

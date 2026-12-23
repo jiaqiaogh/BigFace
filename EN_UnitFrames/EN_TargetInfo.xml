@@ -4,6 +4,15 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 	<Script file="EN_TargetInfoLocal.lua"/>
 <!-- Target Info -->
 	<Frame name="EUF_TargetInfo_General" parent="UIParent">
+		<Layers>
+			<Layer level="OVERLAY">
+				<FontString name="EUF_TargetHitIndicator" inherits="NumberFontNormalHuge" hidden="true">
+					<FontHeight><AbsValue val="30"/></FontHeight>
+					<Color r="1" g="1" b="1"/>
+					<Anchors><Anchor point="CENTER" relativeTo="TargetFramePortrait" relativePoint="CENTER"/></Anchors>
+				</FontString>
+			</Layer>
+		</Layers>
 		<Scripts>
 			<OnLoad>
 				EUF_TargetInfo_OnLoad()
@@ -11,6 +20,10 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 			<OnEvent>
 				EUF_TargetInfo_OnEvent(event);
 			</OnEvent>
+			<OnUpdate>
+				CombatFeedback_OnUpdate(arg1);
+				if not TargetFrame:IsVisible() then EUF_TargetHitIndicator:Hide(); end
+			</OnUpdate>
 		</Scripts>
 	</Frame>
 	<Frame parent="TargetFrame">
