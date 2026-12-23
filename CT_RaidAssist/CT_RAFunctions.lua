@@ -134,7 +134,7 @@ function CT_RA_Action_RAUPDATE()
 	else
 		CT_RA_Print("<团队助手> 你必须是团队领袖或者助理才能那么做！", 1, 0.5, 0);
 	end
-end,
+end
 
 function CT_RA_Action_RADUR()
 	if ( CT_RA_Level >= 1 ) then
@@ -158,7 +158,7 @@ function CT_RA_Action_RADUR()
 	else
 		CT_RA_Print("<团队助手> 你必须是团队领袖或者助理才能那么做！", 1, 0.5, 0);
 	end
-end,
+end
 
 function CT_RA_Action_RAREG()
 	if ( CT_RA_Level >= 1 ) then
@@ -182,7 +182,7 @@ function CT_RA_Action_RAREG()
 	else
 		CT_RA_Print("<团队助手> 你必须是团队领袖或者助理才能那么做！", 1, 0.5, 0);
 	end
-end,
+end
 
 function CT_RA_Action_RAITEM(itemName)
 	if ( CT_RA_Level >= 1 ) then
@@ -214,7 +214,7 @@ function CT_RA_Action_RAITEM(itemName)
 	else
 		CT_RA_Print("<团队助手> 你必须是团队领袖或者助理才能那么做！", 1, 0.5, 0);
 	end
-end,
+end
 
 function CT_RA_Action_RAVERSION()
 		CT_RADurability_Shown = { };
@@ -242,7 +242,7 @@ function CT_RA_Action_RAVERSION()
 				CT_RADurability_Add(name, "|c00666666没有找到团队助手|r", fileName, 0);
 			end
 		end
-end,
+end
 
 function CT_RA_Action_RARST(msg)
 	if ( CT_RA_Level >= 1 ) then
@@ -269,7 +269,7 @@ function CT_RA_Action_RARST(msg)
 	else
 		CT_RA_Print("<团队助手> 你必须是团队领袖或者助理才能那么做！", 1, 0.5, 0);
 	end
-end,
+end
 
 function CT_RA_Action_RAZONE(msg)
 	CT_RADurability_Shown = { };
@@ -295,7 +295,7 @@ function CT_RA_Action_RAZONE(msg)
 			CT_RADurability_Add(name, zone, fileName);
 		end
 	end
-end,
+end
 
 local CT_RA_VisibleReportActions = {
     RADUR = CT_RA_Action_RADUR,
