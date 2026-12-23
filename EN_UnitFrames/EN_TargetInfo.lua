@@ -13,6 +13,13 @@ function EUF_TargetInfo_OnEvent(event)
 	if ( event == "UNIT_COMBAT" ) then
 		if ( arg1 == "target" ) then
 			CombatFeedback_OnCombatEvent(arg2, arg3, arg4, arg5)
+			-- Native feedback handles damage, healing, energize and critical size.
+			-- Match spell failure text to the world combat text where identifiable.
+			if arg2 == "RESIST" or (arg2 == "WOUND" and arg4 == 0 and arg3 == "RESIST") then
+				this.feedbackText:SetTextColor(1, 1, 0)
+			elseif arg2 ~= "HEAL" and arg2 ~= "ENERGIZE" and tonumber(arg5) and tonumber(arg5) > 0 then
+				this.feedbackText:SetTextColor(1, 1, 0)
+			end
 		end
 		return
 	end
