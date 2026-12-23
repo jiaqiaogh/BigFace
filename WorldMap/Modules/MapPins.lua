@@ -33,6 +33,18 @@ end
 local function zone() local f,z=surface() return z end
 local function db()
     WorldMapPinsDB = WorldMapPinsDB or {}
+    if not WorldMapPinsDB.ElwynnDefaultImported then
+        local list=WorldMapPinsDB.Elwynn or {}
+        WorldMapPinsDB.Elwynn=list
+        local found
+        for _,record in ipairs(list) do
+            if record[1]=="艾尔文森林" then found=true break end
+        end
+        if not found then
+            table.insert(list,{"艾尔文森林","-8992.53","-78.4254","86.18961",x=0.5009981165541504,y=0.4275561071949606,zone="Elwynn",saved=true})
+        end
+        WorldMapPinsDB.ElwynnDefaultImported=true
+    end
     return WorldMapPinsDB
 end
 local function position()
