@@ -1,5 +1,5 @@
 local E = CreateFrame("Frame","FrameEditorWindow",UIParent)
-E:SetWidth(540); E:SetHeight(655); E:SetPoint("CENTER",UIParent,"CENTER",0,0)
+E:SetWidth(540); E:SetHeight(705); E:SetPoint("CENTER",UIParent,"CENTER",0,0)
 E:SetFrameStrata("DIALOG"); E:EnableMouse(1); E:SetMovable(1)
 E:RegisterForDrag("LeftButton")
 E:SetScript("OnDragStart",function() E:StartMoving() end)
@@ -30,7 +30,7 @@ close:SetScript("OnClick",function() E:Hide() end)
 local input=edit("Input",22,-47,380,28)
 local info=label(20,-84,"输入控件名称后读取")
 info:SetWidth(500); info:SetJustifyH("LEFT")
-local output=edit("Output",22,-495,495,130,true)
+local output=edit("Output",22,-545,495,130,true)
 output:SetMultiLine(true); output:SetMaxLetters(0)
 local fields={}
 local fieldLabels={"X","Y","X %","Y %"}
@@ -38,6 +38,12 @@ for i=1,4 do
  local x=22+(i-1)*125
  label(x,-319,fieldLabels[i])
  fields[i]=edit("Coordinate"..i,x,-338,110,26)
+end
+local dimensions={}
+for i=1,2 do
+ local x=22+(i-1)*250
+ label(x,-375,i==1 and "宽度 (Width)" or "高度 (Height)")
+ dimensions[i]=edit("Dimension"..i,x,-394,235,26)
 end
 local target,index,mode=nil,1,"位置"
 local originals,changed={},{}
@@ -135,6 +141,8 @@ local function refresh()
   end
   fields[i]:SetText(value)
  end
+ dimensions[1]:SetText(number(target:GetWidth()))
+ dimensions[2]:SetText(number(target:GetHeight()))
  local parent=target:GetParent()
  local hierarchy=name(target); local k=parent; local depth=0
  while k and depth<12 do hierarchy=name(k).." > "..hierarchy; k=k:GetParent(); depth=depth+1 end
@@ -181,6 +189,20 @@ for i=1,4 do
  end)
  fields[i]:SetScript("OnEscapePressed",function() this:ClearFocus(); refresh() end)
 end
+for i=1,2 do
+ local axis=i
+ dimensions[i]:SetScript("OnEnterPressed",function()
+  held=nil
+  local v=tonumber(this:GetText())
+  this:ClearFocus()
+  if not target then return end
+  if not v or v~=v or v<=0 or v>1000000 then refresh(); return end
+  local setter=axis==1 and target.SetWidth or target.SetHeight
+  if setter then setter(target,v); changed[target]=true end
+  refresh()
+ end)
+ dimensions[i]:SetScript("OnEscapePressed",function() this:ClearFocus(); refresh() end)
+end
 local function selectObject(o)
  held=nil
  if not o or not o.GetNumPoints or not o.SetPoint or not o.GetWidth then info:SetText("未找到可调整的控件"); return end
@@ -198,24 +220,24 @@ local function lookup()
 end
 input:SetScript("OnEnterPressed",lookup)
 button("Read",410,-47,105,28,"读取",lookup)
-button("Parent",20,-379,85,26,"父级",function() if target then selectObject(target:GetParent()) end end)
+button("Parent",20,-429,85,26,"父级",function() if target then selectObject(target:GetParent()) end end)
 local children={}
 local childIndex=0
-button("Child",110,-379,85,26,"子级",function()
+button("Child",110,-429,85,26,"子级",function()
  if not target then return end
  local list={}
  if target.GetChildren then for _,v in ipairs({target:GetChildren()}) do table.insert(list,v) end end
  if target.GetRegions then for _,v in ipairs({target:GetRegions()}) do table.insert(list,v) end end
  if list[1] then children=list; childIndex=1; selectObject(list[1]) end
 end)
-button("Sibling",200,-379,85,26,"下一子级",function()
+button("Sibling",200,-429,85,26,"下一子级",function()
  if table.getn(children)>0 then childIndex=math.mod(childIndex,table.getn(children))+1; selectObject(children[childIndex]) end
 end)
-button("Anchor",290,-379,100,26,"下一锚点",function()
+button("Anchor",290,-429,100,26,"下一锚点",function()
  if target and target:GetNumPoints()>0 then index=math.mod(index,target:GetNumPoints())+1; refresh() end
 end)
 local modeButton
-modeButton=button("Mode",395,-379,120,26,"位置模式",function()
+modeButton=button("Mode",395,-429,120,26,"位置模式",function()
  if mode=="位置" then mode="尺寸" else mode="位置" end
  modeButton:SetText(mode.."模式")
 end)
@@ -241,17 +263,17 @@ local function arrow(id,x,y,s,dx,dy)
  b:SetScript("OnLeave",function() held=nil end)
  b:SetScript("OnHide",function() held=nil end)
 end
-arrow("Up",70,-410,"↑",0,1)
-arrow("Left",20,-442,"←",-1,0)
-arrow("Down",70,-442,"↓",0,-1)
-arrow("Right",120,-442,"→",1,0)
-button("Reset",190,-419,125,26,"恢复原值",function()
+arrow("Up",70,-460,"↑",0,1)
+arrow("Left",20,-492,"←",-1,0)
+arrow("Down",70,-492,"↓",0,-1)
+arrow("Right",120,-492,"→",1,0)
+button("Reset",190,-469,125,26,"恢复原值",function()
  if not target then return end
  local old=originals[target]; restore(target,old.p); target:SetWidth(old.w); target:SetHeight(old.h)
  changed[target]=nil; refresh()
 end)
-button("Copy",325,-419,190,26,"选中记录 (Ctrl+C)",function() output:SetFocus(); output:HighlightText() end)
-label(190,-453,"按住方向键持续调整，松开停止")
+button("Copy",325,-469,190,26,"选中记录 (Ctrl+C)",function() output:SetFocus(); output:HighlightText() end)
+label(190,-503,"按住方向键持续调整，松开停止")
 E:SetScript("OnUpdate",function()
  if not held then return end
  elapsed=elapsed+arg1
