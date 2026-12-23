@@ -294,12 +294,102 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 			</Anchor>
 		</Anchors>
 	</Frame>
+	<FontString name="SpellTimerOptionCheckBoxFont" inherits="QuestFont" virtual="true">
+		<FontHeight>
+			<AbsValue val="14"/>
+		</FontHeight>
+		<Color r="1.0" g="0.82" b="0"/>
+		<Shadow>
+			<Offset>
+				<AbsDimension x="1" y="-1"/>
+			</Offset>
+			<Color r="0" g="0" b="0"/>
+		</Shadow>
+	</FontString>
+	<CheckButton name="SpellTimerOptionCheckButtonTemplate" virtual="true">
+		<Size>
+			<AbsDimension x="380" y="32"/>
+		</Size>
+		<Layers>
+			<Layer level="OVERLAY">
+				<FontString name="$parentText" inherits="SpellTimerOptionCheckBoxFont">
+					<Anchors>
+						<Anchor point="LEFT" relativePoint="LEFT">
+							<Offset>
+								<AbsDimension x="32" y="0"/>
+							</Offset>
+						</Anchor>
+					</Anchors>
+				</FontString>
+			</Layer>
+		</Layers>
+		<NormalTexture file="Interface\Buttons\UI-CheckBox-Up">
+			<Size>
+				<AbsDimension x="24" y="24"/>
+			</Size>
+			<Anchors>
+				<Anchor point="LEFT">
+					<Offset>
+						<AbsDimension x="3" y="0"/>
+					</Offset>
+				</Anchor>
+			</Anchors>
+		</NormalTexture>
+		<PushedTexture file="Interface\Buttons\UI-CheckBox-Down">
+			<Size>
+				<AbsDimension x="24" y="24"/>
+			</Size>
+			<Anchors>
+				<Anchor point="LEFT">
+					<Offset>
+						<AbsDimension x="3" y="0"/>
+					</Offset>
+				</Anchor>
+			</Anchors>
+		</PushedTexture>
+		<HighlightTexture file="Interface\Buttons\UI-CheckBox-Highlight" alphaMode="ADD">
+			<Size>
+				<AbsDimension x="24" y="24"/>
+			</Size>
+			<Anchors>
+				<Anchor point="LEFT">
+					<Offset>
+						<AbsDimension x="3" y="0"/>
+					</Offset>
+				</Anchor>
+			</Anchors>
+		</HighlightTexture>
+		<CheckedTexture file="Interface\Buttons\UI-CheckBox-Check">
+			<Size>
+				<AbsDimension x="24" y="24"/>
+			</Size>
+			<Anchors>
+				<Anchor point="LEFT">
+					<Offset>
+						<AbsDimension x="3" y="0"/>
+					</Offset>
+				</Anchor>
+			</Anchors>
+		</CheckedTexture>
+		<DisabledCheckedTexture file="Interface\Buttons\UI-CheckBox-Check-Disabled">
+			<Size>
+				<AbsDimension x="24" y="24"/>
+			</Size>
+			<Anchors>
+				<Anchor point="LEFT">
+					<Offset>
+						<AbsDimension x="3" y="0"/>
+					</Offset>
+				</Anchor>
+			</Anchors>
+		</DisabledCheckedTexture>
+	</CheckButton>
 	<Frame name="SpellTimerOptionTemplate" hidden="false" virtual="true">
 		<Size>
 			<AbsDimension x="224" y="20"/>
 		</Size>
 		<Frames>
-			<CheckButton name="$parentCheckbox" inherits="UICheckButtonTemplate" hidden="false">
+			<CheckButton name="$parentCheckbox" inherits="SpellTimerOptionCheckButtonTemplate" hidden="false">
 				<Size>
 					<AbsDimension x="110" y="20"/>
 				</Size>
@@ -338,12 +428,12 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 			</Slider>
 		</Frames>
 	</Frame>
-	<Frame name="SpellTimerOptionFrame" toplevel="true" hidden="true">
+	<Frame name="SpellTimerOptionFrame" parent="UIParent" toplevel="true" hidden="true">
 		<Size>
 			<AbsDimension x="256" y="256"/>
 		</Size>
 		<Frames>
-					<CheckButton name="$parentEnable" inherits="UICheckButtonTemplate" hidden="false">
+					<CheckButton name="$parentEnable" inherits="SpellTimerOptionCheckButtonTemplate" hidden="false">
 						<Anchors>
 							<Anchor point="TOPLEFT" relativeTo="SpellTimerOptionFrame">
 								<Offset>
@@ -432,7 +522,7 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 							</Anchor>
 						</Anchors>
 					</Frame>
-					<CheckButton name="SpellTimerOptionShowProgress" inherits="UICheckButtonTemplate" hidden="false">
+					<CheckButton name="SpellTimerOptionShowProgress" inherits="SpellTimerOptionCheckButtonTemplate" hidden="false">
 						<Anchors>
 							<Anchor point="TOPLEFT" relativeTo="$parentSpellOption8" relativePoint="BOTTOMLEFT">
 								<Offset>
@@ -449,7 +539,7 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 							</OnShow>
 						</Scripts>
 					</CheckButton>
-					<CheckButton name="SpellTimerOptionShowName" inherits="UICheckButtonTemplate" hidden="false">
+					<CheckButton name="SpellTimerOptionShowName" inherits="SpellTimerOptionCheckButtonTemplate" hidden="false">
 						<Anchors>
 							<Anchor point="TOPLEFT" relativeTo="SpellTimerOptionShowProgress" relativePoint="TOPLEFT">
 								<Offset>
@@ -486,6 +576,10 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 		</Frames>
 		<Scripts>
 			<OnShow>
+				if (this:GetParent() == ModManagementFrame) then
+					this:ClearAllPoints();
+					this:SetPoint("TOPLEFT", ModManagementFrame, "TOPLEFT", 300, -70);
+				end
 				SpellTimerOptionFrame_OnShow();
 			</OnShow>
 		</Scripts>
