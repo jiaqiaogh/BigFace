@@ -203,6 +203,24 @@ function WorldMap_BindFixedPin(p,t)
         clickPin(p)
     end)
 end
+local fixedDefaults={
+    ["Instance:TheDeadmines"]={
+        [1]={"入口","-15.2531","-385.9763","62.65745"},
+        [3]={"拉克佐","-203.071","-429.943","54.45141"},
+        [4]={"矿工约翰森 (稀有)","-154.7291","-515.6732","52.51346"},
+        [5]={"斯尼德","-295.6353","-484.654","58.23411"},
+    },
+    ["Instance:BlackwingLair"]={
+        [3]={"勒什雷尔","-7509.80","-1097.51","476.5551",x=0.7658554745230579,y=0.3845615820810296},
+    },
+    ["Instance:RagefireChasm"]={
+        [1]={"入口","0.232543","-19.1114","-19.2518"},
+        [2]={"玛尔·恐怖图腾","-217.649","-17.5357","-48.0281"},
+        [3]={"饥饿者塔拉加曼","-252.977","127.1453","-20.0765"},
+        [4]={"祈求者耶戈什","-366.733","230.9895","-17.1607"},
+        [5]={"巴扎兰","-393.2779","175.1227","16.83261"},
+    },
+}
 function WorldMap_GetFixedPinRecord(key,id,name)
     local data=db()
     data.FixedAtlasPins=data.FixedAtlasPins or {}
@@ -210,6 +228,14 @@ function WorldMap_GetFixedPinRecord(key,id,name)
     records[key]=records[key] or {}
     local record=records[key][id] or {}
     records[key][id]=record
+    local default=fixedDefaults[key] and fixedDefaults[key][id]
+    if default and default[1]==name then
+        for i=2,4 do
+            if record[i]==nil then record[i]=default[i] end
+        end
+        if record.x==nil then record.x=default.x end
+        if record.y==nil then record.y=default.y end
+    end
     record[1]=name
     record.zone=key record.fixed=true record.saved=true
     return record
