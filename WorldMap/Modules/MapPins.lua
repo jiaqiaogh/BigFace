@@ -178,7 +178,6 @@ local function teleport(record)
     PickupMacro(index)
     PlaceAction(36)
     ClearCursor()
-    MultiBarRightButton12:Click()
 end
 local function clickPin(p)
     if p.suppressClick then p.suppressClick=nil return end
