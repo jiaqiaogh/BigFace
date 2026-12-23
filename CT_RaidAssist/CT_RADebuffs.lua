@@ -1117,9 +1117,6 @@ function CT_RADebuff_CanCure(debuffType)
 	return nil;
 end
 
--- Slash command to cure
-CT_RA_RegisterSlashCmd("/racure", "解除一个负面效果。必须在宏中使用。", 15, "RACURE", CT_RADebuff_Cure, "/racure");
-
 -- Hook functions to call CT_RADebuff_GetActionButtonCures
 CT_RADebuff_oldPlaceAction = PlaceAction;
 function CT_RADebuff_newPlaceAction(id)
