@@ -1,22 +1,26 @@
+TargetFrame.TargetHitIndicator = TargetFrame:CreateFontString("TargetHitIndicator", "OVERLAY")
+TargetFrame.TargetHitIndicator:SetFontObject(NumberFontNormalHuge)
+TargetFrame.TargetHitIndicator:SetPoint( "BOTTOM", TargetFrame, "TOP", 50, 0)
+
 function EUF_TargetInfo_OnLoad()
- CombatFeedback_Initialize(EUF_TargetHitIndicator, 30)
- this:RegisterEvent("UNIT_COMBAT")
- this:RegisterEvent("UNIT_SPELLMISS")
  this:RegisterEvent("PLAYER_TARGET_CHANGED")
  this:RegisterEvent("PLAYER_ENTERING_WORLD")
+	CombatFeedback_Initialize(TargetHitIndicator, 30)
+    this:RegisterEvent("UNIT_COMBAT")
 end
 function EUF_TargetInfo_OnEvent(event)
- if event == "UNIT_COMBAT" then
-  if arg1 == "target" then CombatFeedback_OnCombatEvent(arg2, arg3, arg4, arg5) end
-  return
- elseif event == "UNIT_SPELLMISS" then
-  if arg1 == "target" then CombatFeedback_OnSpellMissEvent(arg2) end
-  return
- elseif event == "PLAYER_TARGET_CHANGED" then
-  EUF_TargetHitIndicator:Hide()
- end
  EUF_TargetInfo:SetText(EUF_GetUnitInfoString("target",1,1,1,1,1))
+	if ( event == "UNIT_COMBAT" ) then
+		if ( arg1 == "target" ) then
+			CombatFeedback_OnCombatEvent(arg2, arg3, arg4, arg5)
+		end
+		return
+	end
 end
+
+function EUF_TargetInfo_Update()
+	CombatFeedback_OnUpdate(elapsed)
+end;
 
 function EUF_GetUnitInfoString(unit, withLevel, withLevelTag, withRace, withClass, withElite)
 	local tempstring = "";
