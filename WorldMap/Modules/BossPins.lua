@@ -17,11 +17,11 @@ local function create(i,surface)
  local name="WorldMapBossPin"..i
  local p=CreateFrame("Button",name,surface)
  p.worldMapBossPin=true
- p:SetWidth(24) p:SetHeight(24)
+ p:SetWidth(32) p:SetHeight(32)
  p:EnableMouse(true)
  local icon=p:CreateTexture(name.."Icon","ARTWORK")
  icon:SetTexture("Interface\\TutorialFrame\\TutorialFrame-QuestionMark")
- icon:SetWidth(24) icon:SetHeight(24)
+ icon:SetWidth(32) icon:SetHeight(32)
  icon:SetPoint("CENTER",p,"CENTER",0,0)
  return p
 end
@@ -41,7 +41,7 @@ local function refresh()
   p.record={row[3]}
   p:SetFrameLevel(surface:GetFrameLevel()+4)
   p:ClearAllPoints()
-  p:SetPoint("CENTER",surface,"TOPLEFT",row[1]/512*width,-row[2]/512*height)
+  p:SetPoint("CENTER",surface,"TOPLEFT",row[1]/512*width+10,-row[2]/512*height-12)
   p:Show()
  end
  for i=count+1,table.getn(pins) do pins[i]:Hide() end
