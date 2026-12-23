@@ -1,0 +1,13 @@
+﻿## Interface: 11200
+## Title: |CFF99FF99大脸插件:|R错误收集[2.1.0-2026.12.22]
+## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\BugSack" |CFF00BB00家雀制作(QQ:183855152)
+
+## SavedVariables: BugGrabberDB, BugSackDB
+
+BugGrabber.lua
+
+Minimap.lua
+Menu.lua
+
+BugSack.lua
+BugSack.xml
