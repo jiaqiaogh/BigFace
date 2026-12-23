@@ -319,25 +319,7 @@ function SmartLoot:Update()
             textobj:SetPoint("LEFT", button, "RIGHT", 8, 0)
             textobj:SetHeight(38)
             
-            if db.lootqualityborder then
-                frame:SetBackdropBorderColor(color.r, color.g, color.b, 1)
-                button.wrapper:SetBackdropBorderColor(color.r, color.g, color.b, 1)          
-            end
-            
-            if LootSlotIsItem(slot) and quality >= db.loothighlightthreshold then
-                local r, g, b, hex = GetItemQualityColor(quality)
-                if db.texcolor then
-                    button.border:SetVertexColor(r, g, b)
-                    button.border:Show()
-                else button.border:Hide() end
-                if db.loothighlightframe then
-                    frame.border:SetVertexColor(r, g, b)
-                    frame.border:Show()
-                else  frame.border:Hide() end
-            else
-                button.border:Hide()
-                frame.border:Hide()
-            end
+            self:ColorNativeLootButton(button, color, LootSlotIsItem(slot) and quality >= db.loothighlightthreshold)
             
             if db.lootexpand then 
                 framewidth = max(framewidth, textobj:GetStringWidth())
@@ -396,7 +378,6 @@ end
     for i = 1, framenum do
         self.frames[i]:SetWidth(fwidth)
         self.buttons[i]:SetHitRectInsets(0, bwidth, 0, -1)
-        self:QualityBorderResize(self.frames[i], 1, 1, 0, 0)
     end
     self.listContent:SetWidth(fwidth + 8)
     local width = ofwidth + (self.listOverflow and 22 or 0)
@@ -557,6 +538,20 @@ function SmartLoot:PositionAtCursor()
     SmartLootFrame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, y);
 end
 
+function SmartLoot:ColorNativeLootButton(button, color, highlight)
+    local db = self.db.profile
+    local tint = db.lootqualityborder or (highlight and db.loothighlightframe)
+    if button.nativeNameTexture then
+        if tint then button.nativeNameTexture:SetVertexColor(color.r,color.g,color.b)
+        else button.nativeNameTexture:SetVertexColor(1,1,1) end
+    end
+    local normal = button:GetNormalTexture()
+    if normal then
+        if db.lootqualityborder or (highlight and db.texcolor) then normal:SetVertexColor(color.r,color.g,color.b)
+        else normal:SetVertexColor(1,1,1) end
+    end
+end
+
 function SmartLoot:AddLootFrame(id)
     local frame = CreateFrame("Frame", "SmartLootButtonFrame"..id, self.listContent)
     local button = CreateFrame(LootButton1:GetObjectType(), "SmartLootButton"..id, frame, "LootButtonTemplate")
@@ -567,14 +562,14 @@ function SmartLoot:AddLootFrame(id)
     buttontext:ClearAllPoints()
     buttontext:SetPoint("LEFT", button, "RIGHT", 8, 0)
     button:SetHitRectInsets(0, -165, 0, -1)
-    local border = self:QualityBorder(button)
-    border:SetWidth(button:GetWidth()+6)
-    border:SetHeight(button:GetHeight()+6)
-    local fborder = self:QualityBorder(frame)
-    button.wrapper = self:ItemButtonWrapper(button, 6, 6)
-    fborder:SetHeight(fborder:GetHeight() -3)
-    fborder:SetPoint("CENTER", frame, "CENTER", 4, .5)
-    fborder:SetAlpha(0.3)
+    -- Use the existing native LootButtonTemplate name texture, not another backdrop.
+    local regions = {button:GetRegions()}
+    for _, region in ipairs(regions) do
+        if region:GetObjectType() == "Texture" and region:GetTexture() == "Interface\\QuestFrame\\UI-QuestItemNameFrame" then
+            button.nativeNameTexture = region
+            break
+        end
+    end
     frame:SetWidth(200)
     frame:SetHeight(button:GetHeight()+1)
     button:ClearAllPoints()
@@ -592,15 +587,11 @@ function SmartLoot:AddLootFrame(id)
     button:SetScript("OnClick", function() if not self.preview and originalClick then originalClick() end end)
     button:SetScript("OnEnter",     function() if self.preview then return end; local slot = this:GetID(); if ( LootSlotIsItem(slot) ) then   GameTooltip:SetOwner(this, "ANCHOR_RIGHT"); GameTooltip:SetLootItem(slot); CursorUpdate(); end end )
     self.buttons[id] = button
-    self.buttons[id].border = border
     self.frames[id] = frame
-    self.frames[id].border = fborder
     self:msg("创建: self.buttons["..id.."] = ".. button:GetName())
     button:EnableMouseWheel(1)
     button:SetScript("OnMouseWheel", self.listWheel)
 
-    self:Skin(frame)
-    frame:SetBackdropColor(0,0,0,0)
     
     -- Keep the native LootButtonTemplate artwork enabled.
     button:Hide()
@@ -813,10 +804,7 @@ function SmartLoot:TestLootDisplay(count)
         
         SetItemButtonCount(button, math.random(1, 5))
         
-        if db.lootqualityborder then
-            frame:SetBackdropBorderColor(color.r, color.g, color.b, 1)
-            button.wrapper:SetBackdropBorderColor(color.r, color.g, color.b, 1)
-        end
+        self:ColorNativeLootButton(button, color, quality >= db.loothighlightthreshold)
         
         button:Show()
         frame:Show()
