@@ -287,12 +287,7 @@ init:RegisterEvent("PLAYER_LOGIN")
 init:SetScript("OnEvent",function()
  FrameEditorDB=FrameEditorDB or {}
  local texture="Interface\\Icons\\INV_Misc_Spyglass_03"
- if ModManagement_RegisterMod and ModManagement_RegisterButton then
-  ModManagement_RegisterMod("FrameEditor",texture,"框体调试器","",nil)
-  ModManagement_RegisterButton("FrameEditor","打开框体调试器",toggle)
- else
-  local icon=LittleFeature_CreateMapButton("FrameEditor",texture,"框体调试器")
-  LittleFeature_EnableMapPosition(icon,FrameEditorDB,225)
-  icon:SetScript("OnClick",toggle)
- end
+ local icon=LittleFeature_CreateMapButton("FrameEditor",texture,"框体调试器")
+ LittleFeature_EnableMapPosition(icon,FrameEditorDB,225)
+ icon:SetScript("OnClick",toggle)
 end)
