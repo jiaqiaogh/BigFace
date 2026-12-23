@@ -106,6 +106,7 @@ function WorldMap_BindPinFeedback(p,t)
     p:SetScript('OnHide',function() release() hidePinName(p) end)
     return release
 end
+local pendingClicks={}
 local drag
 local function bindInstanceDrag(p,release)
     local down=p:GetScript('OnMouseDown')
@@ -126,7 +127,7 @@ local function bindInstanceDrag(p,release)
     p:SetScript('OnMouseUp',function()
         release()
         if drag and drag.pin==p then
-            if drag.moved then p.suppressClick=true end
+            if drag.moved then p.suppressClick=true pendingClicks[p]=nil end
             drag=nil
         end
     end)
@@ -140,6 +141,7 @@ dragWatcher:SetScript('OnUpdate',function()
     local x,y=GetCursorPosition()
     if not d.moved and math.abs(x-d.x)+math.abs(y-d.y)<5 then return end
     d.moved=true
+    pendingClicks[d.pin]=nil
     local scale=f:GetEffectiveScale()
     d.record.x=math.max(0,math.min(1,(x/scale+d.dx-f:GetLeft())/f:GetWidth()))
     d.record.y=math.max(0,math.min(1,(f:GetTop()-y/scale-d.dy)/f:GetHeight()))
@@ -168,18 +170,30 @@ local function teleport(record)
 end
 local function clickPin(p)
     if p.suppressClick then p.suppressClick=nil return end
-    if p.record then teleport(p.record) end
+    local record=p.record
+    if not record then return end
+    local now=GetTime()
+    local pending=pendingClicks[p]
+    if pending and pending.record==record and now-pending.time<=0.35 then
+        pendingClicks[p]=nil
+        open(record)
+    else
+        pendingClicks[p]={record=record,time=now}
+    end
 end
-local function bindDoubleClick(p)
-    -- Keep single-click teleport available if this client lacks OnDoubleClick.
-    pcall(function()
-        p:SetScript('OnDoubleClick',function()
-            if arg1=='LeftButton' and not p.suppressClick and p.record then
-                open(p.record)
-            end
-        end)
-    end)
-end
+local clickWatcher=CreateFrame('Frame',nil,WorldMapFrame)
+clickWatcher:SetScript('OnUpdate',function()
+    local now=GetTime()
+    for p,pending in pairs(pendingClicks) do
+        if p.record~=pending.record or not p:IsVisible() or pending.record.zone~=zone() then
+            pendingClicks[p]=nil
+        elseif (not drag or drag.pin~=p) and now-pending.time>0.35 then
+            pendingClicks[p]=nil
+            teleport(pending.record)
+        end
+    end
+end)
+clickWatcher:SetScript('OnHide',function() pendingClicks={} end)
 function WorldMap_BindFixedPin(p,t)
     local release=WorldMap_BindPinFeedback(p,t)
     p:RegisterForClicks('LeftButtonUp')
@@ -188,7 +202,6 @@ function WorldMap_BindFixedPin(p,t)
     p:SetScript('OnClick',function()
         clickPin(p)
     end)
-    bindDoubleClick(p)
 end
 function WorldMap_GetFixedPinRecord(key,id,name)
     local data=db()
@@ -217,6 +230,7 @@ local function create()
         local record=p.record
         if not record then return end
         if arg1=='RightButton' then
+            pendingClicks[p]=nil
             if record.fixed then return end
             local list=db()[record.zone]
             for i,v in ipairs(list) do if v==record then table.remove(list,i) break end end
@@ -226,7 +240,6 @@ local function create()
             clickPin(p)
         end
     end)
-    bindDoubleClick(p)
     p:SetScript('OnEnter',function()
         if not p.record then return end
         showPinName(p)
