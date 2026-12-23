@@ -64,13 +64,16 @@ local function open(p)
     editor:ClearAllPoints()
     editor:SetPoint('CENTER',WorldMapFrame,'CENTER',0,0)
     for i=1,4 do fields[i]:SetText(p[i] or '') end
-    editor:Show() fields[1]:SetFocus()
+    editor:Show()
+    if p.fixed then fields[2]:SetFocus() else fields[1]:SetFocus() end
 end
 local function save()
     if not focus then return end
     local name=fields[1]:GetText()
     if not name or name=='' then fields[1]:SetFocus() return end
-    for i=1,4 do focus[i]=fields[i]:GetText() end
+    for i=1,4 do
+        if i~=1 or not focus.fixed then focus[i]=fields[i]:GetText() end
+    end
     if not focus.saved then
         local data=db() data[focus.zone]=data[focus.zone] or {}
         table.insert(data[focus.zone],focus) focus.saved=true
@@ -86,16 +89,7 @@ button('WorldMapPinSave','保存',-48,save)
 button('WorldMapPinCancel','取消',48,function() editor:Hide() end)
 editor:SetScript('OnHide',function() focus=nil end)
 editor:Hide()
-local function create()
-    local name='WorldMapPin'..(table.getn(S_MapPins)+1)
-    local p=CreateFrame('Button',name,WorldMapButton)
-    p:SetWidth(24) p:SetHeight(72)
-    p:SetFrameLevel(WorldMapButton:GetFrameLevel()+5)
-    p:RegisterForClicks('LeftButtonUp','RightButtonUp')
-    local t=p:CreateTexture(name..'Icon','ARTWORK')
-    t:SetTexture('Interface\\TutorialFrame\\TutorialFrameAlert')
-    t:SetTexCoord(0,0.5,0,1)
-    t:SetWidth(24) t:SetHeight(72)
+function WorldMap_BindPinFeedback(p,t)
     local function press(down)
         local offset=down and 1 or 0
         local shade=down and 0.75 or 1
@@ -110,6 +104,40 @@ local function create()
     end)
     p:SetScript('OnMouseUp',release)
     p:SetScript('OnHide',function() release() hidePinName(p) end)
+    return release
+end
+function WorldMap_BindFixedPin(p,t)
+    local release=WorldMap_BindPinFeedback(p,t)
+    p:RegisterForClicks('LeftButtonUp')
+    p:SetScript('OnLeave',function() release() hidePinName(p) end)
+    p:SetScript('OnClick',function()
+        if not p.record then return end
+        local now=GetTime()
+        if p.last and now-p.last<=0.35 then p.last=nil open(p.record) else p.last=now end
+    end)
+end
+function WorldMap_GetFixedPinRecord(key,id,name)
+    local data=db()
+    data.FixedAtlasPins=data.FixedAtlasPins or {}
+    local records=data.FixedAtlasPins
+    records[key]=records[key] or {}
+    local record=records[key][id] or {}
+    records[key][id]=record
+    record[1]=name
+    record.zone=key record.fixed=true record.saved=true
+    return record
+end
+local function create()
+    local name='WorldMapPin'..(table.getn(S_MapPins)+1)
+    local p=CreateFrame('Button',name,WorldMapButton)
+    p:SetWidth(24) p:SetHeight(72)
+    p:SetFrameLevel(WorldMapButton:GetFrameLevel()+5)
+    p:RegisterForClicks('LeftButtonUp','RightButtonUp')
+    local t=p:CreateTexture(name..'Icon','ARTWORK')
+    t:SetTexture('Interface\\TutorialFrame\\TutorialFrameAlert')
+    t:SetTexCoord(0,0.5,0,1)
+    t:SetWidth(24) t:SetHeight(72)
+    local release=WorldMap_BindPinFeedback(p,t)
     p:SetScript('OnClick',function()
         local record=p.record
         if not record then return end

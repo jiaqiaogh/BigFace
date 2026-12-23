@@ -29,6 +29,7 @@ local function create(i,surface)
  icon:SetTexture("Interface\\TutorialFrame\\TutorialFrame-QuestionMark")
  icon:SetWidth(32) icon:SetHeight(32)
  icon:SetPoint("CENTER",p,"CENTER",0,0)
+ WorldMap_BindFixedPin(p,icon)
  return p
 end
 local function refresh()
@@ -44,7 +45,9 @@ local function refresh()
   local p=pins[i]
   if not p then p=create(i,surface) pins[i]=p end
   if p:GetParent()~=surface then p:SetParent(surface) end
-  p.record={row[3]}
+  local record=WorldMap_GetFixedPinRecord(key,i,row[3])
+  if p.record~=record then p.last=nil end
+  p.record=record
   p:SetFrameLevel(surface:GetFrameLevel()+4)
   p:ClearAllPoints()
   p:SetPoint("CENTER",surface,"TOPLEFT",row[1]/512*width+10,-row[2]/512*height+12)
