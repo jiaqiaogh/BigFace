@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.36");
+BigFaceChangelog_ar("信息条任务挂载", "新增副本重置、自动交接任务三态、任务通告开关；修复背包入口和地图打开时坐标刷新。");
+
 BigFaceChangelog_at("2026.12.24.35");
 BigFaceChangelog_ar("信息条快捷入口", "耐久、好友、地图坐标、背包支持点击打开关闭对应界面，悬停高亮。");
 

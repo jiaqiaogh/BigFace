@@ -3338,7 +3338,13 @@ clickable(center,centerText,function() ToggleWorldMap() end)
 local actions={
     ["耐久"]=function() ToggleCharacter("PaperDollFrame") end,
     ["好友"]=function() ToggleFriendsFrame(1) end,
-    ["背包"]=function() ToggleAllBags() end
+    ["背包"]=function() ToggleBackpack() end,
+    ["副本重置"]=function() ResetInstances() end,
+    ["自动交接任务"]=function()
+        local mode=BigFace_GetModVariable("任务相关","AutoQuest") or 0
+        BigFaceQuestModeSlider:SetValue(math.mod(mode+1,3))
+    end,
+    ["任务通告"]=function() BigFaceQuestAnnounceCheck:Click() end
 }
 local labels={}
 local function add(name,side)
@@ -3364,6 +3370,27 @@ add("FPS","LEFT")
 add("耐久","LEFT")
 add("背包","RIGHT")
 add("金钱","RIGHT")
+add("任务通告","LEFT")
+add("自动交接任务","LEFT")
+add("副本重置","LEFT")
+local function tooltip(name,title,description)
+    local item=labels[name]
+    item.frame:SetScript("OnEnter",function()
+        GameTooltip:SetOwner(item.frame,"ANCHOR_BOTTOM")
+        GameTooltip:SetText(title,0,1,0)
+        GameTooltip:AddLine(description(),0,1,0)
+        GameTooltip:Show()
+    end)
+    item.frame:SetScript("OnLeave",function() GameTooltip:Hide() end)
+end
+local questModes={[0]="关闭",[1]="单个任务",[2]="全部任务"}
+tooltip("副本重置","副本重置",function() return "点击重置副本" end)
+tooltip("自动交接任务","自动交接任务",function()
+    return "当前："..(questModes[BigFace_GetModVariable("任务相关","AutoQuest")] or "关闭")
+end)
+tooltip("任务通告","任务通告",function()
+    return "当前："..(BigFace_GetModVariable("任务相关","QuestAnnouncer")==1 and "开启" or "关闭")
+end)
 local tip=CreateFrame("GameTooltip","BigFaceInfoDurabilityTooltip",UIParent,"GameTooltipTemplate")
 local function durability()
     local current,maximum=0,0
@@ -3391,7 +3418,14 @@ local function durability()
     if maximum==0 then return "--" end
     return math.floor(current*100/maximum+0.5).."%"
 end
+local coords="--,--"
+local currentMap
 local function refresh()
+    local mode=BigFace_GetModVariable("任务相关","AutoQuest") or 0
+    local announce=BigFace_GetModVariable("任务相关","QuestAnnouncer")==1
+    set("副本重置","|cffff0066副本重置|r")
+    set("自动交接任务",(mode==0 and "|cff00ff66" or "|cffffff00").."任:"..(mode==0 and "关" or mode==1 and "单" or "全").."|r")
+    set("任务通告",(announce and "|cffffff00" or "|cff00ff66").."通:"..(announce and "开" or "关").."|r")
     set("耐久","耐久 "..durability())
     set("FPS",math.floor(GetFramerate()+0.5).." FPS")
     local _,_,latency=GetNetStats()
@@ -3416,9 +3450,11 @@ local function refresh()
     local money=GetMoney() or 0
     set("金钱",string.format("|cffffd700%d金|r |cffc7c7cf%d银|r |cffeda55f%d铜|r",math.floor(money/10000),math.mod(math.floor(money/100),100),math.mod(money,100)))
     local zone=GetRealZoneText() or ""
-    local coords="--,--"
     if not WorldMapFrame or not WorldMapFrame:IsVisible() then
         SetMapToCurrentZone()
+        currentMap=GetMapInfo()
+    end
+    if currentMap and GetMapInfo()==currentMap then
         local x,y=GetPlayerMapPosition("player")
         if x and y and (x>0 or y>0) then coords=string.format("%.1f, %.1f",x*100,y*100) end
     end
