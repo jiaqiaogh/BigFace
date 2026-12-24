@@ -366,6 +366,9 @@ end
 
 function hook.UseContainerItem(bag, slot, onself)
     if SendMail_Attached(bag, slot) then return end
+    if BigFace_RightClickEnhance then
+        return orig.UseContainerItem(bag, slot, onself)
+    end
     if IsShiftKeyDown() or IsControlKeyDown() or IsAltKeyDown() then
         return orig.UseContainerItem(bag, slot, onself)
     elseif MailFrame:IsVisible() then
