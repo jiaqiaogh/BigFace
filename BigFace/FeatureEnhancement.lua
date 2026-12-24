@@ -3060,4 +3060,86 @@ ModManagement_RegisterCheckBox("染色相关","装备品质染色",nil,"ItemQual
 apply(BigFace_GetModVariable("染色相关","ItemQualityBorder"))
 end
 
+-- 职业染色：查询列表
+do
+local enabled=false
+local originalColors={}
+local classes={
+    ["战士"]="WARRIOR",["戰士"]="WARRIOR",["Warrior"]="WARRIOR",
+    ["法师"]="MAGE",["法師"]="MAGE",["Mage"]="MAGE",
+    ["术士"]="WARLOCK",["術士"]="WARLOCK",["Warlock"]="WARLOCK",
+    ["牧师"]="PRIEST",["牧師"]="PRIEST",["Priest"]="PRIEST",
+    ["盗贼"]="ROGUE",["盜賊"]="ROGUE",["潜行者"]="ROGUE",["Rogue"]="ROGUE",
+    ["猎人"]="HUNTER",["獵人"]="HUNTER",["Hunter"]="HUNTER",
+    ["德鲁伊"]="DRUID",["德魯伊"]="DRUID",["Druid"]="DRUID",
+    ["萨满祭司"]="SHAMAN",["薩滿"]="SHAMAN",["薩滿祭司"]="SHAMAN",["Shaman"]="SHAMAN",
+    ["圣骑士"]="PALADIN",["聖騎士"]="PALADIN",["Paladin"]="PALADIN"
+}
+local function restore(font)
+    local color=font and originalColors[font]
+    if color then font:SetTextColor(color[1],color[2],color[3]) end
+end
+local function tint(font,r,g,b)
+    if not font then return end
+    if not originalColors[font] then
+        local oldR,oldG,oldB=font:GetTextColor()
+        originalColors[font]={oldR,oldG,oldB}
+    end
+    font:SetTextColor(r,g,b)
+end
+local function refreshWho()
+    if not enabled then return end
+    if not WhoFrame or not WhoFrame:IsVisible() then return end
+    local zoneNow=GetRealZoneText()
+    local showZone=UIDropDownMenu_GetSelectedID(WhoFrameDropDown)==1
+    local count=GetNumWhoResults()
+    for i=1,WHOS_TO_DISPLAY or 17 do
+        local row=getglobal("WhoFrameButton"..i)
+        if row and row:IsShown() and row.whoIndex and row.whoIndex<=count then
+            local _,_,_,_,class,zone=GetWhoInfo(row.whoIndex)
+            local token=classes[class] or class
+            local color=token and RAID_CLASS_COLORS and RAID_CLASS_COLORS[token]
+            local nameText=getglobal("WhoFrameButton"..i.."Name")
+            local classText=getglobal("WhoFrameButton"..i.."Class")
+            local zoneText=getglobal("WhoFrameButton"..i.."Variable")
+            if color then
+                tint(nameText,color.r,color.g,color.b)
+                tint(classText,color.r,color.g,color.b)
+            else
+                restore(nameText)
+                restore(classText)
+            end
+            if showZone then
+                if zone and zoneNow and zone==zoneNow then
+                    tint(zoneText,0,1,0)
+                else
+                    tint(zoneText,1,1,1)
+                end
+            else
+                restore(zoneText)
+            end
+        end
+    end
+end
+local originalWhoUpdate=WhoList_Update
+if originalWhoUpdate then
+    WhoList_Update=function()
+        originalWhoUpdate()
+        refreshWho()
+    end
+end
+local watcher=CreateFrame("Frame")
+watcher:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+watcher:RegisterEvent("ZONE_CHANGED")
+watcher:SetScript("OnEvent",refreshWho)
+local function apply(v)
+    enabled=v==1 or v==true
+    if enabled then refreshWho() else
+        for font in pairs(originalColors) do restore(font) end
+    end
+end
+ModManagement_RegisterCheckBox("染色相关","职业染色",nil,"ClassColor",1,apply)
+apply(BigFace_GetModVariable("染色相关","ClassColor"))
+end
+
 end

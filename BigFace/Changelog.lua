@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.30");
+BigFaceChangelog_ar("职业染色", "查询列表名字和职业按职业染色，同地区绿色、其他地区白色，独立开关。");
+
 BigFaceChangelog_at("2026.12.24.29");
 BigFaceChangelog_ar("染色相关", "独立注册染色分类；装备品质染色排除灰白品质，采用四层原生发光贴图向内递减透明度。");
 
