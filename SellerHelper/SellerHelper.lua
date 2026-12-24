@@ -4,7 +4,8 @@ end
 
 local function SellerHelper_Apply()
     local db = SellerHelper_Config
-    SellerHelper101111000000110111111011101110 = db.AutoSellPoor and 1 or nil
+    SellerHelper101111000000110111111011101110 = nil
+    if SellerHelper_QuickSellSetEnabled then SellerHelper_QuickSellSetEnabled(db.EnableSellerHelper) end
     if db.EnableSellerHelper then
         SellHelper_Enable = 1
         SellerHelperFrame:RegisterEvent("MERCHANT_SHOW")
@@ -27,9 +28,9 @@ local function SellerHelper_Init()
     SellerHelper_Config = SellerHelper_Config or {}
     local db = SellerHelper_Config
     if db.EnableSellerHelper == nil then db.EnableSellerHelper = true end
-    if db.AutoSellPoor == nil then db.AutoSellPoor = false end
+    db.AutoSellPoor = nil
     local texture = "Interface\\Icons\\INV_Misc_Coin_02"
-    local options = {{"EnableSellerHelper", SELLER_HELPER_ENABLE_TEXT}, {"AutoSellPoor", SELLER_HELPER_AUTO_SELL_POOR_TEXT}}
+    local options = {{"EnableSellerHelper", SELLER_HELPER_ENABLE_TEXT}}
     if ModManagement_RegisterMod and ModManagement_RegisterCheckBox and BigFace_SetModVariable then
         ModManagement_RegisterMod("SellerHelper", texture, SELLER_HELPER_TITLE, "", nil)
         for _, entry in ipairs(options) do
@@ -44,9 +45,8 @@ local function SellerHelper_Init()
     else
         local icon = SellerHelper_CreateMapButton("SellerHelper", texture, SELLER_HELPER_TITLE)
         SellerHelper_EnableMapPosition(icon, db, 225)
-        local box, option = SellerHelper_CreateMenu("SellerHelper", icon, SELLER_HELPER_TITLE, db, 120)
+        local box, option = SellerHelper_CreateMenu("SellerHelper", icon, SELLER_HELPER_TITLE, db, 90)
         option("EnableSellerHelper", SELLER_HELPER_ENABLE_TEXT, -43, SellerHelper_Apply)
-        option("AutoSellPoor", SELLER_HELPER_AUTO_SELL_POOR_TEXT, -72, SellerHelper_Apply)
     end
     SellerHelper_Apply()
 end
@@ -63,7 +63,7 @@ function SellerHelperFrame_OnEvent(e)
         if e == "MERCHANT_SHOW" and SellerHelper_Config.keepShow then
             SellerHelperFrame_Show()
         elseif e == "MERCHANT_SHOW" or SellerHelperFrame:IsVisible() then
-            SellerHelper00110010101101100011101010010000()
+            SellerHelper00110010101101100011101010010010000()
             SellerHelper_Update()
         end
         sellerScanning = nil
@@ -71,3 +71,65 @@ function SellerHelperFrame_OnEvent(e)
 end
 
 function SellerHelperFrame_Show() SellerHelperFrame:Show() SellHelper_Button:SetText(SELLER_HELPER_HIDE_TEXT) SellerHelper_Config.keepShow = 1 CloseAllBags() end function SellerHelperFrame_Hide() SellerHelperFrame:Hide() SellHelper_Button:SetText(SELLER_HELPER_SHOW_TEXT) SellerHelper_Config.keepShow = nil end function SellerHelperFrame_OnShow() SellerHelper00110010101101100011101010010010000() SellerHelper_Update() if (SellerHelper00001110111101101101111) then SellerHelper_CollapseHeader(0) end end function SellerHelperItem_ShowTooltip(SellerHelper100101001001101011000001) local SellerHelper111111110010110101101000101 for SellerHelper011110011011111101011010 = 0, NUM_BAG_FRAMES, 1 do local SellerHelper1001000010111111010110000101000000111 local SellerHelper111111110010110101101000101 local SellerHelper1010001100000111001101011000000101 = GetContainerNumSlots(SellerHelper011110011011111101011010) for SellerHelper1111000110011001010110101011010011 = 1, NUM_CONTAINER_FRAMES, 1 do local SellerHelper000010011000111111101011010000010001111 = getglobal("ContainerFrame" .. SellerHelper1111000110011001010110101011010011) local SellerHelper1110000001000010010101000101 = SellerHelper000010011000111111101011010000010001111:GetID() if (SellerHelper1110000001000010010101000101 == SellerHelper011110011011111101011010) then SellerHelper1001000010111111010110000101000000111 = SellerHelper000010011000111111101011010000010001111 break end if (not SellerHelper000010011000111111101011010000010001111:IsVisible()) then SellerHelper111111110010110101101000101 = SellerHelper000010011000111111101011010000010001111 end end if (not SellerHelper1001000010111111010110000101000000111 and SellerHelper111111110010110101101000101) then SellerHelper000010011000111111101011010000010001111 = SellerHelper111111110010110101101000101 SellerHelper000010011000111111101011010000010001111:SetID( SellerHelper011110011011111101011010) else SellerHelper000010011000111111101011010000010001111 = SellerHelper1001000010111111010110000101000000111 end local SellerHelper0110100000011011100011000100 = SellerHelper000010011000111111101011010000010001111:GetName() for SellerHelper1111000110011001010110101011010011 = SellerHelper1010001100000111001101011000000101, 1, -1 do local SellerHelper01100100111101100011000001000 = getglobal( SellerHelper0110100000011011100011000100 .. "Item" .. SellerHelper1111000110011001010110101011010011) local SellerHelper1111000100100111010000111100100001010, SellerHelper1100101100110101000111000000011011001, SellerHelper100011001111011110111110110011, SellerHelper11100101010100101110011111, SellerHelper011111010101000000010010 = GetContainerItemInfo(SellerHelper011110011011111101011010, SellerHelper1111000110011001010110101011010011) local SellerHelper1000011001010101110110110, SellerHelper111110110001110000011111100000 = SellerHelper1100001110000100101111010011110110010( SellerHelper011110011011111101011010, SellerHelper1111000110011001010110101011010011) local SellerHelper001110001101111100111010111000 = GetContainerItemLink(SellerHelper011110011011111101011010, SellerHelper1111000110011001010110101011010011) if (SellerHelper1000011001010101110110110 == SellerHelper100101001001101011000001) then GameTooltip:SetBagItem(SellerHelper011110011011111101011010, SellerHelper1111000110011001010110101011010011) GameTooltipMoneyFrame:Show() return end end end end function SellerItemButton_OnEnter() local SellerHelper100101001001101011000001 = getglobal(this:GetName() .. "Item") GameTooltip:SetOwner(SellerHelper100101001001101011000001, "ANCHOR_LEFT") local SellerHelper1000011001010101110110110, SellerHelper10000111111111100100010001110011000, SellerHelper100011000001100101000011001101100000010, SellerHelper0111111010000010101001001101011000100, SellerHelper11100101010100101110011111, SellerHelper10100000110110010111011110100010001010, SellerHelper111110110001110000011111100000 = SellerHelper01100001111001001011110001101010(this.itemIndex) if (SellerHelper1000011001010101110110110 and not SellerHelper10000111111111100100010001110011000) then SellerHelperItem_ShowTooltip(SellerHelper1000011001010101110110110) MoneyFrame_Update("GameTooltipMoneyFrame", SellerHelper111110110001110000011111100000 * SellerHelper10100000110110010111011110100010001010) GameTooltip:Show() end end function SellerHelperItem_OnEnter() GameTooltip:SetOwner(this, "ANCHOR_LEFT") local SellerHelper1000011001010101110110110, SellerHelper10000111111111100100010001110011000, SellerHelper100011000001100101000011001101100000010, SellerHelper0111111010000010101001001101011000100, SellerHelper11100101010100101110011111, SellerHelper10100000110110010111011110100010001010, SellerHelper111110110001110000011111100000 = SellerHelper01100001111001001011110001101010(this:GetParent().itemIndex) SellerHelperItem_ShowTooltip(SellerHelper1000011001010101110110110) MoneyFrame_Update("GameTooltipMoneyFrame", SellerHelper111110110001110000011111100000 * SellerHelper10100000110110010111011110100010001010) GameTooltip:Show() end function SellerHelperItem_OnLeave() GameTooltip:Hide() end function SellerHelperFrame_OnHide() end function SellerHelperItem_OnClick() local SellerHelper100101001001101011000001 = SellerHelper10001101010001101001011100010001[this:GetParent().itemIndex] if (SellerHelper_AutoSellList[SellerHelper100101001001101011000001["name"]]) then StaticPopupDialogs["AUTOSELL_REMOVE_ITEM"].context = SellerHelper100101001001101011000001 StaticPopup_Show("AUTOSELL_REMOVE_ITEM") else StaticPopupDialogs["AUTOSELL_ADD_ITEM"].context = SellerHelper100101001001101011000001 StaticPopup_Show("AUTOSELL_ADD_ITEM") end end function SellerHelper01000100101000100111110101001100100010() local SellerHelper100101001001101011000001 = StaticPopupDialogs["AUTOSELL_ADD_ITEM"].context SellerHelper_AutoSellList[SellerHelper100101001001101011000001["name"]] = SellerHelper100101001001101011000001 SellerHelper00110010101101100011101010010010000() SellerHelper_Update() end function SellerHelper0100001001111100011001011() local SellerHelper100101001001101011000001 = StaticPopupDialogs["AUTOSELL_REMOVE_ITEM"].context SellerHelper_AutoSellList[SellerHelper100101001001101011000001["name"]] = nil SellerHelper00110010101101100011101010010010000() SellerHelper_Update() end function SellerHelper_OnScroll() FauxScrollFrame_OnVerticalScroll( SellerHelper01101101101011101001010001111100, SellerHelper_Update) end function SellHelper_Button_OnClick() if (SellerHelperFrame:IsVisible()) then SellerHelperFrame_Hide() else SellerHelperFrame_Show() end end
+
+-- AutoProfit 3.11: original quality filters, value calculation and delayed sale queue.
+do
+local autoProfitExceptions = {}
+local totalProfit = 0
+local quickTooltip = CreateFrame("GameTooltip", "SellerHelperQuickTooltip", UIParent, "GameTooltipTemplate")
+local quick_SellJunk_purple, quick_SellJunk, quick_AutoProfit_Calculate, quick_AutoProfit_purple, quick_AutoProfit_AddCoin, quick_AutoSeller_ProcessLink_purple, quick_AutoSeller_ProcessLink
+local sellTimer = CreateFrame("Frame") sellTimer.timeSinceLast = 0 sellTimer:Hide() sellTimer:SetScript( "OnUpdate", function() if not MerchantFrame:IsVisible() then sellTimer:Hide() return end sellTimer.timeSinceLast = sellTimer.timeSinceLast + arg1 if (sellTimer.timeSinceLast) > TOOLTIP_UPDATE_TIME then sellTimer.timeSinceLast = 0 local count = table.getn(sellTimer.junk) if count > 0 then local bag, slot, expected = unpack(sellTimer.junk[count]) local link = GetContainerItemLink(bag, slot) local _,_,locked = GetContainerItemInfo(bag, slot) if CursorHasItem() then sellTimer:Hide() return end if link and link == expected and not locked then PickupContainerItem(bag, slot) MerchantItemButton_OnClick("LeftButton") if CursorHasItem() then ClearCursor() end end table.remove(sellTimer.junk, count) else sellTimer:Hide() end end end ) function quick_SellJunk() sellTimer.junk = {} for bag = 0, 4 do if GetContainerNumSlots(bag) > 0 then for slot = 1, GetContainerNumSlots(bag) do local texture, itemCount, locked, quality = GetContainerItemInfo(bag, slot) if (quality == 0 or quality == 1 or quality == 2 or quality == 3 or quality == 4) then local result = quick_AutoSeller_ProcessLink(GetContainerItemLink(bag, slot)) if (result > 0) then table.insert(sellTimer.junk, {bag, slot, GetContainerItemLink(bag, slot)}) end end if (quality == -1) then local linkcolor = quick_AutoSeller_ProcessLink(GetContainerItemLink(bag, slot)) if (linkcolor == 1) then table.insert(sellTimer.junk, {bag, slot, GetContainerItemLink(bag, slot)}) end end end end end if table.getn(sellTimer.junk) > 0 then sellTimer:Show() end end function quick_quick_SellJunk_purple() sellTimer.junk = {} for bag = 0, 4 do if GetContainerNumSlots(bag) > 0 then for slot = 1, GetContainerNumSlots(bag) do local texture, itemCount, locked, quality = GetContainerItemInfo(bag, slot) if quality == 4 then local result = quick_quick_AutoSeller_ProcessLink_purple(GetContainerItemLink(bag, slot)) if (result > 0) then table.insert(sellTimer.junk, {bag, slot, GetContainerItemLink(bag, slot)}) end end end end end if table.getn(sellTimer.junk) > 0 then sellTimer:Show() end end function quick_AutoProfit_Calculate() for bag = 0, 4 do if GetContainerNumSlots(bag) > 0 then for slot = 1, GetContainerNumSlots(bag) do local texture, itemCount, locked, quality = GetContainerItemInfo(bag, slot) if (quality == 0 or quality == 1 or quality == 2 or quality == 3 or quality == 4) then local result = quick_AutoSeller_ProcessLink(GetContainerItemLink(bag, slot)) if (result > 0) then quickTooltip:SetBagItem(bag, slot) end end if (quality == -1) then local linkcolor = quick_AutoSeller_ProcessLink(GetContainerItemLink(bag, slot)) if (linkcolor == 1) then quickTooltip:SetBagItem(bag, slot) end end end end end end function quick_AutoProfit_purple() if SellerHelper_Config.HighQuality ~= 1 then return end for bag = 0, 4 do if GetContainerNumSlots(bag) > 0 then for slot = 1, GetContainerNumSlots(bag) do local texture, itemCount, locked, quality = GetContainerItemInfo(bag, slot) if quality == 4 then local result = quick_quick_AutoSeller_ProcessLink_purple(GetContainerItemLink(bag, slot)) if (result > 0) then quickTooltip:SetBagItem(bag, slot) end end end end end end function quick_AutoProfit_AddCoin() if (arg1) then totalProfit = totalProfit + arg1 end end function quick_AutoSeller_ProcessLink(link) if not link then return 0 end local color local item local name for color, item, name in string.gfind(link, "|c(%x+)|Hitem:(%d+:%d+:%d+:%d+)|h%[(.-)%]|h|r") do if ((name == "Small Furry Paw") or (name == "Torn Bear Pelt") or (name == "Soft Bushy Tail") or (name == "Vibrant Plume") or (name == "Evil Bat Eye") or (name == "Glowing Scorpid Blood")) then return 0 end if SellerHelper_Config.HighQuality == 1 then if (color == "ff9d9d9d" or color == "ffffffff" or color == "ff1eff00" or color == "ff0070dd") and name ~= "矿工锄" and name ~= "剥皮小刀" and name ~= "铁匠之锤" and name ~= "鱼竿" and name ~= "芬克的剥皮刀" and name ~= "符文布" and not string.find(name, "药水") then for i = 1, table.getn(autoProfitExceptions) do if (link == autoProfitExceptions[i]) then return 0 end end return 1 end elseif SellerHelper_Config.HighQuality ~= 1 then if (color == "ff9d9d9d") then for i = 1, table.getn(autoProfitExceptions) do if (link == autoProfitExceptions[i]) then return 0 end end return 1 end end if (color == "ffffffff") then for i = 1, table.getn(autoProfitExceptions) do if (link == autoProfitExceptions[i]) then return 1 end end return 0 end return 0 end end function quick_quick_AutoSeller_ProcessLink_purple(link) if not link then return 0 end local color local item local name for color, item, name in string.gfind(link, "|c(%x+)|Hitem:(%d+:%d+:%d+:%d+)|h%[(.-)%]|h|r") do if SellerHelper_Config.HighQuality ~= 1 then return 0 end if (color == "ffa335ee") then for i = 1, table.getn(autoProfitExceptions) do if (link == autoProfitExceptions[i]) then return 0 end end return 1 end end return 0 end
+quickTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+quickTooltip:SetScript("OnTooltipAddMoney", quick_AutoProfit_AddCoin)
+local toggle = CreateFrame("Button", "SellerHelperHighQuality", MerchantBuyBackItem, "GameMenuButtonTemplate")
+toggle:SetWidth(160); toggle:SetHeight(20)
+toggle:SetPoint("RIGHT", MerchantBuyBackItem, "LEFT", -10, -35)
+local function refresh()
+    toggle:SetText(SellerHelper_Config.HighQuality == 1 and "出售高品质物品:开" or "出售高品质物品:关")
+end
+toggle:SetScript("OnShow", refresh)
+toggle:SetScript("OnClick", function()
+    SellerHelper_Config.HighQuality = SellerHelper_Config.HighQuality == 1 and 0 or 1
+    refresh()
+end)
+local function makeButton(name, texture)
+    local b = CreateFrame("Button", name, MerchantBuyBackItem)
+    b:SetWidth(36); b:SetHeight(36)
+    b:SetNormalTexture(texture)
+    b:SetPushedTexture("Interface\\Buttons\\UI-Quickslot-Depress")
+    b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square")
+    b:SetScript("OnLeave", function() GameTooltip:Hide(); totalProfit = 0 end)
+    return b
+end
+local purple = makeButton("SellerHelperPurpleSell", "Interface\\Icons\\Spell_Shadow_ChillTouch")
+local normal = makeButton("SellerHelperQuickSell", "Interface\\Icons\\INV_Misc_Coin_02")
+purple:SetPoint("LEFT", MerchantRepairAllButton, "RIGHT", 2, 0)
+normal:SetPoint("LEFT", purple, "RIGHT", 4, 0)
+local function showValue(button, isPurple)
+    totalProfit = 0
+    quickTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+    GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
+    if isPurple then
+        GameTooltip:SetText("出售|cffa335ee史诗品质物品|r")
+        if SellerHelper_Config.HighQuality ~= 1 then
+            GameTooltip:AddLine("点击下方按钮开启高品质出售")
+            GameTooltip:Show(); return
+        end
+        quick_AutoProfit_purple()
+    else
+        GameTooltip:SetText(SellerHelper_Config.HighQuality == 1 and "快捷出售灰、白、绿、蓝品质物品" or "快捷出售灰色物品")
+        quick_AutoProfit_Calculate()
+    end
+    if totalProfit > 0 then SetTooltipMoney(GameTooltip, totalProfit) else GameTooltip:AddLine("没有可卖物品",1,1,1) end
+    GameTooltip:Show()
+end
+normal:SetScript("OnEnter", function() showValue(normal, false) end)
+purple:SetScript("OnEnter", function() showValue(purple, true) end)
+normal:SetScript("OnClick", function() GameTooltip:Hide(); quick_SellJunk() end)
+purple:SetScript("OnClick", function() if SellerHelper_Config.HighQuality == 1 then GameTooltip:Hide(); quick_SellJunk_purple() end end)
+function SellerHelper_QuickSellSetEnabled(enabled)
+    if enabled then normal:Show(); purple:Show(); toggle:Show(); refresh()
+    else normal:Hide(); purple:Hide(); toggle:Hide(); sellTimer:Hide() end
+end
+normal:Hide(); purple:Hide(); toggle:Hide()
+end
