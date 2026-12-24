@@ -2687,14 +2687,14 @@ quickLootLoader:RegisterEvent("PLAYER_LOGIN")
 quickLootLoader:SetScript("OnEvent",function()
 if not IsAddOnLoaded("Ones") or not OneBagFrame or not OneBagFramelinebankbutton then return end
 local f=CreateFrame("Button","quicklootbutton",OneBagFrame,"UIPanelCloseButton")
-f:SetNormalTexture("Interface\\Icons\\INV_Misc_Bag_08")
-f:SetPushedTexture("Interface\\Icons\\INV_Misc_Bag_08")
-f:SetWidth(40) f:SetHeight(40)
-f:SetPoint("LEFT",getglobal("OneBagFramelinebankbutton"),"RIGHT",0,0)
+f:SetNormalTexture("Interface\\Icons\\INV_Misc_Gear_01")
+f:SetPushedTexture("Interface\\Icons\\INV_Misc_Gear_01")
+f:SetWidth(30) f:SetHeight(30)
+f:SetPoint("LEFT",getglobal("OneBagFramelinebankbutton"),"RIGHT",0,-4)
 do local savedThis=this; this=f
 if IsAddOnLoaded("Ones") then
 					this:SetParent("OneBagFrame")
-					this:SetPoint("LEFT", OneBagFramelinebankbutton, "RIGHT", 0, 0)
+					this:SetPoint("LEFT", OneBagFramelinebankbutton, "RIGHT", 0, -4)
 				end
 this=savedThis end
 f:SetScript("OnEnter",function()

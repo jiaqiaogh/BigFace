@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.21");
+BigFaceChangelog_ar("便捷拾取", "背包入口使用现有齿轮图标，尺寸30×30，偏移0,-4。");
+
 BigFaceChangelog_at("2026.12.24.20");
 BigFaceChangelog_ar("便捷拾取", "原始 LUA 与 XML 界面合并，保留原有 ROLL 规则及设置。");
 
