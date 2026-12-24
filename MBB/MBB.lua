@@ -42,7 +42,8 @@ MBB_Ignore = {
 	[19] = "TimeManagerClockButton",
 	[20] = "pfMiniMapPin",
 	[21] = "BigFaceMinimapButton",
-	[22] = "FrameEditorMapButton"
+	[22] = "FrameEditorMapButton",
+	[23] = "BugSackMapButton"
 };
 
 MBB_IgnoreSize = {
