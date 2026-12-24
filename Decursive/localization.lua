@@ -3,19 +3,6 @@
 -------------------------------------------------------------------------------
 DCR_VERSION_STRING = "Decursive 1.9.0";
 
-DCR_MACRO_COMMAND  = "/decursive";
-DCR_MACRO_SHOW     = "/dcrshow";
-
-DCR_MACRO_PRADD    = "/dcrpradd";
-DCR_MACRO_PRCLEAR  = "/dcrprclear";
-DCR_MACRO_PRLIST   = "/dcrprlist";
-DCR_MACRO_PRSHOW   = "/dcrprshow";
-
-DCR_MACRO_SKADD    = "/dcrskadd";
-DCR_MACRO_SKCLEAR  = "/dcrskclear";
-DCR_MACRO_SKLIST   = "/dcrsklist";
-DCR_MACRO_SKSHOW   = "/dcrskshow";
-
 if (GetLocale() == "zhCN") then
 	DCR_MOD_NOT_ENABLED = '一键驱散功能没有开启，请在设置面板的<团队工具>中开启该功能。';
 
@@ -75,7 +62,7 @@ if (GetLocale() == "zhCN") then
 	DCR_POPULATE_LIST  = "快速弹出一键驱散列表";
 	DCR_RREMOVE_ID     = "点击移除这个玩家";
 	DCR_HIDE_MAIN      = "隐藏活动列表";
-	DCR_RESHOW_MSG     = "要重新显示活动列表，请输入/dcrshow";
+	DCR_RESHOW_MSG     = "可通过团队工具或小地图菜单重新显示活动列表";
 
 	DCR_PRINT_CHATFRAME = "在默认聊天窗口显示信息";
 	DCR_PRINT_CUSTOM    = "在独立窗口中显示";
@@ -220,7 +207,7 @@ elseif (GetLocale() == "zhTW") then
 	DCR_POPULATE_LIST  = "快速彈出一鍵驅散列表";
 	DCR_RREMOVE_ID     = "移除這個玩家";
 	DCR_HIDE_MAIN      = "隱藏活動列表";
-	DCR_RESHOW_MSG     = "爲了能夠重新顯示活動列表，請輸入/dcrshow";
+	DCR_RESHOW_MSG     = "可透過團隊工具或小地圖選單重新顯示活動列表";
 
 	DCR_PRINT_CHATFRAME = "在缺省聊天窗口顯示消息";
 	DCR_PRINT_CUSTOM    = "在這個窗口顯示消息";
@@ -365,7 +352,7 @@ else
 	DCR_POPULATE_LIST  = "Quickly populate the Decursive list";
 	DCR_RREMOVE_ID     = "Remove this player";
 	DCR_HIDE_MAIN      = "Hide live list";
-	DCR_RESHOW_MSG     = "To reshow the live list, type /dcrshow";
+	DCR_RESHOW_MSG     = "Use Raid Tools or the minimap menu to show the live list again";
 
 	DCR_PRINT_CHATFRAME = "Print messages in default chat";
 	DCR_PRINT_CUSTOM    = "Print messages in the window";

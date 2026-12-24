@@ -161,92 +161,12 @@ local Dcr_Blacklist_Array = { };
 -- init functions and configuration functions
 -------------------------------------------------------------------------------
 function Dcr_Init()
-	Dcr_debug( "Registering the slash commands");
-	SLASH_DECURSIVE1 = DCR_MACRO_COMMAND;
-	SlashCmdList["DECURSIVE"] = function(msg)
-		Dcr_Clean();
-	end
-
-	SLASH_DECURSIVEPRADD1 = DCR_MACRO_PRADD;
-	SlashCmdList["DECURSIVEPRADD"] = function(msg)
-		Dcr_AddTargetToPriorityList();
-	end
-	SLASH_DECURSIVEPRCLEAR1 = DCR_MACRO_PRCLEAR;
-	SlashCmdList["DECURSIVEPRCLEAR"] = function(msg)
-		Dcr_ClearPriorityList();
-	end
-	SLASH_DECURSIVEPRLIST1 = DCR_MACRO_PRLIST;
-	SlashCmdList["DECURSIVEPRLIST"] = function(msg)
-		Dcr_PrintPriorityList();
-	end
-	SLASH_DECURSIVEPRSHOW1 = DCR_MACRO_PRSHOW;
-	SlashCmdList["DECURSIVEPRSHOW"] = function(msg)
-		Dcr_ShowHidePriorityListUI();
-	end
-
-	SLASH_DECURSIVESKADD1 = DCR_MACRO_SKADD;
-	SlashCmdList["DECURSIVESKADD"] = function(msg)
-		Dcr_AddTargetToSkipList();
-	end
-	SLASH_DECURSIVESKCLEAR1 = DCR_MACRO_SKCLEAR;
-	SlashCmdList["DECURSIVESKCLEAR"] = function(msg)
-		Dcr_ClearSkipList();
-	end
-	SLASH_DECURSIVESKLIST1 = DCR_MACRO_SKLIST;
-	SlashCmdList["DECURSIVESKLIST"] = function(msg)
-		Dcr_PrintSkipList();
-	end
-	SLASH_DECURSIVESKSHOW1 = DCR_MACRO_SKSHOW;
-	SlashCmdList["DECURSIVESKSHOW"] = function(msg)
-		Dcr_ShowHideSkipListUI();
-	end
-	
-	SLASH_DECURSIVESHOW1 = DCR_MACRO_SHOW;
-	SlashCmdList["DECURSIVESHOW"] = function(msg)
-		Dcr_ShowHideAfflictedListUI()
-	end
-	
 	if (Dcr_vars.Show_LiveList) then
 		DecursiveAfflictedListFrame:Show();
 	else
 		DecursiveAfflictedListFrame:Hide();
 	end
-
-	-- check the spellbook once
 	Dcr_Configure();
-end
-
-function Dcr_Uninit()
-	Dcr_debug( "Unregistering the slash commands");
-	SLASH_DECURSIVE1 = nil;
-	SlashCmdList["DECURSIVE"] = nil;
-
-	SLASH_DECURSIVEPRADD1 = nil;
-	SlashCmdList["DECURSIVEPRADD"] = nil;
-
-	SLASH_DECURSIVEPRCLEAR1 = nil;
-	SlashCmdList["DECURSIVEPRCLEAR"] = nil;
-
-	SLASH_DECURSIVEPRLIST1 = nil;
-	SlashCmdList["DECURSIVEPRLIST"] = nil;
-
-	SLASH_DECURSIVEPRSHOW1 = nil;
-	SlashCmdList["DECURSIVEPRSHOW"] = nil;
-
-	SLASH_DECURSIVESKADD1 = nil;
-	SlashCmdList["DECURSIVESKADD"] = nil;
-
-	SLASH_DECURSIVESKCLEAR1 = nil;
-	SlashCmdList["DECURSIVESKCLEAR"] = nil;
-
-	SLASH_DECURSIVESKLIST1 = nil;
-	SlashCmdList["DECURSIVESKLIST"] = nil;
-
-	SLASH_DECURSIVESKSHOW1 = nil;
-	SlashCmdList["DECURSIVESKSHOW"] = nil;
-	
-	SLASH_DECURSIVESHOW1 = nil;
-	SlashCmdList["DECURSIVESHOW"] = nil;
 end
 
 -- this gets an array of units for us to check
@@ -644,12 +564,6 @@ function Dcr_ClearPriorityList()
 	end
 end
 
-function Dcr_PrintPriorityList()
-	for id, name in Dcr_vars.PriorityList do
-		Dcr_println( id.." - "..name);
-	end
-end
-
 -- skip list stuff
 function Dcr_ShowHideSkipListUI()
 	if (DecursiveSkipListFrame:IsVisible()) then
@@ -706,12 +620,6 @@ function Dcr_ClearSkipList()
 	local max = table.getn(Dcr_vars.SkipList);
 	for i = 1, max do
 		table.remove( Dcr_vars.SkipList);
-	end
-end
-
-function Dcr_PrintSkipList()
-	for id, name in Dcr_vars.SkipList do
-		Dcr_println( id.." - "..name);
 	end
 end
 
@@ -1700,8 +1608,6 @@ function Dcr_Toggle(switch)
 		Decursive:UnregisterEvent("SPELLCAST_INTERRUPTED");
 		Decursive:UnregisterEvent("SPELLCAST_STOP");
 
-		Dcr_Uninit();
-
 		DecursiveAfflictedListFrame:Hide();
 		DecursiveAfflictedFunctionFrame:Hide();
 		DecursivePriorityListFrame:Hide();
@@ -1715,40 +1621,14 @@ function Dcr_Toggle(switch)
 	end
 end
 
-function Dcr_KeyTrigger(__function)
-	if (not DCR_ENABLED) then
-		Dcr_println(DCR_MOD_NOT_ENABLED);
-		return;
-	end
-
-	__function();
-end
-
 function Dcr_OnLoad()
-	ModManagement_RegisterMod(
-		"RaidToolkit",
-		"Interface\\Icons\\INV_Bijou_Orange",
-		RAID_TOOLKIT_TITLE
-	);
-
-	ModManagement_RegisterCheckBox(
-		"RaidToolkit",
-		BINDING_HEADER_DECURSIVE,
-		nil,
-		"EnableDecursive",
-		0,
-		function (arg)
-			if (arg == 1) then
-				Dcr_Toggle(1);
-			else
-				Dcr_Toggle(nil);
-			end
-		end
-	);
+	Decursive:RegisterEvent("PLAYER_LOGIN");
 end
 
 function Dcr_OnEvent()
-	if (event == "SPELLS_CHANGED") then
+	if (event == "PLAYER_LOGIN") then
+		Decursive_Register();
+	elseif (event == "SPELLS_CHANGED") then
 		if (not arg1) then
 			-- arg1 is nil when a new spell is learned... the only time
 			-- we care about re doing the spells
