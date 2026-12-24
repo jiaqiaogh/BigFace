@@ -3247,4 +3247,166 @@ ModManagement_RegisterCheckBox("染色相关","职业染色",nil,"ClassColor",1,
 apply(BigFace_GetModVariable("染色相关","ClassColor"))
 end
 
+-- 大脸信息条
+do
+local gap=16
+local height=22
+local padding=10
+local root=CreateFrame("Frame","BigFaceInformationBar",UIParent)
+root:SetWidth(1)
+root:SetHeight(height)
+root:SetPoint("TOP",UIParent,"TOP",0,0)
+root:SetFrameStrata("MEDIUM")
+local bg=root:CreateTexture(nil,"BACKGROUND")
+bg:SetTexture(0.05,0.05,0.05,0.85)
+local center=CreateFrame("Frame",nil,root)
+center:SetHeight(height)
+center:SetWidth(1)
+center:SetPoint("CENTER",root,"CENTER",0,0)
+local centerText=center:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
+centerText:SetPoint("CENTER",center,"CENTER",0,0)
+local lists={LEFT={},RIGHT={}}
+local entries={}
+local function layout()
+    local ends={}
+    for _,side in ipairs({"LEFT","RIGHT"}) do
+        local prev=center
+        local opposite=side=="LEFT" and "RIGHT" or "LEFT"
+        local offset=side=="LEFT" and -gap or gap
+        for _,entry in ipairs(lists[side]) do
+            local frame=entry.frame
+            if frame:IsShown() then
+                frame:ClearAllPoints()
+                frame:SetPoint(opposite,prev,side,offset,0)
+                prev=frame
+            end
+        end
+        ends[side]=prev
+    end
+    bg:ClearAllPoints()
+    bg:SetPoint("TOPLEFT",ends.LEFT,"LEFT",-padding,height/2)
+    bg:SetPoint("BOTTOMRIGHT",ends.RIGHT,"RIGHT",padding,-height/2)
+end
+function BigFace_InfoBar_Register(name,side,frame)
+    if not name or entries[name] or not lists[side] or not frame or not frame.SetParent then return end
+    for _,entry in pairs(entries) do if entry.frame==frame then return end end
+    local entry={name=name,frame=frame,parent=frame:GetParent()}
+    entries[name]=entry
+    frame:SetParent(root)
+    table.insert(lists[side],entry)
+    layout()
+    return 1
+end
+function BigFace_InfoBar_Unregister(name)
+    local entry=entries[name]
+    if not entry then return end
+    for _,list in pairs(lists) do
+        for i,v in ipairs(list) do
+            if v==entry then table.remove(list,i) break end
+        end
+    end
+    entry.frame:Hide()
+    entry.frame:ClearAllPoints()
+    entry.frame:SetParent(entry.parent or UIParent)
+    entries[name]=nil
+    layout()
+end
+local labels={}
+local function add(name,side)
+    local frame=CreateFrame("Frame",nil,root)
+    frame:SetWidth(1)
+    frame:SetHeight(height)
+    local label=frame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+    label:SetPoint("CENTER",frame,"CENTER",0,0)
+    labels[name]={frame=frame,label=label}
+    BigFace_InfoBar_Register(name,side,frame)
+end
+local function set(name,value)
+    local item=labels[name]
+    item.label:SetText(value)
+    item.frame:SetWidth(math.max(1,item.label:GetStringWidth()))
+end
+-- Register from the center outward.
+add("好友","LEFT")
+add("时间","LEFT")
+add("延迟","LEFT")
+add("FPS","LEFT")
+add("耐久","LEFT")
+add("背包","RIGHT")
+add("金钱","RIGHT")
+local tip=CreateFrame("GameTooltip","BigFaceInfoDurabilityTooltip",UIParent,"GameTooltipTemplate")
+local function durability()
+    local current,maximum=0,0
+    for slot=1,19 do
+        local a,b
+        if GetInventoryItemDurability then
+            a,b=GetInventoryItemDurability(slot)
+        elseif GetInventoryItemLink("player",slot) then
+            tip:SetOwner(UIParent,"ANCHOR_NONE")
+            tip:ClearLines()
+            tip:SetInventoryItem("player",slot)
+            for i=1,tip:NumLines() do
+                local line=getglobal("BigFaceInfoDurabilityTooltipTextLeft"..i)
+                local value=line and line:GetText()
+                if value and (string.find(value,"耐久") or string.find(value,"Durability")) then
+                    local _,_,x,y=string.find(value,"(%d+)%s*/%s*(%d+)")
+                    a,b=tonumber(x),tonumber(y)
+                    if b then break end
+                end
+            end
+            tip:Hide()
+        end
+        if a and b and b>0 then current=current+a maximum=maximum+b end
+    end
+    if maximum==0 then return "--" end
+    return math.floor(current*100/maximum+0.5).."%"
+end
+local function refresh()
+    set("耐久","耐久 "..durability())
+    set("FPS",math.floor(GetFramerate()+0.5).." FPS")
+    local _,_,latency=GetNetStats()
+    set("延迟",(latency or 0).."ms")
+    local h,m=GetGameTime()
+    set("时间",string.format("%02d:%02d",h or 0,m or 0))
+    local online=0
+    for i=1,GetNumFriends() do
+        local _,_,_,_,connected=GetFriendInfo(i)
+        if connected then online=online+1 end
+    end
+    set("好友","好友 "..online)
+    local total,used=0,0
+    for bag=0,4 do
+        local count=GetContainerNumSlots(bag) or 0
+        total=total+count
+        for slot=1,count do
+            if GetContainerItemLink(bag,slot) then used=used+1 end
+        end
+    end
+    set("背包","背包 "..used.."/"..total)
+    local money=GetMoney() or 0
+    set("金钱",string.format("|cffffd700%d金|r |cffc7c7cf%d银|r |cffeda55f%d铜|r",math.floor(money/10000),math.mod(math.floor(money/100),100),math.mod(money,100)))
+    local zone=GetRealZoneText() or ""
+    local coords="--,--"
+    if not WorldMapFrame or not WorldMapFrame:IsVisible() then
+        SetMapToCurrentZone()
+        local x,y=GetPlayerMapPosition("player")
+        if x and y and (x>0 or y>0) then coords=string.format("%.1f, %.1f",x*100,y*100) end
+    end
+    centerText:SetText(zone.." ("..coords..")")
+    center:SetWidth(math.max(1,centerText:GetStringWidth()))
+    layout()
+end
+local elapsed=0
+root:SetScript("OnUpdate",function()
+    elapsed=elapsed+arg1
+    if elapsed>=1 then elapsed=0 refresh() else layout() end
+end)
+local function apply(v)
+    if v==1 or v==true then root:Show() refresh() else root:Hide() end
+end
+ModManagement_RegisterMod("大脸信息条","Interface\\Icons\\INV_Misc_Note_01","大脸信息条","",nil)
+ModManagement_RegisterCheckBox("大脸信息条","显示信息条",nil,"InfoBar",1,apply)
+apply(BigFace_GetModVariable("大脸信息条","InfoBar"))
+end
+
 end

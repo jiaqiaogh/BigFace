@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.33");
+BigFaceChangelog_ar("大脸信息条", "新增内置信息条，地图与坐标居中，左右固定间距自动布局，支持模块双向挂载。");
+
 BigFaceChangelog_at("2026.12.24.32");
 BigFaceChangelog_ar("染色相关", "修复银行染色遍历布局参数报错；萨满祭司职业颜色调整为深蓝色。");
 
