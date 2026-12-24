@@ -94,44 +94,84 @@ toggle:SetScript("OnClick", function()
     SellerHelper_Config.HighQuality = SellerHelper_Config.HighQuality == 1 and 0 or 1
     refresh()
 end)
-local function makeButton(name, texture)
-    local b = CreateFrame("Button", name, MerchantBuyBackItem)
-    b:SetWidth(36); b:SetHeight(36)
-    b:SetNormalTexture(texture)
-    b:SetPushedTexture("Interface\\Buttons\\UI-Quickslot-Depress")
-    b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square")
-    b:SetScript("OnLeave", function() GameTooltip:Hide(); totalProfit = 0 end)
-    return b
+local rotation, rotrate = 0, 0
+function SellerHelper_QuickModelReset()
+    SellerHelperTreasureModel:SetModel("World/Generic/PassiveDoodads/TreasurePiles/GoldPileLarge01.m2")
+    SellerHelperTreasureModel:SetScale(1)
+    SellerHelperTreasureModel:SetPosition(-1, -.5, 0)
+    rotation = 0
 end
-local purple = makeButton("SellerHelperPurpleSell", "Interface\\Icons\\Spell_Shadow_ChillTouch")
-local normal = makeButton("SellerHelperQuickSell", "Interface\\Icons\\INV_Misc_Coin_02")
-purple:SetPoint("LEFT", MerchantRepairAllButton, "RIGHT", 2, 0)
-normal:SetPoint("LEFT", purple, "RIGHT", 4, 0)
-local function showValue(button, isPurple)
+function SellerHelper_QuickModelRotate(elapsed)
+    if rotrate > 0 then rotation = rotation + elapsed * rotrate end
+    SellerHelperTreasureModel:SetRotation(rotation)
+end
+function SellerHelper_QuickEnter(isPurple)
     totalProfit = 0
     quickTooltip:SetOwner(UIParent, "ANCHOR_NONE")
-    GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
+    GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
     if isPurple then
-        GameTooltip:SetText("出售|cffa335ee史诗品质物品|r")
         if SellerHelper_Config.HighQuality ~= 1 then
-            GameTooltip:AddLine("点击下方按钮开启高品质出售")
-            GameTooltip:Show(); return
+            GameTooltip:AddLine("出售|cffa335ee史诗品质物品|cffffffff:未开启")
+            GameTooltip:AddLine("点击下方按钮可开启快捷出售高品质物品")
+            GameTooltip:Show()
+            return
         end
         quick_AutoProfit_purple()
+        GameTooltip:AddLine("出售|cffa335ee史诗品质物品|cffffffff:已开启")
     else
-        GameTooltip:SetText(SellerHelper_Config.HighQuality == 1 and "快捷出售灰、白、绿、蓝品质物品" or "快捷出售灰色物品")
+        rotrate = .6
         quick_AutoProfit_Calculate()
+        if SellerHelper_Config.HighQuality == 1 then
+            GameTooltip:SetText("可快捷出售以下品质物品")
+            GameTooltip:AddLine("|Cff9d9d9d粗糙品质物品\n|Cffffffff普通品质物品\n|cff1eff00优秀品质物品\n|cff0070dd精良品质物品")
+        else
+            GameTooltip:SetText("只出售粗糙品质物品")
+            GameTooltip:AddLine("点击下方按钮可开启快捷出售高品质物品")
+        end
     end
-    if totalProfit > 0 then SetTooltipMoney(GameTooltip, totalProfit) else GameTooltip:AddLine("没有可卖物品",1,1,1) end
+    if totalProfit > 0 then
+        SetTooltipMoney(GameTooltip, totalProfit)
+    else
+        GameTooltip:AddLine("你的背包里没有可卖物品", 1.0, 1.0, 1.0, 1)
+        if not isPurple then rotrate = 0 end
+    end
     GameTooltip:Show()
 end
-normal:SetScript("OnEnter", function() showValue(normal, false) end)
-purple:SetScript("OnEnter", function() showValue(purple, true) end)
-normal:SetScript("OnClick", function() GameTooltip:Hide(); quick_SellJunk() end)
-purple:SetScript("OnClick", function() if SellerHelper_Config.HighQuality == 1 then GameTooltip:Hide(); quick_SellJunk_purple() end end)
-function SellerHelper_QuickSellSetEnabled(enabled)
-    if enabled then normal:Show(); purple:Show(); toggle:Show(); refresh()
-    else normal:Hide(); purple:Hide(); toggle:Hide(); sellTimer:Hide() end
+function SellerHelper_QuickLeave(isPurple)
+    GameTooltip:Hide()
+    totalProfit = 0
+    if not isPurple then rotrate = 0 end
 end
-normal:Hide(); purple:Hide(); toggle:Hide()
+function SellerHelper_QuickClick(isPurple)
+    if totalProfit > 0 then GameTooltip:Hide() end
+    if isPurple then
+        if SellerHelper_Config.HighQuality == 1 then quick_SellJunk_purple() end
+    else
+        rotrate = 0
+        quick_SellJunk()
+    end
+end
+function SellerHelper_QuickLayout()
+    MerchantRepairText:SetText("")
+    MerchantRepairAllButton:SetPoint("BOTTOMRIGHT", MerchantFrame, "BOTTOMLEFT", 95, 91)
+    SellerHelperPurpleSell:SetPoint("LEFT", MerchantRepairAllButton, "RIGHT", 2, 0)
+    SellerHelperQuickSell:SetPoint("LEFT", SellerHelperPurpleSell, "RIGHT", 4, 0)
+    SellerHelperTreasureModel:SetPoint("CENTER", SellerHelperQuickSell, "CENTER", 0, 0)
+end
+function SellerHelper_QuickSellSetEnabled(enabled)
+    if enabled then
+        SellerHelperPurpleSell:Show()
+        SellerHelperQuickSell:Show()
+        SellerHelperTreasureModel:Show()
+        toggle:Show()
+        refresh()
+    else
+        SellerHelperPurpleSell:Hide()
+        SellerHelperQuickSell:Hide()
+        SellerHelperTreasureModel:Hide()
+        toggle:Hide()
+        sellTimer:Hide()
+    end
+end
+toggle:Hide()
 end
