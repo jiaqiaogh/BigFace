@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.34");
+BigFaceChangelog_ar("信息条背景", "背景改为55%不透明度，左右各40像素渐变至完全透明，保持原有布局与挂载机制。");
+
 BigFaceChangelog_at("2026.12.24.33");
 BigFaceChangelog_ar("大脸信息条", "新增内置信息条，地图与坐标居中，左右固定间距自动布局，支持模块双向挂载。");
 
