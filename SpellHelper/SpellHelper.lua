@@ -23,6 +23,7 @@ local function spellList()
 end
 local queue, buttons = {}, {}
 local preview
+local panel
 local function refreshIcons()
     local count=math.min(6,table.getn(preview or queue))
     for i=1,6 do
@@ -62,7 +63,7 @@ local function dismiss(button, pickup)
     GameTooltip:Hide()
     refreshIcons()
 end
-local panel=CreateFrame("Frame","LittleFeatureSpellHelperIcons",UIParent)
+panel=CreateFrame("Frame","LittleFeatureSpellHelperIcons",UIParent)
 panel:SetWidth(240); panel:SetHeight(40)
 panel:SetPoint("CENTER",UIParent,"CENTER",0,-200)
 panel:SetFrameStrata("LOW")
