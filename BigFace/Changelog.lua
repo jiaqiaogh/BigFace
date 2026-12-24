@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.08");
+BigFaceChangelog_ar("功能增强", "新增放弃任务免弹窗、附魔免弹窗与分解自动入包、界面设置优化、快捷键增强、社交增强、施法条倒计时。");
+
 BigFaceChangelog_at("2026.12.24.07");
 BigFaceChangelog_ar("功能增强", "BUFF判断界面改用 LUA 创建，删除独立 XML，增加首行功能行号索引。");
 
