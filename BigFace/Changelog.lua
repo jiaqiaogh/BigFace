@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.25");
+BigFaceChangelog_ar("装备品质染色", "新增人物装备、背包及银行品质边框，独立开关，3像素边框。");
+
 BigFaceChangelog_at("2026.12.24.24");
 BigFaceChangelog_ar("任务相关", "滑条档位文字简化为关闭、单个任务、全部任务。");
 
