@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.10");
+BigFaceChangelog_ar("鼠标提示", "美化功能迁移至 zTip，大脸功能增强移除对应实现。");
+
 BigFaceChangelog_at("2026.12.24.09");
 BigFaceChangelog_ar("鼠标提示", "合并鼠标信息提示框美化，挂靠鼠标提示设置。");
 
