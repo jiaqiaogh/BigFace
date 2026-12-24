@@ -42,16 +42,11 @@ function BigFace_RightClickEnhance(bag, slot, onself)
         return
     elseif visible(AuctionFrame) and enabled("Auction") then
         if not GetContainerItemLink(bag, slot) or CursorHasItem() then return end
-        if not visible(AuctionsFrame) and AuctionFrameTab3 then
+        if not visible(AuctionFrameAuctions) and AuctionFrameTab3 then
             AuctionFrameTab3:Click()
         end
-        if visible(AuctionsFrame) and ClickAuctionSellItemButton and GetAuctionSellItemInfo and not GetAuctionSellItemInfo() then
-            PickupContainerItem(bag, slot)
-            if CursorHasItem() then
-                ClickAuctionSellItemButton()
-                ClearCursor()
-            end
-        end
+        PickupContainerItem(bag, slot)
+        ClickAuctionSellItemButton()
         return
     end
     return originalUseContainerItem(bag, slot, onself)
