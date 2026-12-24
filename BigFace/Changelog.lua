@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.20");
+BigFaceChangelog_ar("便捷拾取", "原始 LUA 与 XML 界面合并，保留原有 ROLL 规则及设置。");
+
 BigFaceChangelog_at("2026.12.24.19");
 BigFaceChangelog_ar("便捷穿戴", "统一开关控制穿戴、卸装箭头及一键卸装，关闭时立即停止卸装队列。");
 
