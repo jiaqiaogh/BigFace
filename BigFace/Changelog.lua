@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.23");
+BigFaceChangelog_ar("任务相关", "修正滑条档位文字及通告勾选项布局。");
+
 BigFaceChangelog_at("2026.12.24.22");
 BigFaceChangelog_ar("任务相关", "合入自动交接任务及任务进度通告，独立注册三档滑条和勾选项。");
 
