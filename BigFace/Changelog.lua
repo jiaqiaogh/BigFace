@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.27");
+BigFaceChangelog_ar("装备品质染色", "渐变贴图改用 ADD 混合模式，修复物品图标被黑色区域遮挡。");
+
 BigFaceChangelog_at("2026.12.24.26");
 BigFaceChangelog_ar("装备品质染色", "复用客户端低血量渐变贴图，品质颜色圆角内扩散，静态显示。");
 

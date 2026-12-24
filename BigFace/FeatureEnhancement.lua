@@ -2888,7 +2888,7 @@ local function paint(button,quality)
         edge:SetAllPoints(button)
         edge:SetTexture("Interface\\FullScreenTextures\\LowHealth")
         edge:SetDesaturated(true)
-        edge:SetBlendMode("BLEND")
+        edge:SetBlendMode("ADD")
         edges={edge}
         borders[button]=edges
     end
