@@ -1,4 +1,4 @@
--- 功能目录：重置重载 2-24、119-122 行；BUFF判断 26-111、118 行；右键增强 126-180、114-117 行；NPC对话框居中 182-194 行；公共初始化 113-123、125-197 行；放弃任务免弹窗 200-203 行；附魔免弹窗&分解自动入包 205-208 行；界面设置优化 210-214 行；快捷键增强 216-219 行；社交增强 221-224 行；施法条倒计时 226-229 行；物品绑定&销毁免弹窗 231-234 行；自动摧毁 236-282 行；自动接受复活&灵魂医者免弹窗 284-287 行；自动接受术士召唤 289-292 行；自动下马 294-297 行
+-- 功能目录：重置重载 2-24、119-122 行；BUFF判断 26-111、118 行；右键增强 126-180、114-117 行；NPC对话框居中 182-194 行；公共初始化 113-123、125-197 行；放弃任务免弹窗 200-203 行；附魔免弹窗&分解自动入包 205-208 行；界面设置优化 210-214 行；快捷键增强 216-219 行；社交增强 221-224 行；施法条倒计时 226-229 行；物品绑定&销毁免弹窗 231-234 行；自动摧毁 236-282、299-312 行；自动接受复活&灵魂医者免弹窗 284-287 行；自动接受术士召唤 289-292 行；自动下马 294-297 行
 local function BigFace_InitResetReload()
 local button = CreateFrame("Button", nil, ChatFrame1)
 button:SetWidth(35)
@@ -294,6 +294,21 @@ end
 -- 自动下马
 do
 local function AutoDismount() AutoDismountTooltip = CreateFrame("GameTooltip", "AutoDismountTooltip", nil, "GameTooltipTemplate") AutoDismountTooltip:SetOwner(UIParent, "ANCHOR_NONE") local counter = 0 local tooltipfind1 = "又慢又稳" local tooltipfind2 = "速度提高" while GetPlayerBuff(counter) >= 0 do local index, untilCancelled = GetPlayerBuff(counter) AutoDismountTooltip:SetPlayerBuff(index) local desc = AutoDismountTooltipTextLeft2:GetText() if desc then if string.find(desc, tooltipfind1) or string.find(desc, tooltipfind2) then CancelPlayerBuff(counter) return end end counter = counter + 1 end end local f = CreateFrame("frame") f:SetScript("OnEvent", function() if event == "UI_ERROR_MESSAGE" then if string.find(arg1, "骑乘状态") or string.find(arg1, "请先下来") then UIErrorsFrame:Clear() AutoDismount() end end end) ModManagement_RegisterCheckBox("大脸增强", "自动下马", nil, "自动下马", 1, function(arg) if arg == 1 then f:RegisterEvent("UI_ERROR_MESSAGE") else f:UnregisterEvent("UI_ERROR_MESSAGE") end end)
+end
+
+-- 自动摧毁：原始背包物品提示
+do
+local originalSetBagItem = GameTooltip.SetBagItem
+local function appendDestroyHint(bag, slot, ...)
+    if bag and bag >= 0 and bag <= 4 and slot and GetContainerItemLink(bag, slot) then
+        GameTooltip:AddLine("SHIFT+右键:添加到自动销毁列表", 0, 0.93, 0.93)
+        GameTooltip:AddLine("ALT+左键:销毁物品", 1, 0.4, 0.4)
+    end
+    return unpack(arg, 1, arg.n)
+end
+GameTooltip.SetBagItem = function(self, bag, slot)
+    return appendDestroyHint(bag, slot, originalSetBagItem(self, bag, slot))
+end
 end
 
 end

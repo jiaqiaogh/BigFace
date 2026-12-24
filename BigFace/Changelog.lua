@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.13");
+BigFaceChangelog_ar("自动摧毁", "原始背包物品提示框增加 SHIFT+右键与 ALT+左键操作提示。");
+
 BigFaceChangelog_at("2026.12.24.12");
 BigFaceChangelog_ar("自动摧毁", "恢复上传原始 LUA，独立注册设置项目，原 XML 等效转换为 LUA；其余四项恢复原始代码。");
 
