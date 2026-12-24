@@ -1,0 +1,22 @@
+## Interface: 11200
+## Title: |CFF99FF99大脸插件:|R物品数据库[3.9.0.1003-2026.12.23]
+## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\Informant" |CFF00BB00家雀制作(QQ:183855152)
+
+## OptionalDeps: BigFace
+## SavedVariables: InformantConfig, ItemLinkRecolorSavedVars, InventoryCounterDB
+
+TinyMoneyFrame.xml
+Tooltip.xml
+
+InfStrings.lua
+InfLocale.lua
+Informant.lua
+InfData.lua
+Informant.xml
+
+ShaguInventory.lua
+ItemLinkRecolor.xml
+
+Minimap.lua
+Menu.lua
+Settings.lua
