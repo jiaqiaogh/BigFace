@@ -1,4 +1,4 @@
--- 功能目录：重置重载 2-24、119-122 行；BUFF判断 26-111、118 行；右键增强 127-182、114-117 行；NPC对话框居中 184-196 行；公共初始化 113-123、125-199 行；放弃任务免弹窗 202-205 行；附魔免弹窗&分解自动入包 207-210 行；界面设置优化 212-216 行；快捷键增强 218-221 行；社交增强 223-226 行；施法条倒计时 228-231 行；物品绑定&销毁免弹窗 233-236 行；自动摧毁 238-284、301-315 行；自动接受复活&灵魂医者免弹窗 286-289 行；自动接受术士召唤 291-294 行；自动下马 296-299 行；便捷穿戴 317-410 行；便捷卸装 412-549 行；便捷拾取 551-2716 行
+-- 功能目录：重置重载 2-24、119-122 行；BUFF判断 26-111、118 行；右键增强 127-182、114-117 行；NPC对话框居中 184-196 行；公共初始化 113-123、125-199 行；放弃任务免弹窗 202-205 行；附魔免弹窗&分解自动入包 207-210 行；界面设置优化 212-216 行；快捷键增强 218-221 行；社交增强 223-226 行；施法条倒计时 228-231 行；物品绑定&销毁免弹窗 233-236 行；自动摧毁 238-284、301-315 行；自动接受复活&灵魂医者免弹窗 286-289 行；自动接受术士召唤 291-294 行；自动下马 296-299 行；便捷穿戴 317-410 行；便捷卸装 412-549 行；便捷拾取 551-2716 行；任务相关 2718-2866 行
 local function BigFace_InitResetReload()
 local button = CreateFrame("Button", nil, ChatFrame1)
 button:SetWidth(35)
@@ -2713,6 +2713,156 @@ if QuickLootMainFrame:IsShown() then
 				end
 end)
 end)
+end
+
+-- 任务相关
+do
+local category="任务相关"
+local addon=CreateFrame("Frame")
+addon.completedQuests={}
+addon.incompleteQuests={}
+function addon:stripText(text)
+    if not text then return end
+    text=string.gsub(text,'|c%x%x%x%x%x%x%x%x(.-)|r','%1')
+    text=string.gsub(text,'%[.*%]%s*','')
+    text=string.gsub(text,'(.+) %(.+%)','%1')
+    return text
+end
+function addon:GOSSIP_SHOW()
+    for i=1,32 do
+        local button=getglobal('GossipTitleButton'..i)
+        if button and button:IsVisible() then
+            local text=addon:stripText(button:GetText())
+            if button.type=='Available' then button:Click()
+            elseif button.type=='Active' and addon.completedQuests[text] then button:Click() end
+        end
+    end
+end
+function addon:QUEST_COMPLETE()
+    if GetNumQuestChoices()<=1 then QuestFrameCompleteQuestButton:Click() end
+end
+function addon:QUEST_DETAIL() AcceptQuest() end
+function addon:QUEST_GREETING()
+    for i=1,32 do
+        local button=getglobal('QuestTitleButton'..i)
+        if button and button:IsVisible() then
+            local text=addon:stripText(button:GetText())
+            if addon.completedQuests[text] or not addon.incompleteQuests[text] then button:Click() end
+        end
+    end
+end
+function addon:QUEST_LOG_UPDATE()
+    local startEntry=GetQuestLogSelection()
+    local numEntries=GetNumQuestLogEntries()
+    addon.completedQuests={}
+    addon.incompleteQuests={}
+    for i=1,numEntries do
+        SelectQuestLogEntry(i)
+        local title,_,_,_,_,_,isComplete=GetQuestLogTitle(i)
+        local noObjectives=GetNumQuestLeaderBoards(i)==0
+        if title then
+            if isComplete or noObjectives then addon.completedQuests[title]=true
+            else addon.incompleteQuests[title]=true end
+        end
+    end
+    SelectQuestLogEntry(startEntry)
+end
+function addon:QUEST_PROGRESS()
+    if IsQuestCompletable() then CompleteQuest() end
+end
+addon:SetScript("OnEvent",function()
+    local handler=addon[event]
+    if handler then handler(addon,arg1,arg2,arg3,arg4,arg5,arg6,arg7,arg8,arg9) end
+end)
+local function applyMode(mode)
+    addon:UnregisterAllEvents()
+    if mode>=1 then
+        addon:RegisterEvent("QUEST_DETAIL")
+        addon:RegisterEvent("QUEST_PROGRESS")
+        addon:RegisterEvent("QUEST_COMPLETE")
+    end
+    if mode==2 then
+        addon:RegisterEvent("GOSSIP_SHOW")
+        addon:RegisterEvent("QUEST_GREETING")
+        addon:RegisterEvent("QUEST_LOG_UPDATE")
+        addon:QUEST_LOG_UPDATE()
+    end
+end
+local patterns={}
+if GetLocale()=="zhCN" then
+    patterns={"^(.+): %s*[-%d]+%s*/%s*[-%d]+%s*$","^(.+)%(已完成%)%s$","^(.+)完成。$","^获得经验值.+$","^发现.+$","^(.+)%(完成%)%s$","^接受任务：.+$"}
+end
+local announcer={}
+local events=CreateFrame("Frame")
+function announcer:Print(msg) DEFAULT_CHAT_FRAME:AddMessage(msg) end
+function announcer:CHAT_MSG_ADDON(prefix,message,mode,sender)
+    if prefix=="QuestAnnouncer" and message~=nil and mode=="PARTY" and sender~=UnitName("player") then
+        local display=self.db.profile.displayt
+        if display=="ui" or display=="both" then UIErrorsFrame:AddMessage(sender..": "..message,0.75,1.0,0.5,1.0,UIERRORS_HOLD_TIME) end
+        if display=="chat" or display=="both" then self:Print(sender..": "..message) end
+    end
+end
+function announcer:CHAT_MSG_SYSTEM(message)
+    local chatType=GetNumPartyMembers()==0 and "SAY" or "PARTY"
+    for _,value in ipairs(patterns) do
+        if string.find(message,value) then SendChatMessage(message,chatType) break end
+    end
+end
+function announcer:UI_INFO_MESSAGE(message)
+    local chatType=GetNumPartyMembers()==0 and "SAY" or "PARTY"
+    if self.db.profile.showDebug then self:Print(message) end
+    local kind=self.db.profile.announcet
+    if kind=="chat" or kind=="both" then SendChatMessage(message,chatType) end
+end
+QuestAnnouncerDB=QuestAnnouncerDB or {}
+QuestAnnouncerDB.profile=QuestAnnouncerDB.profile or (QuestAnnouncerDB.profiles and QuestAnnouncerDB.profiles.Default) or {}
+announcer.db=QuestAnnouncerDB
+for k,v in pairs({showDebug=false,announcet="chat",displayt="chat"}) do
+    if announcer.db.profile[k]==nil then announcer.db.profile[k]=v end
+end
+events:SetScript("OnEvent",function()
+    if BigFace_GetModVariable(category,"QuestAnnouncer")==1 then announcer[event](announcer,arg1,arg2,arg3,arg4) end
+end)
+events:RegisterEvent("CHAT_MSG_ADDON")
+events:RegisterEvent("UI_INFO_MESSAGE")
+events:RegisterEvent("CHAT_MSG_SYSTEM")
+local panel=CreateFrame("Frame","BigFaceQuestOptions",ModManagementFrame)
+panel:SetWidth(280) panel:SetHeight(90)
+panel:Hide()
+local slider=CreateFrame("Slider","BigFaceQuestModeSlider",panel,"OptionsSliderTemplate")
+slider:SetWidth(240) slider:SetHeight(16)
+slider:SetPoint("TOPLEFT",panel,"TOPLEFT",10,-25)
+slider:SetMinMaxValues(0,2)
+slider:SetValueStep(1)
+BigFaceQuestModeSliderLow:SetText("关闭")
+BigFaceQuestModeSliderHigh:SetText("交接全部任务")
+local middle=panel:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
+middle:SetPoint("TOP",slider,"BOTTOM",0,-3)
+middle:SetText("交接单个任务")
+local labels={[0]="关闭",[1]="交接单个任务",[2]="交接全部任务"}
+local mode=BigFace_GetModVariable(category,"AutoQuest")
+if mode~=0 and mode~=1 and mode~=2 then mode=2 end
+BigFace_SetModVariable(category,"AutoQuest",mode)
+slider:SetValue(mode)
+BigFaceQuestModeSliderText:SetText("自动交接任务: "..labels[mode])
+slider:SetScript("OnValueChanged",function()
+    local value=math.floor(this:GetValue()+0.5)
+    BigFace_SetModVariable(category,"AutoQuest",value)
+    BigFaceQuestModeSliderText:SetText("自动交接任务: "..labels[value])
+    applyMode(value)
+end)
+local check=CreateFrame("CheckButton","BigFaceQuestAnnounceCheck",panel,"UICheckButtonTemplate")
+check:SetPoint("TOPLEFT",panel,"TOPLEFT",0,-58)
+BigFaceQuestAnnounceCheckText:SetText("通告任务进度")
+local enabled=BigFace_GetModVariable(category,"QuestAnnouncer")
+if enabled==nil then enabled=1 end
+BigFace_SetModVariable(category,"QuestAnnouncer",enabled)
+check:SetChecked(enabled)
+check:SetScript("OnClick",function()
+    BigFace_SetModVariable(category,"QuestAnnouncer",this:GetChecked() and 1 or 0)
+end)
+ModManagement_RegisterMod(category,"Interface\\Icons\\INV_Misc_Note_01",category,"",nil,"BigFaceQuestOptions")
+applyMode(mode)
 end
 
 end

@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.22");
+BigFaceChangelog_ar("任务相关", "合入自动交接任务及任务进度通告，独立注册三档滑条和勾选项。");
+
 BigFaceChangelog_at("2026.12.24.21");
 BigFaceChangelog_ar("便捷拾取", "背包入口使用现有齿轮图标，尺寸30×30，偏移0,-4。");
 
