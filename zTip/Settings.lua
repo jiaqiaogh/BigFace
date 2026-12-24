@@ -15,6 +15,7 @@ loader:SetScript("OnEvent",function()
         ModManagement_RegisterMod("zTip",texture,title,"",nil)
         ModManagement_RegisterCheckBox("zTip",caption,nil,"UseDefault",0,apply)
         BigFace_SetModVariable("zTip","UseDefault",db.UseDefault)
+        if BigFace_RegisterTooltipEnhancement then BigFace_RegisterTooltipEnhancement() end
     else
         local icon=LittleFeature_CreateMapButton("zTip",texture,title)
         LittleFeature_EnableMapPosition(icon,db,225)

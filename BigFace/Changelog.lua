@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.09");
+BigFaceChangelog_ar("鼠标提示", "合并鼠标信息提示框美化，挂靠鼠标提示设置。");
+
 BigFaceChangelog_at("2026.12.24.08");
 BigFaceChangelog_ar("功能增强", "新增放弃任务免弹窗、附魔免弹窗与分解自动入包、界面设置优化、快捷键增强、社交增强、施法条倒计时。");
 
