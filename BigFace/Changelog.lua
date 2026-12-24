@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.14");
+BigFaceChangelog_ar("自动摧毁", "追加操作提示后刷新原始 Tooltip 高度，修复文字越界。");
+
 BigFaceChangelog_at("2026.12.24.13");
 BigFaceChangelog_ar("自动摧毁", "原始背包物品提示框增加 SHIFT+右键与 ALT+左键操作提示。");
 
