@@ -483,33 +483,9 @@ end
 -------------------------------------------------------------------------------
 
 function DamageMetersFrame_OnLoad()
-	-- Moved by Sharak@NGAcn.com
-	-- The codes locate here has been moved to function DamageMeters_Initialize on DamageMeters_Additional.lua
 	DamageMeters_FixPatterns();
-
-	-- Set default options.  Variable loading from SavedVars happens after OnLoad.
 	DamageMeters_SetDefaultOptions();
-
-	ModManagement_RegisterMod(
-		"RaidToolkit",
-		"Interface\\Icons\\INV_Bijou_Orange",
-		RAID_TOOLKIT_TITLE
-	);
-
-	ModManagement_RegisterCheckBox(
-		"RaidToolkit",
-		DAMAGE_METER_ENABLE_TEXT,
-		nil,
-		"EnableDamageMeter",
-		0,
-		function (arg)
-			if (arg == 1) then
-				DamageMeters_On();
-			else
-				DamageMeters_Off();
-			end
-		end
-	);
+	DamageMetersFrame:RegisterEvent("PLAYER_LOGIN");
 end
 
 function DamageMeters_RegisterEvents(frame)
@@ -2910,25 +2886,7 @@ function DamageMeters_DoPlayerReport(player, destination)
 end
 
 function DamageMeters_PrintHelp(command)
-	local index, help;
-	for index, help in DamageMeters_helpTable do
-		if (1 == string.find(help, "dm"..command)) then
-			DMPrint(help);
-			return;
-		end
-	end
-end
-
-function DamageMeters_ListCommands()
-	local index, help;
-	for index, help in DamageMeters_helpTable do
-		DMPrint(help);
-	end
-end
-
-function DamageMeters_Help()
-	DamageMeters_ShowVersion();
-	DMPrint(DM_MSG_HELP);
+	-- Original command-help output is disabled.
 end
 
 -- /script DM_MemInfo();
@@ -4504,7 +4462,7 @@ end
 
 function DamageMetersBar_ToggleShow()
 	if (DamageMetersFrame:IsVisible()) then
-		DMPrint(DM_MSG_HOWTOSHOW);
+		-- Use the information bar or menu to show the panel.
 	end
 
 	DamageMeters_ToggleShow();
@@ -4602,7 +4560,7 @@ function DamageMeters_SyncReport()
 	--local channelName = GetChannelName(DamageMeters_syncChannel)	
 	--SendChatMessage(DamageMeters_SYNCSTART, "CHANNEL", nil, channelName);
 	--Telepathy.sendMessage(DamageMeters_SYNC_ID, DamageMeters_SYNCSTART, "RAID");
-	ChatThrottleLib:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, DamageMeters_SYNCSTART, "RAID");
+	DamageMetersSyncQueue:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, DamageMeters_SYNCSTART, "RAID");
 
 	DamageMeters_DoSyncReport();
 
@@ -4812,7 +4770,7 @@ function DamageMeters_SyncRequest()
 	end
 	--SendChatMessage(msg, "CHANNEL", nil, GetChannelName(DamageMeters_syncChannel));
 	--Telepathy.sendMessage(DamageMeters_SYNC_ID, msg, "RAID");
-	ChatThrottleLib:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, msg, "RAID");
+	DamageMetersSyncQueue:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, msg, "RAID");
 end
 
 function DamageMeters_SyncClear()
@@ -4831,7 +4789,7 @@ function DamageMeters_SyncClear()
 	end
 	--SendChatMessage(msg, "CHANNEL", nil, GetChannelName(DamageMeters_syncChannel));
 	--Telepathy.sendMessage(DamageMeters_SYNC_ID, msg, "RAID");
-	ChatThrottleLib:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, msg, "RAID");
+	DamageMetersSyncQueue:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, msg, "RAID");
 end
 
 function DamageMeters_CheckSyncChan(bSilent)
@@ -4846,14 +4804,14 @@ function DamageMeters_SyncPingRequest()
 	DMPrint(DM_MSG_PINGING);
 	--SendChatMessage(DamageMeters_SYNCPINGREQ, "CHANNEL", nil, GetChannelName(DamageMeters_syncChannel));
 	--Telepathy.sendMessage(DamageMeters_SYNC_ID, DamageMeters_SYNCPINGREQ, "RAID");
-	ChatThrottleLib:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, DamageMeters_SYNCPINGREQ, "RAID");
+	DamageMetersSyncQueue:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, DamageMeters_SYNCPINGREQ, "RAID");
 end
 
 function DamageMeters_SyncPause()
 	DMPrint(DM_MSG_SYNCPAUSEREQ);
 	--SendChatMessage(DamageMeters_SYNCPAUSEREQ, "CHANNEL", nil, GetChannelName(DamageMeters_syncChannel));
 	--Telepathy.sendMessage(DamageMeters_SYNC_ID, DamageMeters_SYNCPAUSEREQ, "RAID");
-	ChatThrottleLib:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, DamageMeters_SYNCPAUSEREQ, "RAID");
+	DamageMetersSyncQueue:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, DamageMeters_SYNCPAUSEREQ, "RAID");
 
 	if (DM_Pause_Pause ~= DamageMeters_pauseState) then
 		DamageMeters_pauseState = DM_Pause_Paused;
@@ -4871,7 +4829,7 @@ function DamageMeters_SyncUnpause(silent, details)
 	end
 	--SendChatMessage(msg, "CHANNEL", nil, GetChannelName(DamageMeters_syncChannel));
 	--Telepathy.sendMessage(DamageMeters_SYNC_ID, msg, "RAID");
-	ChatThrottleLib:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, msg, "RAID");
+	DamageMetersSyncQueue:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, msg, "RAID");
 
 	if (DM_Pause_Not ~= DamageMeters_pauseState) then
 		DamageMeters_pauseState = DM_Pause_Not;
@@ -4885,7 +4843,7 @@ function DamageMeters_SyncReady()
 		DMPrint(DM_MSG_SYNCREADYREQ);
 		--SendChatMessage(DamageMeters_SYNCREADYREQ, "CHANNEL", nil, GetChannelName(DamageMeters_syncChannel));
 		--Telepathy.sendMessage(DamageMeters_SYNC_ID, DamageMeters_SYNCREADYREQ, "RAID");
-		ChatThrottleLib:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, DamageMeters_SYNCREADYREQ, "RAID");
+		DamageMetersSyncQueue:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, DamageMeters_SYNCREADYREQ, "RAID");
 	end
 end
 --[[
@@ -4901,7 +4859,7 @@ function DamageMeters_SyncKick(arg1)
 
 	--SendChatMessage(DamageMeters_SYNCKICK.." "..arg1, "CHANNEL", nil, GetChannelName(DamageMeters_syncChannel));
 	--Telepathy.sendMessage(DamageMeters_SYNC_ID, DamageMeters_SYNCKICK.." "..arg1, "RAID");
-	ChatThrottleLib:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, DamageMeters_SYNCKICK.." "..arg1, "RAID");
+	DamageMetersSyncQueue:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, DamageMeters_SYNCKICK.." "..arg1, "RAID");
 end
 ]]--
 function DamageMeters_SyncEmote(arg1)
@@ -4941,7 +4899,7 @@ function DamageMeters_SyncEmote(arg1)
 	local msg = DamageMeters_SYNCEMOTE.." <"..player.."> "..message;
 	--SendChatMessage(msg, "CHANNEL", nil, GetChannelName(DamageMeters_syncChannel));
 	--Telepathy.sendMessage(DamageMeters_SYNC_ID, msg, "RAID");
-	ChatThrottleLib:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, msg, "RAID");
+	DamageMetersSyncQueue:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, msg, "RAID");
 
 	if (player ~= "") then
 		DMPrint("[DME -> "..player.."] "..UnitName("Player").." "..message, DamageMeters_SYNCEMOTECOLOR);
@@ -4975,7 +4933,7 @@ function DamageMeters_SyncPingReply(pinger)
 	msg = msg..">";
 	--SendChatMessage(msg, "CHANNEL", nil, GetChannelName(DamageMeters_syncChannel));
 	--Telepathy.sendMessage(DamageMeters_SYNC_ID, msg, "RAID");
-	ChatThrottleLib:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, msg, "RAID");
+	DamageMetersSyncQueue:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, msg, "RAID");
 end
 
 function DamageMeters_AddNewPlayerComplete(tableIndex, playerName, relationship)
@@ -5395,7 +5353,7 @@ function DamageMeters_SendSyncMsg(arg1)
 	local msg = DamageMeters_SYNCMSG.." "..arg1;
 	--SendChatMessage(msg, "CHANNEL", nil, GetChannelName(DamageMeters_syncChannel));
 	--Telepathy.sendMessage(DamageMeters_SYNC_ID, msg, "RAID", nil, "BULK")
-	ChatThrottleLib:SendAddonMessage("BULK", DamageMeters_SYNC_ID, msg, "RAID");
+	DamageMetersSyncQueue:SendAddonMessage("BULK", DamageMeters_SYNC_ID, msg, "RAID");
 end
 
 function DamageMeters_ToggleMaxBars(bSilent)
@@ -5682,7 +5640,7 @@ function DamageMeters_ProcessMessages()
 				sent = sent + 1;
 				--SendChatMessage(DamageMeters_syncMsgQueue[1], "CHANNEL", nil, GetChannelName(DamageMeters_syncChannel));
 				--Telepathy.sendMessage(DamageMeters_SYNC_ID, DamageMeters_syncMsgQueue[1], "RAID", nil, "BULK");
-				ChatThrottleLib:SendAddonMessage("BULK", DamageMeters_SYNC_ID, DamageMeters_syncMsgQueue[1], "RAID");
+				DamageMetersSyncQueue:SendAddonMessage("BULK", DamageMeters_SYNC_ID, DamageMeters_syncMsgQueue[1], "RAID");
 				table.remove(DamageMeters_syncMsgQueue, 1);
 
 				numToSend = numToSend - 1;
@@ -5818,7 +5776,7 @@ function DamageMeters_SyncHalt()
 	if (DamageMeters_CheckSyncChan()) then
 		--SendChatMessage(DamageMeters_SYNCHALT, "CHANNEL", nil, GetChannelName(DamageMeters_syncChannel));
 		--Telepathy.sendMessage(DamageMeters_SYNC_ID, DamageMeters_SYNCHALT, "RAID");
-		ChatThrottleLib:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, DamageMeters_SYNCHALT, "RAID");
+		DamageMetersSyncQueue:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, DamageMeters_SYNCHALT, "RAID");
 		
 		DMPrint(DM_MSG_SYNCHALTSENT);
 
@@ -6735,7 +6693,7 @@ function DamageMeters_ParseSyncMessage(msg, sender, method)
 					local mismatchMsg = DamageMeters_SYNCSESSIONMISMATCH.." "..currentLabel.." "..currentIndex;
 					--SendChatMessage(mismatchMsg, "CHANNEL", nil, GetChannelName(DamageMeters_syncChannel));
 					--Telepathy.sendMessage(DamageMeters_SYNC_ID, mismatchMsg, "RAID");
-					ChatThrottleLib:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, mismatchMsg, "RAID");
+					DamageMetersSyncQueue:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, mismatchMsg, "RAID");
 					
 				else
 					DMPrintD("Sync request recieved, session matches our own.");
@@ -6757,7 +6715,7 @@ function DamageMeters_ParseSyncMessage(msg, sender, method)
 		DMPrint(DM_MSG_CLEARRECEIVED.. sender, nil, true);
 		--SendChatMessage(DamageMeters_SYNCCLEARACK, "CHANNEL", nil, GetChannelName(DamageMeters_syncChannel));
 		--Telepathy.sendMessage(DamageMeters_SYNC_ID, DamageMeters_SYNCCLEARACK, "RAID");
-		ChatThrottleLib:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, DamageMeters_SYNCCLEARACK, "RAID");
+		DamageMetersSyncQueue:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, DamageMeters_SYNCCLEARACK, "RAID");
 		DamageMeters_Clear();
 		
 		-- Check for session information, and update ours if it is there.
@@ -6881,6 +6839,10 @@ end
 
 function DamageMetersFrame_OnEvent()
 
+	if (event == "PLAYER_LOGIN") then
+		DamageMeters_Register();
+		return;
+	end
 	if (event == "PLAYER_ENTERING_WORLD") then
 		DamageMeters_RegisterEvents();
 		return;
@@ -6897,7 +6859,7 @@ function DamageMetersFrame_OnEvent()
 			-- Broadcast that we've joined.
 			--SendChatMessage(DamageMeters_SYNCJOINED.." "..DamageMeters_VERSIONSTRING, "CHANNEL", nil, GetChannelName(DamageMeters_syncChannel));
 			--Telepathy.sendMessage(DamageMeters_SYNC_ID, DamageMeters_SYNCJOINED.." "..DamageMeters_VERSIONSTRING, "RAID");
-			ChatThrottleLib:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, DamageMeters_SYNCJOINED.." "..DamageMeters_VERSIONSTRING, "RAID");
+			DamageMetersSyncQueue:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, DamageMeters_SYNCJOINED.." "..DamageMeters_VERSIONSTRING, "RAID");
 		end
 		return;
 	end
@@ -6951,7 +6913,7 @@ function DamageMetersFrame_OnEvent()
 		end
 
 		-- Intro text.
-		DamageMeters_ShowVersion();
+		-- Startup welcome messages disabled.
 		if (DamageMeters_flags[DMFLAG_accumulateToMemory]) then
 			DMPrint(DM_MSG_ACCUMULATING);
 		end
@@ -7186,7 +7148,7 @@ function DamageMetersFrame_OnEvent()
 								local mismatchMsg = DamageMeters_SYNCSESSIONMISMATCH.." "..currentLabel.." "..currentIndex;
 								--SendChatMessage(mismatchMsg, "CHANNEL", nil, GetChannelName(DamageMeters_syncChannel));
 								--Telepathy.sendMessage(DamageMeters_SYNC_ID, mismatchMsg, "RAID");
-								ChatThrottleLib:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, mismatchMsg, "RAID");
+								DamageMetersSyncQueue:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, mismatchMsg, "RAID");
 								
 							else
 								DMPrintD("Sync request recieved, session matches our own.");
@@ -7208,7 +7170,7 @@ function DamageMetersFrame_OnEvent()
 					DMPrint(DM_MSG_CLEARRECEIVED..arg2, nil, true);
 					--SendChatMessage(DamageMeters_SYNCCLEARACK, "CHANNEL", nil, GetChannelName(DamageMeters_syncChannel));
 					--Telepathy.sendMessage(DamageMeters_SYNC_ID, DamageMeters_SYNCCLEARACK, "RAID");
-					ChatThrottleLib:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, DamageMeters_SYNCCLEARACK, "RAID");
+					DamageMetersSyncQueue:SendAddonMessage("NORMAL", DamageMeters_SYNC_ID, DamageMeters_SYNCCLEARACK, "RAID");
 					DamageMeters_Clear();
 					
 					-- Check for session information, and update ours if it is there.

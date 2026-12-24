@@ -1,8 +1,8 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/
 ..\FrameXML\UI.xsd">
 	
-	<!-- Required Embedable Libs -->
-	<Include file="ChatThrottleLib\ChatThrottleLib.xml"/>
+	<!-- Private rate-limited queue retained for original sync protocol -->
+	<Script file="SyncQueue.lua"/>
 	
 	<Script file="DamageMeters_Globals.lua"/>
 	<Script file="localization.cn.lua"/>

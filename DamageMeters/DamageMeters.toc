@@ -1,7 +1,11 @@
 ## Interface: 11200
-## Title: |CFF99FF99大脸插件|CFFFF33FF[扩展插件]:|R伤害统计5.1.0|CFFFF33FF(命令行:/DMShow)
+## Title: |CFF99FF99大脸插件:|R伤害统计[5.1.0-2026.12.24.01]
 ## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\DamageMeters" |CFF00BB00家雀制作(QQ:183855152)
 
-## DefaultState: disabled
+## OptionalDeps: BigFace
+
+Minimap.lua
+Menu.lua
 
 DamageMeters.xml
+Registration.lua

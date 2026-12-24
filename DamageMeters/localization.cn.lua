@@ -134,58 +134,7 @@ DM_HELPDEF = {
 ]]--
 
 -- Help --
-DamageMeters_helpTable = {
-		"以下指令能输入控制台:",
-		"/dmhelp : 伤害统计的使用帮助.",
-		"/dmcmd : 显示可用指令(/DM).",
-		"/dmshow : 选择是否面板可见. 注意面板不可见后统计将继续.",
-		"/dmhide : 隐藏面板.",
-		"/dmclear [#] : 除了#号,整个列表将删除. 如果#号不指定,整个列表将被删除.",
-		"/dmreport [help] [total] [c/s/p/r/w/h/g/f[#]] [whispertarget/channelNAME] - 列出当前数据的报告: 使用'/dmreport help'查看更多细节.",
-		"/dmsort [#] - 设置排列类型. 不指定将显示可用排列类型列表.",
-		"/dmcount [#] - 设置统计个数,如果 # 不指定那么显示最大统计数.",
-		"/dmsave - 保存当前列表.",
-		"/dmrestore - 恢复前一个保存列表,覆盖任何新数据.",
-		--"/dmmerge - 当前数据将与前一个保存列表合并.",
-		"/dmswap - 当前列表将与前一个保存列表互换.",
-		"/dmmemclear - 清除保存列表.",
-		"/dmresetpos - 重置窗口位置 (对找不到窗口有帮助).",
-		"/dmtext 0/<[r][n][p][l][v]> - 设置文字显示. r - 排行. n - 玩家名字. p - 百分比. l - 第一的百分比. v - 值.",
-		"/dmcolor # - 设置颜色. 不指定将显示可用设置列表.",
-		"/dmquant # - 设置显示类别. 不指定将显示可用设置列表.",
-		"/dmvisinparty [y/n] - 设置窗口是否只在小队/团队中可见.",
-		"/dmautocount # - 伤害统计将自动显示最多到#的单位数据. 如果#为0,自动统计将关闭.",
-		"/dmlistbanned - 显示所有被禁止单位.",
-		"/dmclearbanned - 解禁所有被禁止单位.",
-
-		"/dmsync [d#] [e] - 在同步频道与其他玩家同步数据. (将使用 dmsyncsend 和 dmsyncrequest.) 如果指定了D的数值,那么同步将在那么多秒后进行. 如果指定了E,那么详细数据将被传送.",
---		"/dmsyncchan - 设置同步频道.",
---		"/dmsyncleave - 离开当前同步频道.",
-		"/dmsyncsend - 在同步频道上发送同步信息.",
-		"/dmsyncrequest - 在你的频道上发送请求并自动与其他玩家同步.",
-		"/dmsyncclear - 发送同步清除指令.",
-		"/dmsyncmsg msg - 在同步频道发送聊天信息给其他人,也能使用 /dmm.",
---		"/dmsyncbroadcastchan - 向队员广播当前同步频道. 也能使用/dmsyncb.",
-		"/dmsyncping - 在同步频道联系其他玩家,并返回他们的DM版本.",
-		"/dmsyncpause - 在同步频道发送暂停指令.",
-		"/dmsyncunpause - 在同步频道发送继续指令.",
-		"/dmsyncready - 发送一个指令使频道内每人准备就绪.",
---		"/dmsynckick player - 将某人踢出同步频道.",
-		"/dmsynclabel label - 标记当前团队进程(默认标签为1).",
-		"/dmsyncstart label - 自动使用 dmsynclabel, dmsyncpause, 和 dmsyncclear 的方便的命令.",
-		"/dmsynchalt - 中止任何同步进程(清除接收和发送消息序列).",
-
-		"/dmpop - 与队员(小队/团队)合并数据.",
-		"/dmlock - 选择是否锁定列表.新的玩家不能加入一个锁定列表,但是已存在的玩家数据将继续统计.",
-		"/dmpause - 选择是否暂停数据统计.",
-		"/dmlockpos - 选择是否锁定面板.",
-		"/dmgrouponly - 选择是否拒绝任何不在小队/团队中的玩家.  (宠物将忽略这个设置.)",
-		"/dmaddpettoplayer - 选择是否将宠物数据作为你的数据.",
-		"/dmresetoncombat = 选择是否在战斗开始时重置数据.",
-		"/dmversion - 显示版本信息.",
-		"/dmtotal - 显示总计.",
-		"/dmshowmax - 选择是否显示最大统计数.",
-};
+DamageMeters_helpTable = {};
 
 -- Filters --
 DamageMeters_Filter_STRING1 = "队内成员";
@@ -350,7 +299,7 @@ DM_MSG_SETVISINPARTY = "伤害统计: 只在队伍中可见设为 ";
 DM_MSG_SETAUTOCOUNT = "伤害统计: 设置新的自动统计限制为 ";
 DM_MSG_LISTBANNED = "伤害统计: 显示被禁止单位:";
 DM_MSG_CLEARBANNED = "伤害统计: 解禁所有被禁止单位.";
-DM_MSG_HOWTOSHOW = "伤害统计: 隐藏窗口,使用 /dmshow 再次可见.";
+DM_MSG_HOWTOSHOW = "伤害统计：从团队工具或信息条重新显示。";
 DM_MSG_SYNCCHAN = "伤害统计: 同步频道设为 ";
 DM_MSG_SYNCREQUESTACK = "伤害统计: 发送同步请求 ";
 DM_MSG_SYNCREQUESTACKEVENTS = "伤害统计: 发送同步请求(包含详细数据) ";
@@ -371,8 +320,8 @@ DM_MSG_SHOWFIGHTASPS = "伤害统计: 本次战斗每秒数据显示 = ";
 DM_MSG_COMBATDURATION = "战斗持续 = %.2f 秒.";
 DM_MSG_RECEIVEDSYNCDATA = "伤害统计: 从 %s 接收数据.";
 DM_MSG_TOTAL = "总计";
-DM_MSG_VERSION = "伤害统计 %s 已激活,查看指令输入/dmcmd.";
-DM_MSG_REPORTHELP = "/dmreport指令包含3个部分:\n\n1) 发送目标. 包含以下几点:\n  c - 控制台(只有你可见)%.\n  s - 说\n  p - 小队\n  r - 团队\n  g - 工会\n  o - 工会管理\n  h - 聊天频道.如 /dmreport h mychannel\n  w - 悄悄话.如 /dmreport w 某某\n  f - 面板: 在窗口中显示报告.\n\n下方的字母将有更高的优先级(最低到最高)%.\n\n2) 随意的限制数,这个数字紧跟在发送目标后.\n如: /dmreport p5\n\n3) 默认情况下,报告只发送当前显示类别. 如果'total'被指定在发送目标前, 那么报告将发送每个类别. 完整报告是规整的以方便剪切-粘贴到一个文本文件,所以最好指定面板显示.\n如: /dmreport total f\n\n一个例子: 向玩家'Charia'发送列表中前3名的资料:\n/dmreport w3 Charia";
+DM_MSG_VERSION = "伤害统计 %s";
+DM_MSG_REPORTHELP = "菜单指令包含3个部分:\n\n1) 发送目标. 包含以下几点:\n  c - 控制台(只有你可见)%.\n  s - 说\n  p - 小队\n  r - 团队\n  g - 工会\n  o - 工会管理\n  h - 聊天频道.如 菜单 h mychannel\n  w - 悄悄话.如 菜单 w 某某\n  f - 面板: 在窗口中显示报告.\n\n下方的字母将有更高的优先级(最低到最高)%.\n\n2) 随意的限制数,这个数字紧跟在发送目标后.\n如: 菜单 p5\n\n3) 默认情况下,报告只发送当前显示类别. 如果'total'被指定在发送目标前, 那么报告将发送每个类别. 完整报告是规整的以方便剪切-粘贴到一个文本文件,所以最好指定面板显示.\n如: 菜单 total f\n\n一个例子: 向玩家'Charia'发送列表中前3名的资料:\n菜单 w3 Charia";
 DM_MSG_COLLECTORS = "数据收集者: (%s)";
 DM_MSG_ACCUMULATING = "伤害统计: 数据累积已开启.";
 DM_MSG_REPORTTOTALDPS = "总计 = %.1f (%.1f 可见)";
@@ -396,7 +345,7 @@ DM_MSG_SYNCINGROUPON = "伤害统计: 你将只与队员同步.";
 DM_MSG_SYNCINGROUPOFF = "伤害统计: 你将与任何人同步.";
 DM_MSG_AUTOSYNCJOINON = "伤害统计: 你会自动加入同步频道.";
 DM_MSG_AUTOSYNCJOINOFF = "伤害统计: 你不再自动加入同步频道.";
-DM_MSG_SYNCHELP = "数据同步是多个伤害统计插件(DamageMeters)互相传输数据的过程. 它主要用在玩家经常因为互相距离太远而接收不到其他人的战斗信息的副本中.\n\n同步设置快速指引:\n\n1) 一个玩家(称他为Leader)设置一个频道名并加入, 比如 /dmsyncchan ourchannel.\n2) Leader使用 /dmsyncbroadcastchan (或者/dmsyncb). 任何使用较新版本伤害统计插件的玩家都会自动加入这个频道.\n3) Leader为当前副本进程选择一个名字--比如 Onyxia ,使用 /dmsyncstart 来设置(/dmsyncstart Onyxia). 这样会清除每个玩家的数据并暂停,并且标记当前副本进程.\n3) 一旦每个人都在频道了,在开始RAID前, Leader应该使用 /dmsyncready 或者 /dmsyncunpause 来使插件开始工作.\n4) 开始RAID吧! \n5) 最后使用 /dmsync 来同步数据.  这样会造成一些延迟所以最好打几仗再使用一次(虽然没必要每仗结束后都使用).  如果希望得到详细数据,使用(/dmsync e), 那么同步过程将更长一点.\n\n注意: Leader没有任何特别, 任何有伤害统计插件的玩家都能使用这些指令. 只是让一个人来负责简单一些.";
+DM_MSG_SYNCHELP = "数据同步是多个伤害统计插件(DamageMeters)互相传输数据的过程. 它主要用在玩家经常因为互相距离太远而接收不到其他人的战斗信息的副本中.\n\n同步设置快速指引:\n\n1) 一个玩家(称他为Leader)设置一个频道名并加入, 比如 菜单 ourchannel.\n2) Leader使用 菜单 (或者菜单). 任何使用较新版本伤害统计插件的玩家都会自动加入这个频道.\n3) Leader为当前副本进程选择一个名字--比如 Onyxia ,使用 菜单 来设置(菜单 Onyxia). 这样会清除每个玩家的数据并暂停,并且标记当前副本进程.\n3) 一旦每个人都在频道了,在开始RAID前, Leader应该使用 菜单 或者 菜单 来使插件开始工作.\n4) 开始RAID吧! \n5) 最后使用 菜单 来同步数据.  这样会造成一些延迟所以最好打几仗再使用一次(虽然没必要每仗结束后都使用).  如果希望得到详细数据,使用(菜单 e), 那么同步过程将更长一点.\n\n注意: Leader没有任何特别, 任何有伤害统计插件的玩家都能使用这些指令. 只是让一个人来负责简单一些.";
 DM_MSG_PINGING = "伤害统计: 正在与其他玩家连接...";
 DM_MSG_SYNCONLYPLAYEREVENTSON = "伤害统计: 自己的详细数据将被传送.";
 DM_MSG_SYNCONLYPLAYEREVENTSOFF = "伤害统计: 所有玩家的详细数据将被传送.";
@@ -421,7 +370,7 @@ DM_MSG_SYNCEVENTDATALEVEL = {
 	"伤害统计: 传送自己的详细数据.",
 	"伤害统计: 传送所有玩家的详细数据."
 };
-DM_MSG_HELP = "- 输入 /dmcmd 显示所有指令.\n- 如果你不可见DM面板,请使用 /dmresetpos.";
+DM_MSG_HELP = "使用团队工具或小地图菜单。";
 DM_MSG_LEAVECHAN = "伤害统计: 离开频道 '%s'.";
 DM_MSG_READYUNPAUSING = "伤害统计: 详细数据已接收,发送继续传输指令...";
 DM_MSG_KICKED = "伤害统计: 你被 %s 移出同步频道.";
@@ -429,7 +378,7 @@ DM_MSG_SETLABEL = "伤害统计: 当前进程标记为 <%s>. (标签 = %d)";
 DM_MSG_SESSIONMISMATCH = "伤害统计: 接收到不同进程同步数据.自动清除.";
 DM_MSG_SHOWINGFIGHTEVENTSONLY = "仅显示本次战斗详细数据.";
 DM_MSG_SYNCCLEARREQ = "伤害统计: 发送清除请求...";
-DM_MSG_CURRENTBARWIDTH = "伤害统计: 当前显示条宽度 = %d.\n使用 (/dmsetbarwidth default) 来重置宽度到默认值.";
+DM_MSG_CURRENTBARWIDTH = "伤害统计: 当前显示条宽度 = %d.\n使用 (菜单 default) 来重置宽度到默认值.";
 DM_MSG_NEWBARWIDTH = "伤害统计: 新的显示条宽度 = %d.";
 DM_MSG_PLAYERJOINEDSYNCCHAN = "伤害统计: 玩家 %s 加入同步频道. [版本 %s]";
 DM_MSG_SYNCSESSIONMISMATCH = "玩家 %s 的进程 (%s:%d) 不符: 玩家数据清除.";
@@ -437,7 +386,7 @@ DM_MSG_SYNCHALTRECEIVED = "伤害统计: 同步中止命令接收于 %s.";
 DM_MSG_SYNCHALTSENT = "伤害统计: 发送中止命令...";
 -- RPS
 DM_MSG_RPS_CHALLENGE = "你和 %s 玩石头剪刀布!  你出了 %s.";
-DM_MSG_RPS_CHALLENGED = "%s 和你玩石头剪刀布!  使用 /dmrpsr [player] [r/p/s] (r=石头 p=布 s=剪刀) 回应.";
+DM_MSG_RPS_CHALLENGED = "%s 和你玩石头剪刀布!  使用 菜单 [player] [r/p/s] (r=石头 p=布 s=剪刀) 回应.";
 DM_MSG_RPS_MISSING_PLAYER = "错误: 请求无效.  当前只能有一名玩家和你猜拳所以其他玩家请求被忽略.";
 DM_MSG_RPS_NOTCHALLENGED = "错误: %s 并没有和你玩石头剪刀布.";
 DM_MSG_RPS_YOUPLAY = "你出了 %s.";
@@ -447,7 +396,7 @@ DM_MSG_RPS_VICTORIOUS = "你打败了 %s!"
 DM_MSG_RPS_TIE = "你和 %s 玩厌了.";
 
 --[[ Note: This is only to help construct the DM_MSG_REPORTHELP string.
-/dmreport指令包含3个部分:
+菜单指令包含3个部分:
 
 1) 发送目标. 包含以下几点:
   c - 控制台(只有你可见)%.
@@ -455,24 +404,24 @@ DM_MSG_RPS_TIE = "你和 %s 玩厌了.";
   p - 小队
   r - 团队
   g - 工会
-  h - 聊天频道.如 /dmreport h mychannel
-  w - 悄悄话.如 /dmreport w 某某
+  h - 聊天频道.如 菜单 h mychannel
+  w - 悄悄话.如 菜单 w 某某
   f - 面板: 在窗口中显示报告.
 
 下方的字母将有更高的优先级(最低到最高)%.
 
 2) 随意的限制数,这个数字紧跟在发送目标后.
-如: /dmreport p5
+如: 菜单 p5
 
 3) 默认情况下,报告只发送当前显示类别. 如果'total'被指定在发送目标前, 那么报告将发送每个类别. 完整报告是规整的以方便剪切-粘贴到一个文本文件,所以最好指定面板显示.
-如: /dmreport total f
+如: 菜单 total f
 
 一个例子: 向玩家'Charia'发送列表中前3名的资料:
-/dmreport w3 Charia
+菜单 w3 Charia
 ]]--
 
 --[[ Note: This is only to help construct the DM_MSG_SYNCHELP string.
-DamageMeters Sync'ing (short for synchronization) is a process whereby multiple DM users can transmit their data to each other.  Its primary use is for instances where the players are often far from each other and thus miss some of each other's combat messages.\n\nSync Quick-Start Guide:\n\n1) Someone (I'll call her the Sync Leader) chooses a channel name and joins it, ie. /dmsyncchan ourchannel.\n2) The Sync Leader then calls /dmsyncbroadcastchan (or just /dmsyncb).  Anyone who is running a sufficiently recent version of DM will automatically be joined into that channel.\n3) The Sync Leader choses a name for the session--for example, Onyxia-- then calls /dmsyncstart with that name. (/dmsyncstart Onyxia_.  This will clear everyone's data and pause them, as well as mark them with this label.\n3) Once everyone is in the channel, but before the activity begins, the Sync  Leader should call /dmsyncready or /dmsyncunpause so that data collection can happen.\n4) Play!  Collect data!\n5) Finally, the Sync Leader calls /dmsync whenever she wants the raid to share data.  Since it can cause a little slowdown it is best to do this between fights (though not necessarily between every fight).  If event data is desired, call (/dmsync e), though it takes a lot longer to sync.\n\nNote: There is nothing special about the Sync Leader: any player can perform any of these commands.  It just seems simpler to have one person in charge of it.
+DamageMeters Sync'ing (short for synchronization) is a process whereby multiple DM users can transmit their data to each other.  Its primary use is for instances where the players are often far from each other and thus miss some of each other's combat messages.\n\nSync Quick-Start Guide:\n\n1) Someone (I'll call her the Sync Leader) chooses a channel name and joins it, ie. 菜单 ourchannel.\n2) The Sync Leader then calls 菜单 (or just 菜单).  Anyone who is running a sufficiently recent version of DM will automatically be joined into that channel.\n3) The Sync Leader choses a name for the session--for example, Onyxia-- then calls 菜单 with that name. (菜单 Onyxia_.  This will clear everyone's data and pause them, as well as mark them with this label.\n3) Once everyone is in the channel, but before the activity begins, the Sync  Leader should call 菜单 or 菜单 so that data collection can happen.\n4) Play!  Collect data!\n5) Finally, the Sync Leader calls 菜单 whenever she wants the raid to share data.  Since it can cause a little slowdown it is best to do this between fights (though not necessarily between every fight).  If event data is desired, call (菜单 e), though it takes a lot longer to sync.\n\nNote: There is nothing special about the Sync Leader: any player can perform any of these commands.  It just seems simpler to have one person in charge of it.
 ]]--
 
 -- Menu Options --
@@ -555,7 +504,7 @@ DM_MENU_NOSYNCCHAN = "未设置同步频道";
 DM_MENU_SYNCCHAN = "当前同步频道 = ";
 DM_MENU_SESSION = "当前进程 = ";
 DM_MENU_SAVEDSESSION = "进程 = ";
-DM_MENU_JOINSYNCCHAN = "加入频道请使用 /dmsyncchan";
+DM_MENU_JOINSYNCCHAN = "加入频道请使用 菜单";
 DM_MENU_PARSEEVENTMESSAGES = "分析接收详细数据中";
 DM_MENU_SENDINGBAR = "发送中...";
 DM_MENU_PROCESSINGBAR = "处理中...";
