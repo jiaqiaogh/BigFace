@@ -1,0 +1,10 @@
+## Interface: 11200
+## Title: |CFF99FF99大脸插件:|R游戏数据库6.7.4|CFFFF33FF(命令行:/pfQuest)
+## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\pfQuest" |CFF00BB00家雀制作(QQ:183855152)
+
+## SavedVariables: pfQuest_questcache
+## SavedVariablesPerCharacter: pfQuest_config, pfBrowser_fav, pfQuest_history, pfQuest_colors, pfQuest_server
+
+init\data.xml
+init\zhCN.xml
+init\addon.xml
