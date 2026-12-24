@@ -149,7 +149,12 @@ function EquipCompare_ShowCompare()
 		end
 		
 		local tLabel = getglobal(tooltip:GetName().."TextLeft0");
-		tLabel:SetText(EQUIPCOMPARE_EQUIPPED_LABEL);
+		local suffix = ({[11]="手指1",[12]="手指2",[13]="饰品1",[14]="饰品2"})[slot];
+		if suffix then
+			tLabel:SetText("|cffff00ff目前装备："..suffix.."|r");
+		else
+			tLabel:SetText(EQUIPCOMPARE_EQUIPPED_LABEL);
+		end
 		tLabel:SetTextColor(0.5, 0.5, 0.5);
 		tLabel:Show();
 		

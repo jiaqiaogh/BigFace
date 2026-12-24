@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.16");
+BigFaceChangelog_ar("便捷卸装", "装备栏右下角增加卸装按钮，人物面板增加一键卸装。");
+
 BigFaceChangelog_at("2026.12.24.15");
 BigFaceChangelog_ar("便捷穿戴", "戒指与饰品优先空槽，双槽已装备时选择替换位置。");
 
