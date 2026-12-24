@@ -2877,25 +2877,30 @@ local bankOpen=false
 local function paint(button,quality)
     if not button then return end
     local edges=borders[button]
-    if not enabled or not quality or quality<0 then
+    if not enabled or not quality or quality<2 then
         if edges then for _,edge in ipairs(edges) do edge:Hide() end end
         return
     end
     local r,g,b=GetItemQualityColor(quality)
     if not r then return end
     if not edges then
-        local edge=button:CreateTexture(nil,"OVERLAY")
-        edge:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
-        edge:SetBlendMode("ADD")
-        edge:SetPoint("CENTER",button,"CENTER",0,1)
-        edges={edge}
+        edges={}
+        for i=1,4 do
+            local edge=button:CreateTexture(nil,"OVERLAY")
+            edge:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
+            edge:SetBlendMode("ADD")
+            edge:SetPoint("CENTER",button,"CENTER",0,1)
+            edges[i]=edge
+        end
         borders[button]=edges
     end
-    for _,edge in ipairs(edges) do
-        edge:SetWidth(button:GetWidth()*1.9)
-        edge:SetHeight(button:GetHeight()*1.9)
+    local scales={1.9,1.65,1.4,1.15}
+    local alphas={0.9,0.48,0.23,0.10}
+    for i,edge in ipairs(edges) do
+        edge:SetWidth(button:GetWidth()*scales[i])
+        edge:SetHeight(button:GetHeight()*scales[i])
         edge:SetVertexColor(r,g,b)
-        edge:SetAlpha(0.9)
+        edge:SetAlpha(alphas[i])
         edge:Show()
     end
 end
@@ -3050,8 +3055,9 @@ local function apply(v)
     enabled=v==1 or v==true
     if enabled then schedule() else watcher:Hide() refresh() end
 end
-ModManagement_RegisterCheckBox("大脸增强","装备品质染色",nil,"ItemQualityBorder",1,apply)
-apply(BigFace_GetModVariable("大脸增强","ItemQualityBorder"))
+ModManagement_RegisterMod("染色相关","Interface\\Icons\\INV_Enchant_EssenceAstralLarge","染色相关","",nil)
+ModManagement_RegisterCheckBox("染色相关","装备品质染色",nil,"ItemQualityBorder",1,apply)
+apply(BigFace_GetModVariable("染色相关","ItemQualityBorder"))
 end
 
 end
