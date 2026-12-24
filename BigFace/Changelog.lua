@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.07");
+BigFaceChangelog_ar("功能增强", "BUFF判断界面改用 LUA 创建，删除独立 XML，增加首行功能行号索引。");
+
 BigFaceChangelog_at("2026.12.24.06");
 BigFaceChangelog_ar("功能增强", "四项新增功能统一迁移至 FeatureEnhancement.lua，保留原有功能及设置。");
 

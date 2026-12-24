@@ -1,3 +1,4 @@
+-- 功能目录：重置重载 2-24、119-122 行；BUFF判断 26-111、118 行；右键增强 126-180、114-117 行；NPC对话框居中 182-194 行；公共初始化 113-123、125-197 行
 local function BigFace_InitResetReload()
 local button = CreateFrame("Button", nil, ChatFrame1)
 button:SetWidth(35)
@@ -68,6 +69,45 @@ function IsBuffActive(buffname, unit)
     end;
     i = i + 1;
   end;
+end
+
+local function BigFace_CreateBuffQueryUI()
+    local tooltip = CreateFrame("GameTooltip", "IsBuffActiveTooltip", UIParent, "GameTooltipTemplate")
+    tooltip:SetFrameStrata("TOOLTIP")
+    tooltip:Hide()
+    tooltip:SetOwner(UIParent, "ANCHOR_NONE")
+
+    local frame = CreateFrame("Frame", "BigFaceBuffQueryHelp", ModManagementFrame)
+    frame:SetWidth(250)
+    frame:SetHeight(270)
+    frame:Hide()
+
+    local function addText(name, value, y, height, size, r, g, b)
+        local label = frame:CreateFontString("BigFaceBuffQueryHelp"..name, "OVERLAY", "ModOptionCheckBoxFont")
+        local font, _, flags = label:GetFont()
+        label:SetFont(font, size, flags)
+        label:SetWidth(250)
+        label:SetHeight(height)
+        label:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, y)
+        label:SetJustifyH("LEFT")
+        label:SetJustifyV("TOP")
+        label:SetTextColor(r, g, b)
+        label:SetText(value)
+    end
+    addText("Label0", "自身增益：", 0, 15, 13, 1, 0.82, 0)
+    addText("Command0", "IsBuffActive(\"奥术智慧\")", -15, 24, 12, 1, 1, 1)
+    addText("Label1", "自身减益：", -39, 15, 13, 1, 0.82, 0)
+    addText("Command1", "IsBuffActive(\"虚弱灵魂\",\"player\")", -54, 24, 12, 1, 1, 1)
+    addText("Label2", "目标状态：", -78, 15, 13, 1, 0.82, 0)
+    addText("Command2", "IsBuffActive(\"腐蚀术\",\"target\")", -93, 24, 12, 1, 1, 1)
+    addText("Label3", "队友状态：", -117, 15, 13, 1, 0.82, 0)
+    addText("Command3", "IsBuffActive(\"恢复\",\"party1\")", -132, 24, 12, 1, 1, 1)
+    addText("Label4", "主手附魔：", -156, 15, 13, 1, 0.82, 0)
+    addText("Command4", "IsBuffActive(\"速效毒药\",\"mainhand\")", -171, 24, 12, 1, 1, 1)
+    addText("Label5", "副手附魔：", -195, 15, 13, 1, 0.82, 0)
+    addText("Command5", "IsBuffActive(\"致命毒药\",\"offhand\")", -210, 24, 12, 1, 1, 1)
+    addText("Found", "找到：true；单位查询另返回索引。", -235, 15, 12, 1, 1, 1)
+    addText("Missing", "未找到：nil；武器查询为 false。", -251, 15, 12, 1, 1, 1)
 end
 
 function BigFace_InitFeatureEnhancement()
@@ -153,4 +193,5 @@ ModManagement_RegisterCheckBox("InfoEnhancement", "NPC对话框居中", nil, "NP
     end
 end)
 
+BigFace_CreateBuffQueryUI()
 end

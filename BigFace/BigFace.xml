@@ -93,6 +93,7 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 		<Scripts>
 			<OnLoad>
 				BigFace_OnInit();
+				BigFace_LoadFeatureEnhancement();
 			</OnLoad>
 			<OnEvent>
 				BigFace_OnEvent(event);
