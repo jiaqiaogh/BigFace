@@ -159,6 +159,15 @@ function EquipCompare_ShowCompare()
 	
 	-- Display a comparison tooltip and set its contents to currently equipped item
 	-- occupying slotid
+	local function SetComparisonItem(tip, slot, allowEmpty)
+		tip:SetInventoryItem("player", slot);
+		if allowEmpty and slot > 0 and not GetInventoryItemLink("player", slot) and EquipCompareSettings and EquipCompareSettings.statDifference ~= false then
+			tip:ClearLines();
+			tip:AddLine("未装备", 1, 1, 1);
+			tip:Show();
+		end
+	end
+
 	local function ShowComparisonTooltip(parent, slotid)
 		local leftAlign, donePlacing;
 		
@@ -169,7 +178,7 @@ function EquipCompare_ShowCompare()
 		-- one point. Hence anchor it to whatever, even if you later change
 		-- its placement.
 		ComparisonTooltip1:SetOwner(parent, "ANCHOR_LEFT");
-		ComparisonTooltip1:SetInventoryItem("player", slotid);
+		SetComparisonItem(ComparisonTooltip1, slotid, true);
 		AddLabel(ComparisonTooltip1, slotid);
 		
 		if ( not ComparisonTooltip1:IsVisible() ) then
@@ -310,7 +319,7 @@ function EquipCompare_ShowCompare()
 				-- Note that we must use either at least an anchor or SetPoint
 				-- to be able to set the contents.
 				ComparisonTooltip2:SetOwner(ComparisonTooltip1, "ANCHOR_LEFT");
-				ComparisonTooltip2:SetInventoryItem("player", other);
+				SetComparisonItem(ComparisonTooltip2, other, itype ~= INVTYPE_2HWEAPON);
 				AddLabel(ComparisonTooltip2, other);
 				
 				if ( ComparisonTooltip2:IsVisible() ) then
