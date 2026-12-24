@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.26");
+BigFaceChangelog_ar("装备品质染色", "复用客户端低血量渐变贴图，品质颜色圆角内扩散，静态显示。");
+
 BigFaceChangelog_at("2026.12.24.25");
 BigFaceChangelog_ar("装备品质染色", "新增人物装备、背包及银行品质边框，独立开关，3像素边框。");
 

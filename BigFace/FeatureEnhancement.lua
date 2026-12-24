@@ -1,4 +1,4 @@
--- 功能目录：重置重载 2-24、119-122 行；BUFF判断 26-111、118 行；右键增强 127-182、114-117 行；NPC对话框居中 184-196 行；公共初始化 113-123、125-199 行；放弃任务免弹窗 202-205 行；附魔免弹窗&分解自动入包 207-210 行；界面设置优化 212-216 行；快捷键增强 218-221 行；社交增强 223-226 行；施法条倒计时 228-231 行；物品绑定&销毁免弹窗 233-236 行；自动摧毁 238-284、301-315 行；自动接受复活&灵魂医者免弹窗 286-289 行；自动接受术士召唤 291-294 行；自动下马 296-299 行；便捷穿戴 317-410 行；便捷卸装 412-549 行；便捷拾取 551-2716 行；任务相关 2718-2870 行；装备品质染色 2872-2979 行
+-- 功能目录：重置重载 2-24、119-122 行；BUFF判断 26-111、118 行；右键增强 127-182、114-117 行；NPC对话框居中 184-196 行；公共初始化 113-123、125-199 行；放弃任务免弹窗 202-205 行；附魔免弹窗&分解自动入包 207-210 行；界面设置优化 212-216 行；快捷键增强 218-221 行；社交增强 223-226 行；施法条倒计时 228-231 行；物品绑定&销毁免弹窗 233-236 行；自动摧毁 238-284、301-315 行；自动接受复活&灵魂医者免弹窗 286-289 行；自动接受术士召唤 291-294 行；自动下马 296-299 行；便捷穿戴 317-410 行；便捷卸装 412-549 行；便捷拾取 551-2716 行；任务相关 2718-2870 行；装备品质染色 2872-2969 行
 local function BigFace_InitResetReload()
 local button = CreateFrame("Button", nil, ChatFrame1)
 button:SetWidth(35)
@@ -2884,25 +2884,15 @@ local function paint(button,quality)
     local r,g,b=GetItemQualityColor(quality)
     if not r then return end
     if not edges then
-        edges={}
-        for i=1,4 do
-            local edge=button:CreateTexture(nil,"OVERLAY")
-            if i<=2 then
-                local point=i==1 and "TOP" or "BOTTOM"
-                edge:SetPoint(point.."LEFT",button,point.."LEFT",0,0)
-                edge:SetPoint(point.."RIGHT",button,point.."RIGHT",0,0)
-                edge:SetHeight(3)
-            else
-                local point=i==3 and "LEFT" or "RIGHT"
-                edge:SetPoint("TOP"..point,button,"TOP"..point,0,0)
-                edge:SetPoint("BOTTOM"..point,button,"BOTTOM"..point,0,0)
-                edge:SetWidth(3)
-            end
-            edges[i]=edge
-        end
+        local edge=button:CreateTexture(nil,"OVERLAY")
+        edge:SetAllPoints(button)
+        edge:SetTexture("Interface\\FullScreenTextures\\LowHealth")
+        edge:SetDesaturated(true)
+        edge:SetBlendMode("BLEND")
+        edges={edge}
         borders[button]=edges
     end
-    for _,edge in ipairs(edges) do edge:SetTexture(r,g,b,1) edge:Show() end
+    for _,edge in ipairs(edges) do edge:SetVertexColor(r,g,b,1) edge:Show() end
 end
 local function quality(link)
     if not link then return end
