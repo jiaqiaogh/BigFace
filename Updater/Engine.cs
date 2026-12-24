@@ -44,6 +44,7 @@ class Engine {
     static byte[] Download(string url){
         using(var req=new HttpRequestMessage(HttpMethod.Get,url)){
             req.Headers.UserAgent.ParseAdd("BigFaceUpdater/1.0");
+            req.Headers.CacheControl=new System.Net.Http.Headers.CacheControlHeaderValue{NoCache=true,NoStore=true};
             using(var res=http.SendAsync(req,HttpCompletionOption.ResponseContentRead).GetAwaiter().GetResult()){
                 if(res.StatusCode==HttpStatusCode.Forbidden || (int)res.StatusCode==429)throw new Exception("GitHub 请求受限，请稍后再试");
                 res.EnsureSuccessStatusCode();
@@ -56,7 +57,7 @@ class Engine {
     public class Tree {public string sha{get;set;}public bool truncated{get;set;}public Entry[] tree{get;set;}}
     public class Entry {public string path{get;set;}}
     internal static string BranchCommit(string branch){
-        var commit=new JavaScriptSerializer{MaxJsonLength=16777216}.Deserialize<EntryCommit>(Encoding.UTF8.GetString(Download("https://api.github.com/repos/jiaqiaogh/BigFace/branches/"+branch))).commit.sha;
+        var commit=new JavaScriptSerializer{MaxJsonLength=16777216}.Deserialize<EntryCommit>(Encoding.UTF8.GetString(Download("https://api.github.com/repos/jiaqiaogh/BigFace/branches/"+branch+"?t="+Guid.NewGuid().ToString("N")))).commit.sha;
         if(!Regex.IsMatch(commit,"^[0-9a-f]{40}$"))throw new Exception("提交号无效");
         return commit;
     }
@@ -71,8 +72,8 @@ class Engine {
     internal void Scan(){
         Connected=false;
         try{
-            var requestId=Guid.NewGuid().ToString("N");
-            var index=ParseIndex(Download("https://raw.githubusercontent.com/jiaqiaogh/BigFace/AddOns/addons.json?t="+requestId));
+            var head=BranchCommit("AddOns");
+            var index=ParseIndex(Download("https://raw.githubusercontent.com/jiaqiaogh/BigFace/"+head+"/addons.json"));
             if(revision!=index.revision){
                 var next=index.addons.Any(x=>x.files==null)
                     ?ReadRelease(Download("https://codeload.github.com/jiaqiaogh/BigFace/zip/"+index.revision))
