@@ -24,20 +24,20 @@ end
 local queue, buttons = {}, {}
 local preview
 local function refreshIcons()
+    local count=math.min(6,table.getn(preview or queue))
     for i=1,6 do
         local button=buttons[i]
         local entry=preview and preview[i] or (not preview and queue[i])
-        local previousEntry=button.entry
         button.entry=entry
         if entry then
-            button.icon:SetTexture(entry.texture)
-            button:Show()
-            if previousEntry~=entry then
-                UIFrameFlashStop(button.flash)
-                UIFrameFlash(button.flash,0.5,0.5,math.max(0,entry.expires-GetTime()),nil)
+            button:ClearAllPoints()
+            button:SetPoint("CENTER",panel,"CENTER",(i-(count+1)/2)*40,0)
+            for _,part in ipairs(button.iconParts) do
+                part:SetTexture(entry.texture)
             end
+            button.flash:Show()
+            button:Show()
         else
-            UIFrameFlashStop(button.flash)
             button.flash:Hide()
             button:Hide()
         end
@@ -66,17 +66,41 @@ local panel=CreateFrame("Frame","LittleFeatureSpellHelperIcons",UIParent)
 panel:SetWidth(240); panel:SetHeight(40)
 panel:SetPoint("CENTER",UIParent,"CENTER",0,-200)
 panel:SetFrameStrata("LOW")
+-- Rounded scanline strips: no mask API or external texture files required.
+local function roundedParts(button,layer,margin,radius,solid)
+    local parts={}
+    local size=37-2*margin
+    local y=0
+    local function inset(row)
+        local d=math.max(0,radius-math.min(row+0.5,size-row-0.5))
+        return math.floor(radius-math.sqrt(radius*radius-d*d)+0.5)
+    end
+    while y<size do
+        local cut=inset(y)
+        local last=y+1
+        while last<size and inset(last)==cut do last=last+1 end
+        local part=button:CreateTexture(nil,layer)
+        part:SetPoint("TOPLEFT",button,"TOPLEFT",margin+cut,-margin-y)
+        part:SetWidth(size-2*cut)
+        part:SetHeight(last-y)
+        if solid then
+            part:SetTexture(solid[1],solid[2],solid[3],solid[4])
+        else
+            part:SetTexCoord(0.07+0.86*cut/size,0.93-0.86*cut/size,
+                0.07+0.86*y/size,0.07+0.86*last/size)
+        end
+        table.insert(parts,part)
+        y=last
+    end
+    return parts
+end
 for i=1,6 do
     local button=CreateFrame("Button","LittleFeatureSpellHelperIcon"..i,panel)
     button:SetID(i); button:SetWidth(37); button:SetHeight(37)
     button:SetPoint("LEFT",panel,"LEFT",(i-1)*40,0)
-    button.icon=button:CreateTexture(nil,"ARTWORK")
-    button.icon:SetAllPoints(button)
-    button.icon:SetTexCoord(0.07,0.93,0.07,0.93)
-    local rim=button:CreateTexture(nil,"OVERLAY")
-    rim:SetTexture("Interface\\Buttons\\UI-Quickslot2")
-    rim:SetPoint("CENTER",button,"CENTER",0,0)
-    rim:SetWidth(60); rim:SetHeight(60)
+    roundedParts(button,"BACKGROUND",0,7,{0.22,0.18,0.10,1})
+    button.iconParts=roundedParts(button,"ARTWORK",1,6)
+    roundedParts(button,"HIGHLIGHT",1,6,{1,1,1,0.18})
     button.flash=CreateFrame("Frame",nil,button)
     button.flash:SetAllPoints(button)
     button.flash:SetFrameLevel(button:GetFrameLevel()+1)
@@ -86,7 +110,6 @@ for i=1,6 do
     button.gold:SetWidth(64); button.gold:SetHeight(64)
     button.gold:SetBlendMode("ADD")
     button.flash:Hide()
-    button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square")
     button:RegisterForClicks("LeftButtonUp","RightButtonUp")
     button:RegisterForDrag("LeftButton")
     button:SetScript("OnClick",function() dismiss(this,arg1~="RightButton") end)
@@ -179,6 +202,14 @@ frame:SetScript("OnUpdate",function()
     if changed then
         GameTooltip:Hide()
         refreshIcons()
+    end
+    -- Native glow texture; direct alpha avoids the legacy fade callback error.
+    for _,button in ipairs(buttons) do
+        local entry=button.entry
+        if entry then
+            local phase=math.mod(math.max(0,now-(entry.expires-30)),1)
+            button.flash:SetAlpha(1-math.abs(2*phase-1))
+        end
     end
 end)
 frame:RegisterEvent("PLAYER_LOGIN")
