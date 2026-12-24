@@ -306,7 +306,8 @@ local function pickAtCursor()
  local best,rank,area
  local function consider(o,f,layer)
   if not o.GetName or not o:GetName() or not o.GetNumPoints or not o.SetPoint or not o.GetWidth or not o.GetLeft then return end
-  if o.IsVisible and not o:IsVisible() then return end
+  if type(o.IsVisible)=="function" and not o:IsVisible() then return end
+  if type(o.IsVisible)~="function" and type(o.IsShown)=="function" and not o:IsShown() then return end
   if o.GetAlpha and o:GetAlpha()==0 then return end
   local l,r,t,b=o:GetLeft(),o:GetRight(),o:GetTop(),o:GetBottom()
   if not l or not r or not t or not b then return end
@@ -319,7 +320,7 @@ local function pickAtCursor()
  end
  local f=EnumerateFrames()
  while f do
-  if f~=UIParent and f~=WorldFrame and f:IsVisible() then
+  if f~=UIParent and f~=WorldFrame and type(f.IsVisible)=="function" and f:IsVisible() then
    local p=f
    local excluded=false
    while p do

@@ -151,7 +151,7 @@ function EquipCompare_ShowCompare()
 		local tLabel = getglobal(tooltip:GetName().."TextLeft0");
 		local suffix = ({[11]="手指1",[12]="手指2",[13]="饰品1",[14]="饰品2"})[slot];
 		if suffix then
-			tLabel:SetText("|cffff00ff目前装备："..suffix.."|r");
+			tLabel:SetText("|cffff00ff目前装备:"..suffix.."|r");
 		else
 			tLabel:SetText(EQUIPCOMPARE_EQUIPPED_LABEL);
 		end
@@ -349,6 +349,15 @@ function EquipCompare_ShowCompare()
 			else
 				EquipCompare_ShowStatDifference(tooltip, ComparisonTooltip1);
 				EquipCompare_ShowStatDifference(tooltip, ComparisonTooltip2);
+			end
+		end
+
+		-- Include the header in the final tooltip width.
+		for _,tip in ipairs({ComparisonTooltip1,ComparisonTooltip2}) do
+			if tip:IsVisible() then
+				local label=getglobal(tip:GetName().."TextLeft0");
+				local width=label:GetStringWidth()+20;
+				if tip:GetWidth()<width then tip:SetWidth(width); end
 			end
 		end
 

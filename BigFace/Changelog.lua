@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.17");
+BigFaceChangelog_ar("便捷卸装", "箭头放大，一键卸装左移，按快捷出售节奏逐件卸装并确认背包更新。");
+
 BigFaceChangelog_at("2026.12.24.16");
 BigFaceChangelog_ar("便捷卸装", "装备栏右下角增加卸装按钮，人物面板增加一键卸装。");
 

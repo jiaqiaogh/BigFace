@@ -1,4 +1,4 @@
--- 功能目录：重置重载 2-24、119-122 行；BUFF判断 26-111、118 行；右键增强 127-182、114-117 行；NPC对话框居中 184-196 行；公共初始化 113-123、125-199 行；放弃任务免弹窗 202-205 行；附魔免弹窗&分解自动入包 207-210 行；界面设置优化 212-216 行；快捷键增强 218-221 行；社交增强 223-226 行；施法条倒计时 228-231 行；物品绑定&销毁免弹窗 233-236 行；自动摧毁 238-284、301-315 行；自动接受复活&灵魂医者免弹窗 286-289 行；自动接受术士召唤 291-294 行；自动下马 296-299 行；便捷穿戴 317-408 行；便捷卸装 410-492 行
+-- 功能目录：重置重载 2-24、119-122 行；BUFF判断 26-111、118 行；右键增强 127-182、114-117 行；NPC对话框居中 184-196 行；公共初始化 113-123、125-199 行；放弃任务免弹窗 202-205 行；附魔免弹窗&分解自动入包 207-210 行；界面设置优化 212-216 行；快捷键增强 218-221 行；社交增强 223-226 行；施法条倒计时 228-231 行；物品绑定&销毁免弹窗 233-236 行；自动摧毁 238-284、301-315 行；自动接受复活&灵魂医者免弹窗 286-289 行；自动接受术士召唤 291-294 行；自动下马 296-299 行；便捷穿戴 317-408 行；便捷卸装 410-540 行
 local function BigFace_InitResetReload()
 local button = CreateFrame("Button", nil, ChatFrame1)
 button:SetWidth(35)
@@ -411,6 +411,7 @@ end
 do
 local slots={"HeadSlot","NeckSlot","ShoulderSlot","BackSlot","ChestSlot","ShirtSlot","TabardSlot","WristSlot","HandsSlot","WaistSlot","LegsSlot","FeetSlot","Finger0Slot","Finger1Slot","Trinket0Slot","Trinket1Slot","MainHandSlot","SecondaryHandSlot","RangedSlot"}
 local buttons={}
+local unloading=false
 local function canUnequip()
     return not CursorHasItem() and not UnitIsDeadOrGhost("player") and not UnitAffectingCombat("player")
 end
@@ -433,7 +434,8 @@ local function emptySlot()
         end
         if general then
             for slot=1,GetContainerNumSlots(bag) do
-                if not GetContainerItemLink(bag,slot) and not GetContainerItemInfo(bag,slot) then return bag,slot end
+                local texture, count, locked = GetContainerItemInfo(bag,slot)
+                if not locked and not texture and not GetContainerItemLink(bag,slot) then return bag,slot end
             end
         end
     end
@@ -449,7 +451,7 @@ local function unequip(id)
     if IsAltKeyDown() or IsShiftKeyDown() or IsControlKeyDown() then ClearCursor() return false end
     PickupContainerItem(bag,slot)
     if CursorHasItem() then ClearCursor() return false end
-    return true
+    return true,bag,slot
 end
 local function refresh()
     for _,b in ipairs(buttons) do
@@ -461,13 +463,13 @@ for _,name in ipairs(slots) do
     if parent then
         local b=CreateFrame("Button",nil,parent)
         b.slot=GetInventorySlotInfo(name)
-        b:SetWidth(15) b:SetHeight(15)
+        b:SetWidth(22) b:SetHeight(22)
         b:SetPoint("BOTTOMRIGHT",parent,"BOTTOMRIGHT",0,0)
         b:SetFrameLevel(parent:GetFrameLevel()+2)
         b:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up")
         b:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Down")
         b:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight","ADD")
-        b:SetScript("OnClick",function() unequip(this.slot) refresh() end)
+        b:SetScript("OnClick",function() if unloading then return end unequip(this.slot) refresh() end)
         b:SetScript("OnEnter",function() GameTooltip:SetOwner(this,"ANCHOR_RIGHT") GameTooltip:SetText("卸下装备") GameTooltip:Show() end)
         b:SetScript("OnLeave",function() GameTooltip:Hide() end)
         table.insert(buttons,b)
@@ -475,14 +477,60 @@ for _,name in ipairs(slots) do
 end
 local all=CreateFrame("Button",nil,PaperDollFrame,"UIPanelButtonTemplate")
 all:SetWidth(76) all:SetHeight(22)
-all:SetPoint("TOPRIGHT",PaperDollFrame,"TOPRIGHT",-29,-37)
+all:SetPoint("TOPRIGHT",PaperDollFrame,"TOPRIGHT",-44,-37)
 all:SetText("一键卸装")
-all:SetScript("OnClick",function()
-    if not canUnequip() or IsAltKeyDown() or IsShiftKeyDown() or IsControlKeyDown() then return end
-    for _,name in ipairs(slots) do
-        if not unequip(GetInventorySlotInfo(name)) then break end
-    end
+local timer=CreateFrame("Frame")
+timer:Hide()
+local queue,index,elapsed,waiting,waitTime
+local function stop()
+    timer:Hide()
+    waiting=nil
+    unloading=false
+    all:Enable()
     refresh()
+end
+timer:SetScript("OnUpdate",function()
+    if not canUnequip() or IsAltKeyDown() or IsShiftKeyDown() or IsControlKeyDown() then stop() return end
+    elapsed=elapsed+arg1
+    if waiting then
+        waitTime=waitTime+arg1
+        local _,_,locked=GetContainerItemInfo(waiting.bag,waiting.slot)
+        if not GetInventoryItemLink("player",waiting.id) and GetContainerItemLink(waiting.bag,waiting.slot)==waiting.link and not locked then
+            waiting=nil
+            elapsed=0
+            refresh()
+        elseif waitTime>3 then
+            UIErrorsFrame:AddMessage("卸装未确认，已停止",1,0,0,1)
+            stop()
+        end
+        return
+    end
+    if elapsed<=TOOLTIP_UPDATE_TIME then return end
+    elapsed=0
+    local id=queue[index]
+    if not id then stop() return end
+    index=index+1
+    local link=GetInventoryItemLink("player",id)
+    if not link then return end
+    local ok,bag,slot=unequip(id)
+    if not ok or not bag then stop() return end
+    waiting={id=id,bag=bag,slot=slot,link=link}
+    waitTime=0
+end)
+all:SetScript("OnClick",function()
+    if timer:IsShown() or not canUnequip() or IsAltKeyDown() or IsShiftKeyDown() or IsControlKeyDown() then return end
+    queue={}
+    for _,name in ipairs(slots) do
+        local id=GetInventorySlotInfo(name)
+        if GetInventoryItemLink("player",id) then table.insert(queue,id) end
+    end
+    if table.getn(queue)==0 then return end
+    index=1
+    elapsed=0
+    waiting=nil
+    unloading=true
+    all:Disable()
+    timer:Show()
 end)
 local events=CreateFrame("Frame")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
