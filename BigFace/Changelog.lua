@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.31");
+BigFaceChangelog_ar("职业染色", "扩展好友、公会及团队列表，统一职业颜色与地区颜色，离线保持灰色。");
+
 BigFaceChangelog_at("2026.12.24.30");
 BigFaceChangelog_ar("职业染色", "查询列表名字和职业按职业染色，同地区绿色、其他地区白色，独立开关。");
 

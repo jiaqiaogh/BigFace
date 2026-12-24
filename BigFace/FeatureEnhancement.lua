@@ -3060,7 +3060,7 @@ ModManagement_RegisterCheckBox("染色相关","装备品质染色",nil,"ItemQual
 apply(BigFace_GetModVariable("染色相关","ItemQualityBorder"))
 end
 
--- 职业染色：查询列表
+-- 职业染色：社交列表
 do
 local enabled=false
 local originalColors={}
@@ -3087,6 +3087,78 @@ local function tint(font,r,g,b)
     end
     font:SetTextColor(r,g,b)
 end
+local function classColor(class)
+    local token=classes[class] or class
+    return token and RAID_CLASS_COLORS and RAID_CLASS_COLORS[token]
+end
+local function zoneColor(zone)
+    if zone and zone==GetRealZoneText() then return 0,1,0 end
+    return 1,1,1
+end
+local function colorCode(color)
+    return string.format("|cff%02x%02x%02x",math.floor(color.r*255+0.5),math.floor(color.g*255+0.5),math.floor(color.b*255+0.5))
+end
+local function refreshFriends()
+    if not enabled or not FriendsListFrame or not FriendsListFrame:IsVisible() then return end
+    for i=1,FRIENDS_TO_DISPLAY or 10 do
+        local prefix="FriendsFrameFriendButton"..i
+        local row=getglobal(prefix)
+        if row and row:IsShown() then
+            local name,level,class,area,online,status=GetFriendInfo(row:GetID())
+            if name and online then
+                local color=classColor(class)
+                local code=color and colorCode(color) or "|cffffd100"
+                local r,g,b=zoneColor(area)
+                local zoneCode=colorCode({r=r,g=g,b=b})
+                getglobal(prefix.."ButtonTextNameLocation"):SetText(format(TEXT(FRIENDS_LIST_TEMPLATE),code..name.."|r",zoneCode..(area or "").."|r",status or ""))
+                getglobal(prefix.."ButtonTextInfo"):SetText(format(TEXT(FRIENDS_LEVEL_TEMPLATE),level,code..(class or "").."|r"))
+            end
+        end
+    end
+end
+local function refreshGuild()
+    if not enabled or not GuildFrame or not GuildFrame:IsVisible() then return end
+    for _,prefix in ipairs({"GuildFrameButton","GuildFrameGuildStatusButton"}) do
+        for i=1,GUILDMEMBERS_TO_DISPLAY or 13 do
+            local key=prefix..i
+            local row=getglobal(key)
+            if row and row:IsVisible() and row.guildIndex then
+                local name,rank,rankIndex,level,class,zone,note,officer,online=GetGuildRosterInfo(row.guildIndex)
+                local color=classColor(class)
+                local nameText=getglobal(key.."Name")
+                local classText=getglobal(key.."Class")
+                local zoneText=getglobal(key.."Zone")
+                if online then
+                    if color then
+                        tint(nameText,color.r,color.g,color.b)
+                        tint(classText,color.r,color.g,color.b)
+                    end
+                    tint(zoneText,zoneColor(zone))
+                else
+                    if nameText then nameText:SetTextColor(0.5,0.5,0.5) end
+                    if classText then classText:SetTextColor(0.5,0.5,0.5) end
+                    if zoneText then zoneText:SetTextColor(0.5,0.5,0.5) end
+                end
+            end
+        end
+    end
+end
+local function refreshRaid()
+    if not enabled or not RaidFrame or not RaidFrame:IsVisible() then return end
+    for i=1,GetNumRaidMembers() do
+        local key="RaidGroupButton"..i
+        local row=getglobal(key)
+        if row and row:IsVisible() then
+            local name,rank,group,level,class,token,zone,online=GetRaidRosterInfo(i)
+            local color=classColor(token or class)
+            if not online then color={r=0.5,g=0.5,b=0.5} end
+            if color then
+                tint(getglobal(key.."Name"),color.r,color.g,color.b)
+                tint(getglobal(key.."Class"),color.r,color.g,color.b)
+            end
+        end
+    end
+end
 local function refreshWho()
     if not enabled then return end
     if not WhoFrame or not WhoFrame:IsVisible() then return end
@@ -3097,8 +3169,7 @@ local function refreshWho()
         local row=getglobal("WhoFrameButton"..i)
         if row and row:IsShown() and row.whoIndex and row.whoIndex<=count then
             local _,_,_,_,class,zone=GetWhoInfo(row.whoIndex)
-            local token=classes[class] or class
-            local color=token and RAID_CLASS_COLORS and RAID_CLASS_COLORS[token]
+            local color=classColor(class)
             local nameText=getglobal("WhoFrameButton"..i.."Name")
             local classText=getglobal("WhoFrameButton"..i.."Class")
             local zoneText=getglobal("WhoFrameButton"..i.."Variable")
@@ -3128,14 +3199,45 @@ if originalWhoUpdate then
         refreshWho()
     end
 end
+local hooks={}
+local function hook(name,refresh)
+    local original=getglobal(name)
+    if original and not hooks[name] then
+        hooks[name]=original
+        setglobal(name,function(a,b,c,d)
+            original(a,b,c,d)
+            refresh()
+        end)
+    end
+end
+local function installHooks()
+    hook("FriendsList_Update",refreshFriends)
+    hook("GuildStatus_Update",refreshGuild)
+    hook("RaidGroupFrame_Update",refreshRaid)
+    hook("RaidGroupFrame_UpdateHealth",refreshRaid)
+end
+local function refreshAll()
+    refreshWho()
+    refreshFriends()
+    refreshGuild()
+    refreshRaid()
+end
+installHooks()
 local watcher=CreateFrame("Frame")
 watcher:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 watcher:RegisterEvent("ZONE_CHANGED")
-watcher:SetScript("OnEvent",refreshWho)
+watcher:RegisterEvent("ADDON_LOADED")
+watcher:SetScript("OnEvent",function()
+    installHooks()
+    refreshAll()
+end)
 local function apply(v)
     enabled=v==1 or v==true
-    if enabled then refreshWho() else
+    if enabled then refreshAll() else
         for font in pairs(originalColors) do restore(font) end
+        if FriendsListFrame and FriendsListFrame:IsVisible() and hooks.FriendsList_Update then hooks.FriendsList_Update() end
+        if GuildFrame and GuildFrame:IsVisible() and hooks.GuildStatus_Update then hooks.GuildStatus_Update() end
+        if RaidFrame and RaidFrame:IsVisible() and hooks.RaidGroupFrame_Update then hooks.RaidGroupFrame_Update() end
     end
 end
 ModManagement_RegisterCheckBox("染色相关","职业染色",nil,"ClassColor",1,apply)
