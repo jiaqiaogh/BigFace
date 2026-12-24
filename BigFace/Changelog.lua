@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.37");
+BigFaceChangelog_ar("信息条提示", "自动交接任务和任务通告的当前状态提示统一使用半角冒号。");
+
 BigFaceChangelog_at("2026.12.24.36");
 BigFaceChangelog_ar("信息条任务挂载", "新增副本重置、自动交接任务三态、任务通告开关；修复背包入口和地图打开时坐标刷新。");
 

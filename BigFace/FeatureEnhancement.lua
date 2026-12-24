@@ -3386,10 +3386,10 @@ end
 local questModes={[0]="关闭",[1]="单个任务",[2]="全部任务"}
 tooltip("副本重置","副本重置",function() return "点击重置副本" end)
 tooltip("自动交接任务","自动交接任务",function()
-    return "当前："..(questModes[BigFace_GetModVariable("任务相关","AutoQuest")] or "关闭")
+    return "当前:"..(questModes[BigFace_GetModVariable("任务相关","AutoQuest")] or "关闭")
 end)
 tooltip("任务通告","任务通告",function()
-    return "当前："..(BigFace_GetModVariable("任务相关","QuestAnnouncer")==1 and "开启" or "关闭")
+    return "当前:"..(BigFace_GetModVariable("任务相关","QuestAnnouncer")==1 and "开启" or "关闭")
 end)
 local tip=CreateFrame("GameTooltip","BigFaceInfoDurabilityTooltip",UIParent,"GameTooltipTemplate")
 local function durability()
