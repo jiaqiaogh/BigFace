@@ -30,6 +30,7 @@ local function refreshIcons()
         button.entry=entry
         if entry then
             button.icon:SetTexture(entry.texture)
+            button.gold:SetAlpha(0.65+0.35*math.sin(GetTime()*6))
             button:Show()
         else button:Hide() end
     end
@@ -63,6 +64,17 @@ for i=1,6 do
     button:SetPoint("LEFT",panel,"LEFT",(i-1)*40,0)
     button.icon=button:CreateTexture(nil,"ARTWORK")
     button.icon:SetAllPoints(button)
+    button.icon:SetTexCoord(0.07,0.93,0.07,0.93)
+    local rim=button:CreateTexture(nil,"OVERLAY")
+    rim:SetTexture("Interface\\Buttons\\UI-Quickslot2")
+    rim:SetPoint("CENTER",button,"CENTER",0,0)
+    rim:SetWidth(60); rim:SetHeight(60)
+    button.gold=button:CreateTexture(nil,"OVERLAY")
+    button.gold:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
+    button.gold:SetPoint("CENTER",button,"CENTER",0,0)
+    button.gold:SetWidth(65); button.gold:SetHeight(65)
+    button.gold:SetBlendMode("ADD")
+    button.gold:SetVertexColor(1,0.78,0.12)
     button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square")
     button:RegisterForClicks("LeftButtonUp","RightButtonUp")
     button:RegisterForDrag("LeftButton")
@@ -104,6 +116,9 @@ local function togglePreview()
             preview[1]={name="测试技能",texture="Interface\\Icons\\Spell_Nature_Lightning",preview=true}
         end
     end
+    if preview then
+        for _,entry in ipairs(preview) do entry.expires=GetTime()+30 end
+    end
     refreshIcons()
 end
 local function notifySpell(name,spell)
@@ -111,7 +126,7 @@ local function notifySpell(name,spell)
     for i=table.getn(queue),1,-1 do
         if queue[i].name==name then table.remove(queue,i) end
     end
-    table.insert(queue,{name=name,texture=GetSpellTexture(spell.index,BOOKTYPE_SPELL)})
+    table.insert(queue,{name=name,texture=GetSpellTexture(spell.index,BOOKTYPE_SPELL),expires=GetTime()+30})
     refreshIcons()
 end
 local function upgrade(name,spell)
@@ -137,6 +152,28 @@ local function upgrade(name,spell)
     end
     tip:Hide()
 end
+frame:SetScript("OnUpdate",function()
+    local now=GetTime()
+    local changed=false
+    for i=table.getn(queue),1,-1 do
+        if queue[i].expires and now>=queue[i].expires then
+            table.remove(queue,i)
+            changed=true
+        end
+    end
+    if preview and preview[1] and now>=preview[1].expires then
+        preview=nil
+        changed=true
+    end
+    if changed then
+        GameTooltip:Hide()
+        refreshIcons()
+    end
+    local alpha=0.65+0.35*math.sin(now*6)
+    for _,button in ipairs(buttons) do
+        if button:IsShown() then button.gold:SetAlpha(alpha) end
+    end
+end)
 frame:RegisterEvent("PLAYER_LOGIN")
 frame:RegisterEvent("SPELLS_CHANGED")
 frame:SetScript("OnEvent",function()

@@ -1,5 +1,5 @@
 ## Interface: 11200
-## Title: |CFF99FF99大脸插件:|R法术助手[1.0-2026.12.22.3]
+## Title: |CFF99FF99大脸插件:|R法术助手[1.0-2026.12.24.01]
 ## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\SpellHelper" |CFF00BB00家雀制作(QQ:183855152)
 
 ## SavedVariablesPerCharacter: SpellHelperSettings

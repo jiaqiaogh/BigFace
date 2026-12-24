@@ -3,7 +3,6 @@
   <Include file="..\compat\client.lua"/>
   <Include file="..\locales.lua"/>
   <Include file="..\config.lua"/>
-  <Include file="..\slashcmd.lua"/>
   <Include file="..\database.lua"/>
   <Include file="..\map.lua"/>
   <Include file="..\quest.lua"/>
