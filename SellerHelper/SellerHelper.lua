@@ -78,7 +78,48 @@ local autoProfitExceptions = {}
 local totalProfit = 0
 local quickTooltip = CreateFrame("GameTooltip", "SellerHelperQuickTooltip", UIParent, "GameTooltipTemplate")
 local quick_SellJunk_purple, quick_SellJunk, quick_AutoProfit_Calculate, quick_AutoProfit_purple, quick_AutoProfit_AddCoin, quick_AutoSeller_ProcessLink_purple, quick_AutoSeller_ProcessLink
-local sellTimer = CreateFrame("Frame") sellTimer.timeSinceLast = 0 sellTimer:Hide() sellTimer:SetScript( "OnUpdate", function() if not MerchantFrame:IsVisible() then sellTimer:Hide() return end sellTimer.timeSinceLast = sellTimer.timeSinceLast + arg1 if (sellTimer.timeSinceLast) > TOOLTIP_UPDATE_TIME then sellTimer.timeSinceLast = 0 local count = table.getn(sellTimer.junk) if count > 0 then local bag, slot, expected = unpack(sellTimer.junk[count]) local link = GetContainerItemLink(bag, slot) local _,_,locked = GetContainerItemInfo(bag, slot) if CursorHasItem() then sellTimer:Hide() return end if link and link == expected and not locked then PickupContainerItem(bag, slot) MerchantItemButton_OnClick("LeftButton") if CursorHasItem() then ClearCursor() end end table.remove(sellTimer.junk, count) else sellTimer:Hide() end end end ) function quick_SellJunk() sellTimer.junk = {} for bag = 0, 4 do if GetContainerNumSlots(bag) > 0 then for slot = 1, GetContainerNumSlots(bag) do local texture, itemCount, locked, quality = GetContainerItemInfo(bag, slot) if (quality == 0 or quality == 1 or quality == 2 or quality == 3 or quality == 4) then local result = quick_AutoSeller_ProcessLink(GetContainerItemLink(bag, slot)) if (result and result > 0) then table.insert(sellTimer.junk, {bag, slot, GetContainerItemLink(bag, slot)}) end end if (quality == -1) then local linkcolor = quick_AutoSeller_ProcessLink(GetContainerItemLink(bag, slot)) if (linkcolor == 1) then table.insert(sellTimer.junk, {bag, slot, GetContainerItemLink(bag, slot)}) end end end end end if table.getn(sellTimer.junk) > 0 then sellTimer:Show() end end function quick_SellJunk_purple() sellTimer.junk = {} for bag = 0, 4 do if GetContainerNumSlots(bag) > 0 then for slot = 1, GetContainerNumSlots(bag) do local texture, itemCount, locked, quality = GetContainerItemInfo(bag, slot) if quality == 4 or quality == -1 then local result = quick_AutoSeller_ProcessLink_purple(GetContainerItemLink(bag, slot)) if (result and result > 0) then table.insert(sellTimer.junk, {bag, slot, GetContainerItemLink(bag, slot)}) end end end end end if table.getn(sellTimer.junk) > 0 then sellTimer:Show() end end function quick_AutoProfit_Calculate() for bag = 0, 4 do if GetContainerNumSlots(bag) > 0 then for slot = 1, GetContainerNumSlots(bag) do local texture, itemCount, locked, quality = GetContainerItemInfo(bag, slot) if (quality == 0 or quality == 1 or quality == 2 or quality == 3 or quality == 4) then local result = quick_AutoSeller_ProcessLink(GetContainerItemLink(bag, slot)) if (result and result > 0) then quickTooltip:SetBagItem(bag, slot) end end if (quality == -1) then local linkcolor = quick_AutoSeller_ProcessLink(GetContainerItemLink(bag, slot)) if (linkcolor == 1) then quickTooltip:SetBagItem(bag, slot) end end end end end end function quick_AutoProfit_purple() if SellerHelper_Config.HighQuality ~= 1 then return end for bag = 0, 4 do if GetContainerNumSlots(bag) > 0 then for slot = 1, GetContainerNumSlots(bag) do local texture, itemCount, locked, quality = GetContainerItemInfo(bag, slot) if quality == 4 or quality == -1 then local result = quick_AutoSeller_ProcessLink_purple(GetContainerItemLink(bag, slot)) if (result and result > 0) then quickTooltip:SetBagItem(bag, slot) end end end end end end function quick_AutoProfit_AddCoin() if (arg1) then totalProfit = totalProfit + arg1 end end function quick_AutoSeller_ProcessLink(link) if not link then return 0 end local color local item local name for color, item, name in string.gfind(link, "|c(%x+)|Hitem:(%d+:%d+:%d+:%d+)|h%[(.-)%]|h|r") do if ((name == "Small Furry Paw") or (name == "Torn Bear Pelt") or (name == "Soft Bushy Tail") or (name == "Vibrant Plume") or (name == "Evil Bat Eye") or (name == "Glowing Scorpid Blood")) then return 0 end if SellerHelper_Config.HighQuality == 1 then if (color == "ff9d9d9d" or color == "ffffffff" or color == "ff1eff00" or color == "ff0070dd") and name ~= "矿工锄" and name ~= "剥皮小刀" and name ~= "铁匠之锤" and name ~= "鱼竿" and name ~= "芬克的剥皮刀" and name ~= "符文布" and not string.find(name, "药水") then for i = 1, table.getn(autoProfitExceptions) do if (link == autoProfitExceptions[i]) then return 0 end end return 1 end elseif SellerHelper_Config.HighQuality ~= 1 then if (color == "ff9d9d9d") then for i = 1, table.getn(autoProfitExceptions) do if (link == autoProfitExceptions[i]) then return 0 end end return 1 end end if (color == "ffffffff") then for i = 1, table.getn(autoProfitExceptions) do if (link == autoProfitExceptions[i]) then return 1 end end return 0 end return 0 end return 0 end function quick_AutoSeller_ProcessLink_purple(link) if not link then return 0 end local color local item local name for color, item, name in string.gfind(link, "|c(%x+)|Hitem:(%d+:%d+:%d+:%d+)|h%[(.-)%]|h|r") do if SellerHelper_Config.HighQuality ~= 1 then return 0 end if (color == "ffa335ee") then for i = 1, table.getn(autoProfitExceptions) do if (link == autoProfitExceptions[i]) then return 0 end end return 1 end end return 0 end
+local sellTimer = CreateFrame("Frame") sellTimer.timeSinceLast = 0 sellTimer:Hide() sellTimer:SetScript( "OnUpdate", function() if not MerchantFrame:IsVisible() then sellTimer:Hide() return end sellTimer.timeSinceLast = sellTimer.timeSinceLast + arg1 if (sellTimer.timeSinceLast) > TOOLTIP_UPDATE_TIME then sellTimer.timeSinceLast = 0 local count = table.getn(sellTimer.junk) if count > 0 then local bag, slot, expected = unpack(sellTimer.junk[count]) local link = GetContainerItemLink(bag, slot) local _,_,locked = GetContainerItemInfo(bag, slot) if CursorHasItem() then sellTimer:Hide() return end if link and link == expected and not locked then PickupContainerItem(bag, slot) MerchantItemButton_OnClick("LeftButton") if CursorHasItem() then ClearCursor() end end table.remove(sellTimer.junk, count) else sellTimer:Hide() end end end ) local function quick_scan(isPurple, queue)
+    local amount = 0
+    for bag = 0, 4 do
+        for slot = 1, GetContainerNumSlots(bag) do
+            local link = GetContainerItemLink(bag, slot)
+            local _, _, locked = GetContainerItemInfo(bag, slot)
+            if link and not locked then
+                local result
+                if isPurple then
+                    result = quick_AutoSeller_ProcessLink_purple(link)
+                else
+                    result = quick_AutoSeller_ProcessLink(link)
+                end
+                if result and result > 0 then
+                    local name, price = SellerHelper1100001110000100101111010011110110010(bag, slot)
+                    if name and price and price > 0 then
+                        amount = amount + price
+                        if queue then table.insert(queue, {bag, slot, link}) end
+                    end
+                end
+            end
+        end
+    end
+    return amount
+end
+function quick_SellJunk()
+    sellTimer.junk = {}
+    quick_scan(false, sellTimer.junk)
+    if table.getn(sellTimer.junk) > 0 then sellTimer:Show() end
+end
+function quick_SellJunk_purple()
+    sellTimer.junk = {}
+    quick_scan(true, sellTimer.junk)
+    if table.getn(sellTimer.junk) > 0 then sellTimer:Show() end
+end
+function quick_AutoProfit_Calculate()
+    totalProfit = quick_scan(false)
+end
+function quick_AutoProfit_purple()
+    totalProfit = quick_scan(true)
+end
+function quick_AutoProfit_AddCoin() if (arg1) then totalProfit = totalProfit + arg1 end end function quick_AutoSeller_ProcessLink(link) if not link then return 0 end local color local item local name for color, item, name in string.gfind(link, "|c(%x+)|Hitem:(%d+:%d+:%d+:%d+)|h%[(.-)%]|h|r") do if ((name == "Small Furry Paw") or (name == "Torn Bear Pelt") or (name == "Soft Bushy Tail") or (name == "Vibrant Plume") or (name == "Evil Bat Eye") or (name == "Glowing Scorpid Blood")) then return 0 end if SellerHelper_Config.HighQuality == 1 then if (color == "ff9d9d9d" or color == "ffffffff" or color == "ff1eff00" or color == "ff0070dd") and name ~= "矿工锄" and name ~= "剥皮小刀" and name ~= "铁匠之锤" and name ~= "鱼竿" and name ~= "芬克的剥皮刀" and name ~= "符文布" and not string.find(name, "药水") then for i = 1, table.getn(autoProfitExceptions) do if (link == autoProfitExceptions[i]) then return 0 end end return 1 end elseif SellerHelper_Config.HighQuality ~= 1 then if (color == "ff9d9d9d") then for i = 1, table.getn(autoProfitExceptions) do if (link == autoProfitExceptions[i]) then return 0 end end return 1 end end if (color == "ffffffff") then for i = 1, table.getn(autoProfitExceptions) do if (link == autoProfitExceptions[i]) then return 1 end end return 0 end return 0 end return 0 end function quick_AutoSeller_ProcessLink_purple(link) if not link then return 0 end local color local item local name for color, item, name in string.gfind(link, "|c(%x+)|Hitem:(%d+:%d+:%d+:%d+)|h%[(.-)%]|h|r") do if SellerHelper_Config.HighQuality ~= 1 then return 0 end if (color == "ffa335ee") then for i = 1, table.getn(autoProfitExceptions) do if (link == autoProfitExceptions[i]) then return 0 end end return 1 end end return 0 end
 quickTooltip:SetOwner(UIParent, "ANCHOR_NONE")
 quickTooltip:SetScript("OnTooltipAddMoney", quick_AutoProfit_AddCoin)
 local toggle = CreateFrame("Button", "SellerHelperHighQuality", MerchantBuyBackItem, "GameMenuButtonTemplate")
