@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.06");
+BigFaceChangelog_ar("功能增强", "四项新增功能统一迁移至 FeatureEnhancement.lua，保留原有功能及设置。");
+
 BigFaceChangelog_at("2026.12.24.05");
 BigFaceChangelog_ar("NPC对话框居中", "新增内置功能，保留原版九个框体居中与拖动，默认开启。");
 
