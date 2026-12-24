@@ -1,0 +1,9 @@
+## Interface: 11200
+## Title: |CFF99FF99大脸插件:|R邮箱增强[4.3-2026.12.24]
+## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\Mail" |CFF00BB00家雀制作(QQ:183855152)
+
+## SavedVariablesPerCharacter: Mail_To
+## SavedVariables: Mail_AutoCompleteNames
+## OptionalDeps: BigFace
+
+Mail.xml
