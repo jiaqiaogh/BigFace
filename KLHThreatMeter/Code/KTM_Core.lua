@@ -168,6 +168,6 @@ me.emergencystop = function()
 	
 	me.isenabled = false
 	
-	ChatFrame1:AddMessage("KLHThreatMeter emergency stop! |cffffff00/ktm|r e to resume.")
+	ChatFrame1:AddMessage("KLHThreatMeter emergency stop!")
 	
 end

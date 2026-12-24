@@ -3308,7 +3308,24 @@ function BigFace_InfoBar_Register(name,side,frame)
     local entry={name=name,frame=frame,parent=frame:GetParent()}
     entries[name]=entry
     frame:SetParent(root)
-    table.insert(lists[side],entry)
+    if side=="RIGHT" then
+        local order={["一键驱散"]=1,["伤害统计"]=2,["仇恨统计"]=3}
+        local rank=order[name]
+        if rank then
+            local insertAt=table.getn(lists.RIGHT)+1
+            for i,existing in ipairs(lists.RIGHT) do
+                if order[existing.name] and order[existing.name]>rank then
+                    insertAt=i
+                    break
+                end
+            end
+            table.insert(lists.RIGHT,insertAt,entry)
+        else
+            table.insert(lists[side],entry)
+        end
+    else
+        table.insert(lists[side],entry)
+    end
     layout()
     return 1
 end

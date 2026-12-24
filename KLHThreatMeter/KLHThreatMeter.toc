@@ -1,10 +1,14 @@
-﻿## Interface: 11200
-## Title: |CFF99FF99大脸插件|CFFFF33FF[扩展插件]:|R仇恨统计17.20|CFFFF33FF(命令行:/KTM)
+## Interface: 11200
+## Title: |CFF99FF99大脸插件:|R仇恨统计[17.20-2026.12.24.01]
 ## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\KLHThreatMeter" |CFF00BB00家雀制作(QQ:183855152)
 
 ## SavedVariablesPerCharacter: KLHTM_SavedVariables
 
-## DefaultState: disabled
+## SavedVariables: KLHTMStandaloneDB
+## OptionalDeps: BigFace
+
+Minimap.lua
+Menu.lua
 
 Code\KTM_Core.lua
 Code\Localisation\KTM_Localisation.lua
@@ -13,7 +17,6 @@ Code\KTM_Alert.lua
 Code\KTM_Bosses.lua
 Code\KTM_Combat.lua
 Code\KTM_CombatParser.lua
-Code\KTM_Console.lua
 Code\KTM_Data.lua
 Code\KTM_Diagnostic.lua
 Code\KTM_MasterTarget.lua
@@ -32,3 +35,4 @@ Code\GUI\KTM_TitleGui.lua
 Code\GUI\KTM_OptionsGui.lua
 Code\GUI\KTM_Frame.xml
 Code\GUI\KTM_OptionsFrame.xml
+Registration.lua
