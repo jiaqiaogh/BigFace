@@ -1,5 +1,5 @@
 ## Interface: 11200
-## Title: |CFF99FF99大脸插件:|R一键驱散[1.9.0-2026.12.24.01]
+## Title: |CFF99FF99大脸插件:|R一键驱散[1.9.0-2026.12.24.02]
 ## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\Decursive" |CFF00BB00家雀制作(QQ:183855152)
 
 ## SavedVariables: Dcr_vars, DCR_DEBUG_STUFF, DecursiveStandaloneDB
