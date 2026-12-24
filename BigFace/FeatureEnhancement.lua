@@ -1,4 +1,4 @@
--- 功能目录：重置重载 2-24、119-122 行；BUFF判断 26-111、118 行；右键增强 127-182、114-117 行；NPC对话框居中 184-196 行；公共初始化 113-123、125-199 行；放弃任务免弹窗 202-205 行；附魔免弹窗&分解自动入包 207-210 行；界面设置优化 212-216 行；快捷键增强 218-221 行；社交增强 223-226 行；施法条倒计时 228-231 行；物品绑定&销毁免弹窗 233-236 行；自动摧毁 238-284、301-315 行；自动接受复活&灵魂医者免弹窗 286-289 行；自动接受术士召唤 291-294 行；自动下马 296-299 行；便捷穿戴 317-408 行；便捷卸装 410-540 行
+-- 功能目录：重置重载 2-24、119-122 行；BUFF判断 26-111、118 行；右键增强 127-182、114-117 行；NPC对话框居中 184-196 行；公共初始化 113-123、125-199 行；放弃任务免弹窗 202-205 行；附魔免弹窗&分解自动入包 207-210 行；界面设置优化 212-216 行；快捷键增强 218-221 行；社交增强 223-226 行；施法条倒计时 228-231 行；物品绑定&销毁免弹窗 233-236 行；自动摧毁 238-284、301-315 行；自动接受复活&灵魂医者免弹窗 286-289 行；自动接受术士召唤 291-294 行；自动下马 296-299 行；便捷穿戴 317-410 行；便捷卸装 412-549 行
 local function BigFace_InitResetReload()
 local button = CreateFrame("Button", nil, ChatFrame1)
 button:SetWidth(35)
@@ -314,6 +314,7 @@ GameTooltip.SetBagItem = function(self, bag, slot)
 end
 end
 
+local applyUnequip
 -- 便捷穿戴
 do
 local pending
@@ -373,6 +374,7 @@ frame:SetScript("OnHide",function() pending=nil GameTooltip:Hide() end)
 table.insert(UISpecialFrames,"BigFaceEquipChoice")
 ModManagement_RegisterCheckBox("大脸增强","便捷穿戴",nil,"EasyEquip",1,function(v)
     if v~=1 then frame:Hide() end
+    if applyUnequip then applyUnequip(v) end
 end)
 easyEquip=function(bag,slot)
     if BigFace_GetModVariable("大脸增强","EasyEquip")~=1 then return end
@@ -412,8 +414,9 @@ do
 local slots={"HeadSlot","NeckSlot","ShoulderSlot","BackSlot","ChestSlot","ShirtSlot","TabardSlot","WristSlot","HandsSlot","WaistSlot","LegsSlot","FeetSlot","Finger0Slot","Finger1Slot","Trinket0Slot","Trinket1Slot","MainHandSlot","SecondaryHandSlot","RangedSlot"}
 local buttons={}
 local unloading=false
+local enabled=false
 local function canUnequip()
-    return not CursorHasItem() and not UnitIsDeadOrGhost("player") and not UnitAffectingCombat("player")
+    return enabled and not CursorHasItem() and not UnitIsDeadOrGhost("player") and not UnitAffectingCombat("player")
 end
 local function emptySlot()
     for bag=0,4 do
@@ -455,7 +458,7 @@ local function unequip(id)
 end
 local function refresh()
     for _,b in ipairs(buttons) do
-        if GetInventoryItemLink("player",b.slot) then b:Show() else b:Hide() end
+        if enabled and GetInventoryItemLink("player",b.slot) then b:Show() else b:Hide() end
     end
 end
 for _,name in ipairs(slots) do
@@ -536,7 +539,13 @@ local events=CreateFrame("Frame")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("UNIT_INVENTORY_CHANGED")
 events:SetScript("OnEvent",function() if event=="PLAYER_ENTERING_WORLD" or arg1=="player" then refresh() end end)
-refresh()
+applyUnequip=function(v)
+    enabled=v==1
+    if not enabled then stop() GameTooltip:Hide() end
+    if enabled then all:Show() else all:Hide() end
+    refresh()
+end
+applyUnequip(BigFace_GetModVariable("大脸增强","EasyEquip"))
 end
 
 end

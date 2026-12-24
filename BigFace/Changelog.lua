@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.19");
+BigFaceChangelog_ar("便捷穿戴", "统一开关控制穿戴、卸装箭头及一键卸装，关闭时立即停止卸装队列。");
+
 BigFaceChangelog_at("2026.12.24.18");
 BigFaceChangelog_ar("便捷卸装", "卸下装备悬停提示宽度按文字自适应。");
 
