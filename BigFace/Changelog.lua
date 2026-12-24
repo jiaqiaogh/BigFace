@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.05");
+BigFaceChangelog_ar("NPC对话框居中", "新增内置功能，保留原版九个框体居中与拖动，默认开启。");
+
 BigFaceChangelog_at("2026.12.22");
 BigFaceChangelog_ar("大脸插件", "保留原生设置界面、信息强化、背包管理及插件注册接口，精简无关模块。");
 
