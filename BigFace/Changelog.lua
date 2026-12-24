@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.11");
+BigFaceChangelog_ar("大脸增强", "新增物品绑定与销毁免弹窗、自动摧毁、自动接受复活与灵魂医者免弹窗、自动接受术士召唤、自动下马。");
+
 BigFaceChangelog_at("2026.12.24.10");
 BigFaceChangelog_ar("鼠标提示", "美化功能迁移至 zTip，大脸功能增强移除对应实现。");
 

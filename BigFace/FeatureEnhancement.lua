@@ -1,4 +1,4 @@
--- 功能目录：重置重载 2-24、119-122 行；BUFF判断 26-111、118 行；右键增强 126-180、114-117 行；NPC对话框居中 182-194 行；公共初始化 113-123、125-197 行；放弃任务免弹窗 200-203 行；附魔免弹窗&分解自动入包 205-208 行；界面设置优化 210-214 行；快捷键增强 216-219 行；社交增强 221-224 行；施法条倒计时 226-229 行
+-- 功能目录：重置重载 2-24、119-122 行；BUFF判断 26-111、118 行；右键增强 126-180、114-117 行；NPC对话框居中 182-194 行；公共初始化 113-123、125-197 行；放弃任务免弹窗 200-203 行；附魔免弹窗&分解自动入包 205-208 行；界面设置优化 210-214 行；快捷键增强 216-219 行；社交增强 221-224 行；施法条倒计时 226-229 行；物品绑定&销毁免弹窗 232-236 行；自动摧毁 238-360 行；自动接受复活&灵魂医者免弹窗 362-365 行；自动接受术士召唤 367-370 行；自动下马 372-375 行
 local function BigFace_InitResetReload()
 local button = CreateFrame("Button", nil, ChatFrame1)
 button:SetWidth(35)
@@ -226,6 +226,152 @@ end
 -- 施法条倒计时
 do
 local function CastingBarTime_toString(end_time) return string.format(" (%.1fs)", end_time - GetTime()); end local f = CreateFrame("frame", "CastingBarTimeFrame", CastingBarFrame) f:RegisterEvent("SPELLCAST_START") f:RegisterEvent("SPELLCAST_CHANNEL_START") f.SpellName = ""; f:SetScript("OnEvent", function() if (event == "SPELLCAST_START") then f.SpellName = arg1; elseif (event == "SPELLCAST_CHANNEL_START") then f.SpellName = arg2; end end) local function CastingBarFrameOnUpdate() if (CastingBarFrame.casting) then CastingBarText:SetText(f.SpellName .. CastingBarTime_toString( CastingBarFrame.maxValue)); elseif (CastingBarFrame.channeling) then CastingBarText:SetText(f.SpellName .. CastingBarTime_toString( CastingBarFrame.endTime)); end end local fa = CreateFrame("frame") ModManagement_RegisterCheckBox("InfoEnhancement", "施法条倒计时", nil, "施法条倒计时", 1, function(arg) if arg == 1 then fa:SetScript("OnUpdate", CastingBarFrameOnUpdate) else fa:SetScript("OnUpdate", nil) end end)
+end
+
+
+-- 物品绑定&销毁免弹窗
+do
+local enabled = false
+local f1 = CreateFrame("frame") local function confirmbind() if UnitIsDeadOrGhost("player") == 1 then UIErrorsFrame:AddMessage("\n\n\n\n\n\n\n\n\n\n|CFFFF0066人物死亡 >>>>>物品绑定&销毁免弹窗<<<<<无效") f1:UnregisterEvent("LOOT_BIND_CONFIRM") f1:UnregisterEvent("EQUIP_BIND_CONFIRM") f1:UnregisterEvent("AUTOEQUIP_BIND_CONFIRM") f1:UnregisterEvent("USE_BIND_CONFIRM") f1:UnregisterEvent("DELETE_ITEM_CONFIRM") f1:UnregisterEvent("CONFIRM_LOOT_ROLL") this:Hide() end end ModManagement_RegisterCheckBox( "大脸增强", "物品绑定&销毁免弹窗|CFFFF0066(死亡无效)", nil, "物品绑定&销毁免弹窗|CFFFF0066(死亡无效)", 1, function(arg) enabled = arg == 1 if arg == 1 then f1:SetScript("OnUpdate", confirmbind) f1:RegisterEvent("LOOT_BIND_CONFIRM") f1:RegisterEvent("EQUIP_BIND_CONFIRM") f1:RegisterEvent("AUTOEQUIP_BIND_CONFIRM") f1:RegisterEvent("USE_BIND_CONFIRM") f1:RegisterEvent("DELETE_ITEM_CONFIRM") f1:RegisterEvent("CONFIRM_LOOT_ROLL") else f1:SetScript("OnUpdate", nil) f1:UnregisterEvent("LOOT_BIND_CONFIRM") f1:UnregisterEvent("EQUIP_BIND_CONFIRM") f1:UnregisterEvent("AUTOEQUIP_BIND_CONFIRM") f1:UnregisterEvent("USE_BIND_CONFIRM") f1:UnregisterEvent("DELETE_ITEM_CONFIRM") f1:UnregisterEvent("CONFIRM_LOOT_ROLL") end end ) function f1:DELETE_ITEM_CONFIRM() DeleteCursorItem() end function f1:LOOT_BIND_CONFIRM() for i = 1, STATICPOPUP_NUMDIALOGS do local f = getglobal("StaticPopup" .. i) if f:IsShown() and (f.which == "LOOT_BIND") then getglobal("StaticPopup" .. i .. "Button1"):Click() end end end function f1:EQUIP_BIND_CONFIRM() for i = 1, STATICPOPUP_NUMDIALOGS do local f = getglobal("StaticPopup" .. i) if f:IsShown() and (f.which == "EQUIP_BIND") then getglobal("StaticPopup" .. i .. "Button1"):Click() end end end function f1:AUTOEQUIP_BIND_CONFIRM() for i = 1, STATICPOPUP_NUMDIALOGS do local f = getglobal("StaticPopup" .. i) if f:IsShown() and (f.which == "AUTOEQUIP_BIND") then getglobal("StaticPopup" .. i .. "Button1"):Click() end end end function f1:USE_BIND_CONFIRM() for i = 1, STATICPOPUP_NUMDIALOGS do local f = getglobal("StaticPopup" .. i) if f:IsShown() and (f.which == "USE_BIND") then getglobal("StaticPopup" .. i .. "Button1"):Click() end end end function f1:CONFIRM_LOOT_ROLL() for i = 1, STATICPOPUP_NUMDIALOGS do local f = getglobal("StaticPopup" .. i) if f:IsShown() and (f.which == "CONFIRM_LOOT_ROLL") then getglobal("StaticPopup" .. i .. "Button1"):Click() end end end f1:SetScript( "OnEvent", function() if f1[event] then f1[event]() end end ) local f2 = CreateFrame("frame") f2:SetScript( "OnUpdate", function() if enabled and not f1:IsShown() and UnitIsDeadOrGhost("player") == nil then UIErrorsFrame:AddMessage("\n\n\n\n\n\n\n\n\n\n|CFF00FF66人物复活 >>>>>物品绑定&销毁免弹窗<<<<<生效") f1:RegisterEvent("LOOT_BIND_CONFIRM") f1:RegisterEvent("EQUIP_BIND_CONFIRM") f1:RegisterEvent("AUTOEQUIP_BIND_CONFIRM") f1:RegisterEvent("USE_BIND_CONFIRM") f1:RegisterEvent("DELETE_ITEM_CONFIRM") f1:RegisterEvent("CONFIRM_LOOT_ROLL") f1:Show() end end )
+end
+
+-- 自动摧毁
+do
+BFdestroy = BFdestroy or {IgnoreWords={n=0},IgnorePlayer={},AutoIgnorePlayer=1}
+local f = CreateFrame("Frame")
+local busy = false
+local function words()
+    BFdestroy.IgnoreWords = BFdestroy.IgnoreWords or {n=0}
+    return BFdestroy.IgnoreWords
+end
+local function destroy(bag,slot)
+    if busy or CursorHasItem() or UnitIsDeadOrGhost("player") then return end
+    local link = GetContainerItemLink(bag,slot)
+    if not link then return end
+    busy = true
+    PickupContainerItem(bag,slot)
+    if CursorHasItem() then
+        DeleteCursorItem()
+        DEFAULT_CHAT_FRAME:AddMessage("|cffffffff已摧毁"..link)
+        UIErrorsFrame:AddMessage("|cffffffff已摧毁"..link)
+    end
+    busy = false
+end
+f:SetScript("OnEvent",function()
+    if busy or not BFdestroy.Enabled or UnitIsDeadOrGhost("player") then return end
+    for bag=0,4 do
+        for slot=1,GetContainerNumSlots(bag) do
+            local _,_,name=string.find(GetContainerItemLink(bag,slot) or "", "%[(.+)%]")
+            if name then
+                for i=1,table.getn(words()) do
+                    if string.find(name,words()[i],1,true) then destroy(bag,slot) break end
+                end
+            end
+        end
+    end
+end)
+local panel=CreateFrame("Frame","BigFaceDestroyOptions",ModManagementFrame)
+panel:SetWidth(256) panel:SetHeight(256)
+panel:SetPoint("TOPLEFT",ModManagementFrame,"TOPLEFT",300,-70)
+panel:Hide()
+local selected
+local rows={}
+local scroll=CreateFrame("ScrollFrame","BigFaceDestroyScroll",panel,"FauxScrollFrameTemplate")
+scroll:SetWidth(32) scroll:SetHeight(160)
+scroll:SetPoint("TOPRIGHT",panel,"TOPRIGHT",-30,-30)
+local function refresh()
+    local list=words()
+    FauxScrollFrame_Update(scroll,table.getn(list),10,16)
+    local offset=FauxScrollFrame_GetOffset(scroll)
+    for i=1,10 do
+        local row=rows[i]
+        local index=offset+i
+        row:SetID(index)
+        row.label:SetText(list[index] or "")
+        if list[index] then row:Show() else row:Hide() end
+        if selected==index then row:LockHighlight() else row:UnlockHighlight() end
+    end
+end
+for i=1,10 do
+    local row=CreateFrame("Button",nil,panel)
+    row:SetWidth(224) row:SetHeight(16)
+    row:SetPoint("TOPLEFT",panel,"TOPLEFT",3,-30-(i-1)*16)
+    row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD")
+    row.label=row:CreateFontString(nil,"OVERLAY","GameFontNormal")
+    row.label:SetPoint("LEFT",row,"LEFT",4,0)
+    row:SetScript("OnClick",function() selected=this:GetID() refresh() end)
+    rows[i]=row
+end
+scroll:SetScript("OnVerticalScroll",function() FauxScrollFrame_OnVerticalScroll(16,refresh) end)
+local function addWord(value)
+    if not value or value=="" then return end
+    local list=words()
+    for i=1,table.getn(list) do if list[i]==value then return end end
+    table.insert(list,value)
+    refresh()
+end
+StaticPopupDialogs["BIGFACE_DESTROY_ADD"]={
+    text="请输入物品关键字或全称",button1=ACCEPT,button2=CANCEL,hasEditBox=1,maxLetters=12,
+    OnAccept=function() addWord(getglobal(this:GetParent():GetName().."EditBox"):GetText()) end,
+    OnShow=function() getglobal(this:GetName().."EditBox"):SetFocus() end,
+    OnHide=function() getglobal(this:GetName().."EditBox"):SetText("") end,
+    EditBoxOnEnterPressed=function() addWord(this:GetText()) this:GetParent():Hide() end,
+    EditBoxOnEscapePressed=function() this:GetParent():Hide() end,
+    timeout=0,exclusive=1,whileDead=1,hideOnEscape=1
+}
+local function button(label,x,callback)
+    local b=CreateFrame("Button",nil,panel,"UIPanelButtonTemplate")
+    b:SetWidth(75) b:SetHeight(21) b:SetPoint("BOTTOMLEFT",panel,"BOTTOMLEFT",x,38)
+    b:SetText(label) b:SetScript("OnClick",callback)
+end
+button("增加",6,function() StaticPopup_Show("BIGFACE_DESTROY_ADD") end)
+button("删除",84,function() if selected and words()[selected] then table.remove(words(),selected) selected=nil refresh() end end)
+button("重置",162,function() BFdestroy.IgnoreWords={n=0} selected=nil refresh() end)
+local close=CreateFrame("Button",nil,panel,"UIPanelButtonTemplate")
+close:SetWidth(75) close:SetHeight(21) close:SetPoint("BOTTOMLEFT",panel,"BOTTOMLEFT",6,12)
+close:SetText("关闭") close:SetScript("OnClick",function() panel:Hide() end)
+panel:SetScript("OnShow",refresh)
+panel:SetScript("OnHide",function() StaticPopup_Hide("BIGFACE_DESTROY_ADD") end)
+ModManagement_RegisterCheckBox("大脸增强","自动摧毁",nil,"自动摧毁",0,function(arg)
+    BFdestroy.Enabled=arg==1 and 1 or nil
+    if BFdestroy.Enabled then f:RegisterEvent("BAG_UPDATE") else f:UnregisterEvent("BAG_UPDATE") end
+end)
+ModManagement_RegisterButton("大脸增强","自动摧毁设置",function() if panel:IsShown() then panel:Hide() else panel:Show() end end)
+local origPickup=PickupContainerItem
+local origUse=UseContainerItem
+PickupContainerItem=function(bag,slot)
+    if BFdestroy.Enabled and not busy and IsAltKeyDown() and not CursorHasItem() and not UnitIsDeadOrGhost("player") then destroy(bag,slot) return end
+    return origPickup(bag,slot)
+end
+UseContainerItem=function(bag,slot,onself)
+    if BFdestroy.Enabled and not UnitIsDeadOrGhost("player") and (IsAltKeyDown() or IsShiftKeyDown()) then
+        if (MerchantFrame and MerchantFrame:IsShown()) or (TradeFrame and TradeFrame:IsShown()) or (AuctionFrame and AuctionFrame:IsShown()) then return origUse(bag,slot,onself) end
+        if IsAltKeyDown() then
+            if GetSpellIndex and GetSpellIndex("分解") then CastSpellByName("分解") origPickup(bag,slot)
+            else UIErrorsFrame:AddMessage("你不会附魔!!!",1,0,0,1) end
+        else
+            local _,_,name=string.find(GetContainerItemLink(bag,slot) or "", "%[(.+)%]")
+            addWord(name)
+        end
+        return
+    end
+    return origUse(bag,slot,onself)
+end
+end
+
+-- 自动接受复活&灵魂医者免弹窗
+do
+local f1 = CreateFrame("frame") ModManagement_RegisterCheckBox( "大脸增强", "自动接受复活&灵魂医者免弹窗", nil, "自动接受复活&灵魂医者免弹窗", 1, function(arg) if arg == 1 then f1:RegisterEvent("RESURRECT_REQUEST") f1:RegisterEvent("CONFIRM_XP_LOSS") f1:RegisterEvent("GOSSIP_SHOW") else f1:UnregisterEvent("RESURRECT_REQUEST") f1:UnregisterEvent("CONFIRM_XP_LOSS") f1:UnregisterEvent("GOSSIP_SHOW") end end ) function f1:RESURRECT_REQUEST() AcceptResurrect() for i = 1, STATICPOPUP_NUMDIALOGS do local f = getglobal("StaticPopup" .. i) if f:IsShown() and f.which == "RESURRECT_NO_TIMER" then getglobal("StaticPopup" .. i .. "Button1"):Click() end end UIErrorsFrame:AddMessage("\n\n\n\n\n\n\n\n\n\n|CFF00FF66>>>>>自动接受复活<<<<<") end function f1:CONFIRM_XP_LOSS() for i = 1, STATICPOPUP_NUMDIALOGS do local f = getglobal("StaticPopup" .. i) if f:IsShown() and f.which == "XP_LOSS" then AcceptXPLoss() StaticPopup_Hide("XP_LOSS") elseif f:IsShown() and f.which == "XP_LOSS_NO_SICKNESS" then AcceptXPLoss() StaticPopup_Hide("XP_LOSS_NO_SICKNESS") end end end function f1:GOSSIP_SHOW() if GossipTitleButton1:IsVisible() and string.find(GossipTitleButton1:GetText(), "复活") then GossipTitleButton1:Click() GossipFrame:Hide() end end f1:SetScript( "OnEvent", function() if f1[event] then f1[event]() end end )
+end
+
+-- 自动接受术士召唤
+do
+local f1 = CreateFrame("frame") ModManagement_RegisterCheckBox("大脸增强", "自动接受术士召唤", nil, "自动接受术士召唤", 1, function(arg) if arg == 1 then f1:RegisterEvent("CONFIRM_SUMMON") else f1:UnregisterEvent("CONFIRM_SUMMON") end end) function f1:CONFIRM_SUMMON() for i = 1, STATICPOPUP_NUMDIALOGS do local f = getglobal("StaticPopup" .. i) if f:IsShown() and f.which == "CONFIRM_SUMMON" then ConfirmSummon() StaticPopup_Hide("CONFIRM_SUMMON") end end end f1:SetScript("OnEvent", function() if f1[event] then f1[event]() end end)
+end
+
+-- 自动下马
+do
+local function AutoDismount() AutoDismountTooltip = AutoDismountTooltip or CreateFrame("GameTooltip", "AutoDismountTooltip", nil, "GameTooltipTemplate") AutoDismountTooltip:SetOwner(UIParent, "ANCHOR_NONE") local counter = 0 local tooltipfind1 = "又慢又稳" local tooltipfind2 = "速度提高" while GetPlayerBuff(counter) >= 0 do local index, untilCancelled = GetPlayerBuff(counter) AutoDismountTooltip:SetPlayerBuff(index) local desc = AutoDismountTooltipTextLeft2:GetText() if desc then if string.find(desc, tooltipfind1) or string.find(desc, tooltipfind2) then CancelPlayerBuff(counter) return end end counter = counter + 1 end end local f = CreateFrame("frame") f:SetScript("OnEvent", function() if event == "UI_ERROR_MESSAGE" then if string.find(arg1, "骑乘状态") or string.find(arg1, "请先下来") then UIErrorsFrame:Clear() AutoDismount() end end end) ModManagement_RegisterCheckBox("大脸增强", "自动下马", nil, "自动下马", 1, function(arg) if arg == 1 then f:RegisterEvent("UI_ERROR_MESSAGE") else f:UnregisterEvent("UI_ERROR_MESSAGE") end end)
 end
 
 end
