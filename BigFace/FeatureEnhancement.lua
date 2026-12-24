@@ -2885,14 +2885,19 @@ local function paint(button,quality)
     if not r then return end
     if not edges then
         local edge=button:CreateTexture(nil,"OVERLAY")
-        edge:SetAllPoints(button)
-        edge:SetTexture("Interface\\FullScreenTextures\\LowHealth")
-        edge:SetDesaturated(true)
+        edge:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
         edge:SetBlendMode("ADD")
+        edge:SetPoint("CENTER",button,"CENTER",0,1)
         edges={edge}
         borders[button]=edges
     end
-    for _,edge in ipairs(edges) do edge:SetVertexColor(r,g,b,1) edge:Show() end
+    for _,edge in ipairs(edges) do
+        edge:SetWidth(button:GetWidth()*1.9)
+        edge:SetHeight(button:GetHeight()*1.9)
+        edge:SetVertexColor(r,g,b)
+        edge:SetAlpha(0.9)
+        edge:Show()
+    end
 end
 local function quality(link)
     if not link then return end
@@ -2906,6 +2911,76 @@ local function bagButton(button,bag,slot)
     if button then paint(button,quality(GetContainerItemLink(bag,slot))) end
 end
 local equipment={"HeadSlot","NeckSlot","ShoulderSlot","BackSlot","ChestSlot","ShirtSlot","TabardSlot","WristSlot","HandsSlot","WaistSlot","LegsSlot","FeetSlot","Finger0Slot","Finger1Slot","Trinket0Slot","Trinket1Slot","MainHandSlot","SecondaryHandSlot","RangedSlot"}
+-- Fizzle-style quality glow shared by visible item slots.
+local function visible(name)
+    local f=getglobal(name)
+    return f and f:IsVisible()
+end
+local function linked(name,api,a,b)
+    local button=getglobal(name)
+    if button and button:IsVisible() and api then
+        local link
+        if b~=nil then link=api(a,b) else link=api(a) end
+        paint(button,quality(link))
+    end
+end
+local function refreshOther()
+    if visible("InspectFrame") then
+        for _,name in ipairs(equipment) do
+            local id=GetInventorySlotInfo(name)
+            linked("Inspect"..name,GetInventoryItemLink,"target",id)
+        end
+    end
+    if visible("TradeFrame") then
+        for i=1,7 do
+            linked("TradePlayerItem"..i.."ItemButton",GetTradePlayerItemLink,i)
+            linked("TradeRecipientItem"..i.."ItemButton",GetTradeTargetItemLink,i)
+        end
+    end
+    if visible("AuctionFrame") then
+        local lists={{"Browse","list",NUM_BROWSE_TO_DISPLAY or 8},{"Bid","bidder",NUM_BIDS_TO_DISPLAY or 8},{"Auctions","owner",NUM_AUCTIONS_TO_DISPLAY or 8}}
+        for _,v in ipairs(lists) do
+            local scroll=getglobal(v[1].."ScrollFrame")
+            local offset=scroll and FauxScrollFrame_GetOffset(scroll) or 0
+            for i=1,v[3] do
+                linked(v[1].."Button"..i.."Item",GetAuctionItemLink,v[2],i+offset)
+            end
+        end
+        linked("AuctionsItemButton",GetAuctionSellItemLink,1)
+    end
+    if visible("MerchantFrame") then
+        local page=MerchantFrame.page or 1
+        for i=1,MERCHANT_ITEMS_PER_PAGE or 10 do
+            if visible("MerchantFrameTab2") and MerchantFrame.selectedTab==2 then
+                linked("MerchantItem"..i.."ItemButton",GetBuybackItemLink,i)
+            else
+                linked("MerchantItem"..i.."ItemButton",GetMerchantItemLink,(page-1)*(MERCHANT_ITEMS_PER_PAGE or 10)+i)
+            end
+        end
+        if MerchantFrame.selectedTab~=2 then linked("MerchantBuyBackItemItemButton",GetBuybackItemLink,1) end
+    end
+    if visible("OpenMailFrame") then
+        linked("OpenMailPackageButton",GetInboxItemLink,OpenMailFrame.openMailID or 1)
+    end
+    if visible("SendMailFrame") then linked("SendMailPackageButton",GetSendMailItemLink,1) end
+    if visible("LootFrame") then
+        local page=LootFrame.page or 1
+        for i=1,LOOTFRAME_NUMBUTTONS or 4 do
+            local button=getglobal("LootButton"..i)
+            if button and button:IsVisible() then
+                linked("LootButton"..i,GetLootSlotLink,button.slot or ((page-1)*(LOOTFRAME_NUMBUTTONS or 4)+i))
+            end
+        end
+    end
+    if visible("QuestFrame") then
+        for i=1,6 do
+            local button=getglobal("QuestInfoItem"..i)
+            if button and button:IsVisible() and button.type then linked("QuestInfoItem"..i,GetQuestItemLink,button.type,button:GetID()) end
+            linked("QuestRewardItem"..i,GetQuestItemLink,"reward",i)
+            linked("QuestDetailItem"..i,GetQuestItemLink,"choice",i)
+        end
+    end
+end
 local function refresh()
     if not enabled then
         for button in pairs(borders) do paint(button,nil) end
@@ -2937,6 +3012,7 @@ local function refresh()
     if bankOpen then
         for slot=1,24 do bagButton(getglobal("BankFrameItem"..slot),-1,slot) end
     end
+    refreshOther()
 end
 local watcher=CreateFrame("Frame")
 watcher:Hide()
@@ -2960,6 +3036,16 @@ if original then
         schedule()
     end
 end
+-- Poll visible auxiliary windows to cover load-on-demand and scrolling.
+local auxiliary=CreateFrame("Frame")
+local elapsed=0
+auxiliary:SetScript("OnUpdate",function()
+    if not enabled then return end
+    elapsed=elapsed+arg1
+    if elapsed<0.2 then return end
+    elapsed=0
+    refreshOther()
+end)
 local function apply(v)
     enabled=v==1 or v==true
     if enabled then schedule() else watcher:Hide() refresh() end

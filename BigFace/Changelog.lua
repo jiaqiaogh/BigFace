@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.28");
+BigFaceChangelog_ar("装备品质染色", "采用 Fizzle 原生发光贴图并加粗，扩展交易、查看装备、拍卖、商人、邮件、战利品和任务物品染色。");
+
 BigFaceChangelog_at("2026.12.24.27");
 BigFaceChangelog_ar("装备品质染色", "渐变贴图改用 ADD 混合模式，修复物品图标被黑色区域遮挡。");
 
