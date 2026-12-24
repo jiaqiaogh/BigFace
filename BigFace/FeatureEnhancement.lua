@@ -1,4 +1,4 @@
--- 功能目录：重置重载 2-24、119-122 行；BUFF判断 26-111、118 行；右键增强 126-180、114-117 行；NPC对话框居中 182-194 行；公共初始化 113-123、125-197 行；放弃任务免弹窗 200-203 行；附魔免弹窗&分解自动入包 205-208 行；界面设置优化 210-214 行；快捷键增强 216-219 行；社交增强 221-224 行；施法条倒计时 226-229 行；物品绑定&销毁免弹窗 231-234 行；自动摧毁 236-282、299-313 行；自动接受复活&灵魂医者免弹窗 284-287 行；自动接受术士召唤 289-292 行；自动下马 294-297 行
+-- 功能目录：重置重载 2-24、119-122 行；BUFF判断 26-111、118 行；右键增强 127-182、114-117 行；NPC对话框居中 184-196 行；公共初始化 113-123、125-199 行；放弃任务免弹窗 202-205 行；附魔免弹窗&分解自动入包 207-210 行；界面设置优化 212-216 行；快捷键增强 218-221 行；社交增强 223-226 行；施法条倒计时 228-231 行；物品绑定&销毁免弹窗 233-236 行；自动摧毁 238-284、301-315 行；自动接受复活&灵魂医者免弹窗 286-289 行；自动接受术士召唤 291-294 行；自动下马 296-299 行；便捷穿戴 317-408 行
 local function BigFace_InitResetReload()
 local button = CreateFrame("Button", nil, ChatFrame1)
 button:SetWidth(35)
@@ -124,6 +124,7 @@ end
 
 function BigFace_LoadFeatureEnhancement()
 local originalUseContainerItem = UseContainerItem
+local easyEquip
 
 local function enabled(key)
     return BigFace_GetModVariable("RightClickEnhance", key) == 1
@@ -174,6 +175,7 @@ function BigFace_RightClickEnhance(bag, slot, onself)
         ClickAuctionSellItemButton()
         return
     end
+    if easyEquip and easyEquip(bag, slot) then return end
     return originalUseContainerItem(bag, slot, onself)
 end
 
@@ -309,6 +311,99 @@ local function appendDestroyHint(bag, slot, ...)
 end
 GameTooltip.SetBagItem = function(self, bag, slot)
     return appendDestroyHint(bag, slot, originalSetBagItem(self, bag, slot))
+end
+end
+
+-- 便捷穿戴
+do
+local pending
+local frame = CreateFrame("Frame", "BigFaceEquipChoice", UIParent)
+frame:SetWidth(310)
+frame:SetHeight(184)
+frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+frame:SetFrameStrata("DIALOG")
+frame:EnableMouse(true)
+frame:SetBackdrop({bgFile="Interface\\DialogFrame\\UI-DialogBox-Background",edgeFile="Interface\\DialogFrame\\UI-DialogBox-Border",tile=true,tileSize=32,edgeSize=32,insets={left=8,right=8,top=8,bottom=8}})
+frame:Hide()
+local title = frame:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
+title:SetPoint("TOP",frame,"TOP",0,-16)
+title:SetText("便捷穿戴")
+local item = frame:CreateFontString(nil,"OVERLAY","GameFontNormal")
+item:SetPoint("TOP",title,"BOTTOM",0,-8)
+local choices = {}
+local function equip(bag, slot, link, target)
+    if CursorHasItem() or UnitIsDeadOrGhost("player") or UnitAffectingCombat("player") then return end
+    if GetContainerItemLink(bag,slot) ~= link then return end
+    PickupContainerItem(bag,slot)
+    if not CursorHasItem() then return end
+    PickupInventoryItem(target)
+    if CursorHasItem() then PickupContainerItem(bag,slot) end
+    if CursorHasItem() then ClearCursor() end
+end
+for i=1,2 do
+    local b=CreateFrame("Button",nil,frame,"UIPanelButtonTemplate")
+    b:SetWidth(132) b:SetHeight(24)
+    b:SetPoint("TOP",frame,"TOP",(i==1 and -72 or 72),-110)
+    local icon=CreateFrame("Button",nil,frame)
+    icon:SetWidth(40) icon:SetHeight(40)
+    icon:SetPoint("BOTTOM",b,"TOP",0,6)
+    icon:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square","ADD")
+    icon:SetScript("OnEnter",function()
+        if this.slot then
+            GameTooltip:SetOwner(this,"ANCHOR_RIGHT")
+            GameTooltip:SetInventoryItem("player",this.slot)
+            GameTooltip:Show()
+        end
+    end)
+    icon:SetScript("OnLeave",function() GameTooltip:Hide() end)
+    b:SetScript("OnClick",function()
+        local p=pending
+        local target=this.slot
+        frame:Hide()
+        if p and target then equip(p.bag,p.slot,p.link,target) end
+    end)
+    choices[i]={button=b,icon=icon}
+end
+local cancel=CreateFrame("Button",nil,frame,"UIPanelButtonTemplate")
+cancel:SetWidth(90) cancel:SetHeight(22)
+cancel:SetPoint("BOTTOM",frame,"BOTTOM",0,15)
+cancel:SetText("取消")
+cancel:SetScript("OnClick",function() frame:Hide() end)
+frame:SetScript("OnHide",function() pending=nil GameTooltip:Hide() end)
+table.insert(UISpecialFrames,"BigFaceEquipChoice")
+ModManagement_RegisterCheckBox("大脸增强","便捷穿戴",nil,"EasyEquip",1,function(v)
+    if v~=1 then frame:Hide() end
+end)
+easyEquip=function(bag,slot)
+    if BigFace_GetModVariable("大脸增强","EasyEquip")~=1 then return end
+    if CursorHasItem() or UnitIsDeadOrGhost("player") or UnitAffectingCombat("player") then return end
+    if visible(MerchantFrame) or visible(MailFrame) or visible(TradeFrame) or visible(AuctionFrame) or visible(BankFrame) then return end
+    local link=GetContainerItemLink(bag,slot)
+    if not link then return end
+    local _,_,id=string.find(link,"item:(%d+)")
+    if not id then return end
+    local info={GetItemInfo(tonumber(id))}
+    local first,caption
+    for _,value in pairs(info) do
+        if value=="INVTYPE_FINGER" then first=11 caption="手指" break end
+        if value=="INVTYPE_TRINKET" then first=13 caption="饰品" break end
+    end
+    if not first then return end
+    frame:Hide()
+    if not GetInventoryItemLink("player",first) then equip(bag,slot,link,first) return true end
+    if not GetInventoryItemLink("player",first+1) then equip(bag,slot,link,first+1) return true end
+    pending={bag=bag,slot=slot,link=link}
+    item:SetText(link)
+    for i=1,2 do
+        local target=first+i-1
+        local choice=choices[i]
+        choice.button.slot=target
+        choice.button:SetText("穿戴到"..caption..i)
+        choice.icon.slot=target
+        choice.icon:SetNormalTexture(GetInventoryItemTexture("player",target))
+    end
+    frame:Show()
+    return true
 end
 end
 
