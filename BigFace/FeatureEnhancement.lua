@@ -470,7 +470,7 @@ for _,name in ipairs(slots) do
         b:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Down")
         b:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight","ADD")
         b:SetScript("OnClick",function() if unloading then return end unequip(this.slot) refresh() end)
-        b:SetScript("OnEnter",function() GameTooltip:SetOwner(this,"ANCHOR_RIGHT") GameTooltip:SetText("卸下装备") GameTooltip:Show() end)
+        b:SetScript("OnEnter",function() GameTooltip:SetOwner(this,"ANCHOR_RIGHT") GameTooltip:SetText("卸下装备") GameTooltip:Show() GameTooltip:SetWidth(GameTooltipTextLeft1:GetStringWidth()+20) end)
         b:SetScript("OnLeave",function() GameTooltip:Hide() end)
         table.insert(buttons,b)
     end
