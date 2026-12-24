@@ -3270,7 +3270,7 @@ fadeRight:SetTexture(1,1,1,1)
 fadeRight:SetGradientAlpha("HORIZONTAL",0,0,0,0.55,0,0,0,0)
 fadeRight:SetWidth(fadeWidth)
 fadeRight:SetHeight(height)
-local center=CreateFrame("Frame",nil,root)
+local center=CreateFrame("Button",nil,root)
 center:SetHeight(height)
 center:SetWidth(1)
 center:SetPoint("CENTER",root,"CENTER",0,0)
@@ -3326,14 +3326,29 @@ function BigFace_InfoBar_Unregister(name)
     entries[name]=nil
     layout()
 end
+local function clickable(frame,label,action)
+    frame:EnableMouse(true)
+    frame:RegisterForClicks("LeftButtonUp")
+    frame:SetScript("OnClick",action)
+    local r,g,b=label:GetTextColor()
+    frame:SetScript("OnEnter",function() label:SetTextColor(1,1,0.5) end)
+    frame:SetScript("OnLeave",function() label:SetTextColor(r,g,b) end)
+end
+clickable(center,centerText,function() ToggleWorldMap() end)
+local actions={
+    ["耐久"]=function() ToggleCharacter("PaperDollFrame") end,
+    ["好友"]=function() ToggleFriendsFrame(1) end,
+    ["背包"]=function() ToggleAllBags() end
+}
 local labels={}
 local function add(name,side)
-    local frame=CreateFrame("Frame",nil,root)
+    local frame=CreateFrame(actions[name] and "Button" or "Frame",nil,root)
     frame:SetWidth(1)
     frame:SetHeight(height)
     local label=frame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
     label:SetPoint("CENTER",frame,"CENTER",0,0)
     labels[name]={frame=frame,label=label}
+    if actions[name] then clickable(frame,label,actions[name]) end
     BigFace_InfoBar_Register(name,side,frame)
 end
 local function set(name,value)

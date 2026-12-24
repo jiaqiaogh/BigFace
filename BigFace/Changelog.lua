@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.35");
+BigFaceChangelog_ar("信息条快捷入口", "耐久、好友、地图坐标、背包支持点击打开关闭对应界面，悬停高亮。");
+
 BigFaceChangelog_at("2026.12.24.34");
 BigFaceChangelog_ar("信息条背景", "背景改为55%不透明度，左右各40像素渐变至完全透明，保持原有布局与挂载机制。");
 
