@@ -27,12 +27,20 @@ local function refreshIcons()
     for i=1,6 do
         local button=buttons[i]
         local entry=preview and preview[i] or (not preview and queue[i])
+        local previousEntry=button.entry
         button.entry=entry
         if entry then
             button.icon:SetTexture(entry.texture)
-            button.gold:SetAlpha(0.65+0.35*math.sin(GetTime()*6))
             button:Show()
-        else button:Hide() end
+            if previousEntry~=entry then
+                UIFrameFlashStop(button.flash)
+                UIFrameFlash(button.flash,0.5,0.5,math.max(0,entry.expires-GetTime()),nil)
+            end
+        else
+            UIFrameFlashStop(button.flash)
+            button.flash:Hide()
+            button:Hide()
+        end
     end
 end
 local function dismiss(button, pickup)
@@ -69,12 +77,15 @@ for i=1,6 do
     rim:SetTexture("Interface\\Buttons\\UI-Quickslot2")
     rim:SetPoint("CENTER",button,"CENTER",0,0)
     rim:SetWidth(60); rim:SetHeight(60)
-    button.gold=button:CreateTexture(nil,"OVERLAY")
-    button.gold:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
-    button.gold:SetPoint("CENTER",button,"CENTER",0,0)
-    button.gold:SetWidth(65); button.gold:SetHeight(65)
+    button.flash=CreateFrame("Frame",nil,button)
+    button.flash:SetAllPoints(button)
+    button.flash:SetFrameLevel(button:GetFrameLevel()+1)
+    button.gold=button.flash:CreateTexture(nil,"OVERLAY")
+    button.gold:SetTexture("Interface\\Buttons\\CheckButtonGlow")
+    button.gold:SetPoint("CENTER",button.flash,"CENTER",0,0)
+    button.gold:SetWidth(64); button.gold:SetHeight(64)
     button.gold:SetBlendMode("ADD")
-    button.gold:SetVertexColor(1,0.78,0.12)
+    button.flash:Hide()
     button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square")
     button:RegisterForClicks("LeftButtonUp","RightButtonUp")
     button:RegisterForDrag("LeftButton")
@@ -168,10 +179,6 @@ frame:SetScript("OnUpdate",function()
     if changed then
         GameTooltip:Hide()
         refreshIcons()
-    end
-    local alpha=0.65+0.35*math.sin(now*6)
-    for _,button in ipairs(buttons) do
-        if button:IsShown() then button.gold:SetAlpha(alpha) end
     end
 end)
 frame:RegisterEvent("PLAYER_LOGIN")
