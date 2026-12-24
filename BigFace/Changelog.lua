@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.24.32");
+BigFaceChangelog_ar("染色相关", "修复银行染色遍历布局参数报错；萨满祭司职业颜色调整为深蓝色。");
+
 BigFaceChangelog_at("2026.12.24.31");
 BigFaceChangelog_ar("职业染色", "扩展好友、公会及团队列表，统一职业颜色与地区颜色，离线保持灰色。");
 

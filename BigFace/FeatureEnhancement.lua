@@ -3010,7 +3010,9 @@ local function refresh()
     for _,owner in ipairs({OneBag or false,OneBank or false}) do
         if owner and owner.frame and owner.frame.bags and (owner==OneBag or bankOpen) then
             for bag,slots in pairs(owner.frame.bags) do
-                for slot=1,slots.size or 0 do bagButton(slots[slot],bag,slot) end
+                if type(bag)=="number" and type(slots)=="table" then
+                    for slot=1,slots.size or 0 do bagButton(slots[slot],bag,slot) end
+                end
             end
         end
     end
@@ -3089,6 +3091,7 @@ local function tint(font,r,g,b)
 end
 local function classColor(class)
     local token=classes[class] or class
+    if token=="SHAMAN" then return {r=0,g=112/255,b=222/255} end
     return token and RAID_CLASS_COLORS and RAID_CLASS_COLORS[token]
 end
 local function zoneColor(zone)
