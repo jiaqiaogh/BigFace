@@ -480,9 +480,9 @@ local function statNumber(n,percent)
     if n==math.floor(n) then return string.format("%+d",n) end
     return string.format("%+.2f",n)
 end
-local missingBorders={}
+local selfLines={}
 local function hideMissingBorders()
-    for _,border in ipairs(missingBorders) do border:Hide() end
+    for _,row in ipairs(selfLines) do row:Hide() end
 end
 local function refreshSelfDifference()
     if not selfText then return end
@@ -500,57 +500,61 @@ local function refreshSelfDifference()
             end
         end
     end
-    local frame=StatCompareSelfFrame
-    local text=getglobal(frame:GetName().."Text")
-    text:SetText(result)
+    return result
+end
+local function layoutSelf(frame,text,title,content)
     hideMissingBorders()
-    local index,line=0,0
-    local measure=frame.statCompareMeasure
-    if not measure then
-        measure=frame:CreateFontString(nil,"ARTWORK","GameTooltipText")
-        measure:Hide()
-        frame.statCompareMeasure=measure
-    end
-    measure:SetText("A")
-    local lineHeight=measure:GetHeight()
-    local prefix=""
-    for row in string.gfind(result.."\n","([^\n]*)\n") do
-        if string.find(row,"|cffff3333缺少|r",1,true) then
-            index=index+1
-            local border=missingBorders[index]
-            if not border then
-                border=CreateFrame("Frame",nil,frame)
-                border:SetBackdrop({edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=8})
-                border:SetBackdropBorderColor(1,0,0,1)
-                missingBorders[index]=border
-            end
-            measure:SetText(prefix.."A")
-            local offset=measure:GetHeight()-lineHeight
-            measure:SetText(row)
-            border:ClearAllPoints()
-            border:SetPoint("TOPLEFT",text,"TOPLEFT",-3,-offset+2)
-            border:SetWidth(measure:GetWidth()+6)
-            border:SetHeight(lineHeight+4)
-            border:Show()
+    text:Hide()
+    local y=math.max(30,title:GetHeight()+16)
+    local width=title:GetWidth()+42
+    local index=0
+    for line in string.gfind(content.."\n","([^\n]*)\n") do
+        index=index+1
+        local row=selfLines[index]
+        if not row then
+            row=CreateFrame("Frame",nil,frame)
+            row.label=row:CreateFontString(nil,"ARTWORK","GameTooltipText")
+            row.label:SetPoint("TOPLEFT",row,"TOPLEFT",4,-2)
+            row.label:SetJustifyH("LEFT")
+            selfLines[index]=row
         end
-        prefix=prefix..row.."\n"
+        local missing=string.find(line,"|cffff3333缺少|r",1,true)
+        row.label:SetText(line=="" and " " or line)
+        local w=row.label:GetWidth()+8
+        local h=row.label:GetHeight()+4
+        if missing then
+            row:SetBackdrop({edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=8})
+            row:SetBackdropBorderColor(1,0,0,1)
+        else
+            row:SetBackdrop(nil)
+        end
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT",frame,"TOPLEFT",6,-y)
+        row:SetWidth(math.max(8,w))
+        row:SetHeight(math.max(1,h))
+        row:Show()
+        width=math.max(width,w+16)
+        y=y+math.max(1,h)
     end
+    frame:SetWidth(width)
+    frame:SetHeight(y+10)
 end
 function SCShowFrame(frame,target,tiptitle,tiptext,anchorx,anchory)
 	local text = getglobal(frame:GetName().."Text");
 	local title = getglobal(frame:GetName().."Title");
 	title:SetText(tiptitle);
 	text:SetText(tiptext);
-	if frame==StatCompareSelfFrame then
-        if target==StatCompareTargetFrame then refreshSelfDifference() else hideMissingBorders() end
+    if frame==StatCompareSelfFrame then
+        local content=tiptext
+        if target==StatCompareTargetFrame then content=refreshSelfDifference() or tiptext end
+        layoutSelf(frame,text,title,content)
+    else
+        local height=text:GetHeight()
+        local width=math.max(text:GetWidth()+30,title:GetWidth()+42)
+        frame:SetHeight(height+40)
+        frame:SetWidth(width)
     end
-	height = text:GetHeight();
-	width = text:GetWidth();
-	if(width < title:GetWidth()) then
-		width = title:GetWidth();
-	end
-	frame:SetHeight(height+30);
-	frame:SetWidth(width+30);
+    frame:ClearAllPoints()
 	frame:SetPoint("TOPLEFT", target:GetName(), "TOPRIGHT", anchorx, anchory);
 	if(tiptext=="") then
 		frame:Hide();
@@ -1128,14 +1132,10 @@ function StatCompareSelfFrameSpellsButton_OnClick()
 
 	text = getglobal(StatCompareSelfFrame:GetName().."Text");
 	title = getglobal(StatCompareSelfFrame:GetName().."Title");
-	text:SetText(tiptext);
-	height = text:GetHeight();
-	width = text:GetWidth();
-	if(width < title:GetWidth()) then
-		width = title:GetWidth();
-	end
-	StatCompareSelfFrame:SetHeight(height+30);
-	StatCompareSelfFrame:SetWidth(width+30);
+    text:SetText(tiptext)
+    local content=tiptext
+    if not StatCompareSelfFrameShowSpells and StatCompareTargetFrame:IsVisible() then content=refreshSelfDifference() or tiptext end
+    layoutSelf(StatCompareSelfFrame,text,title,content)
 end
 
 function StatCompareTargetFrameSpellsButton_OnClick()
