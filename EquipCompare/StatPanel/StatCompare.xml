@@ -36,9 +36,9 @@
                 </FontString>
                 <FontString name="StatCompareSelfFrameText" inherits="GameTooltipText">
                     <Anchors>
-                        <Anchor point="BOTTOMLEFT" relativeTo="StatCompareSelfFrame" relativePoint="BOTTOMLEFT">
+                        <Anchor point="TOPLEFT" relativeTo="StatCompareSelfFrame" relativePoint="TOPLEFT">
                             <Offset>
-                                <AbsDimension x="10" y="10"/>
+                                <AbsDimension x="10" y="-30"/>
                             </Offset>
                         </Anchor>
                     </Anchors>

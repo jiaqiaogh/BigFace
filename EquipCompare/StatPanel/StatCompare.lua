@@ -480,13 +480,15 @@ local function statNumber(n,percent)
     if n==math.floor(n) then return string.format("%+d",n) end
     return string.format("%+.2f",n)
 end
-local missingBox,missingText
+local missingBorders={}
+local function hideMissingBorders()
+    for _,border in ipairs(missingBorders) do border:Hide() end
+end
 local function refreshSelfDifference()
     if not selfText then return end
     local targetStats={}
     for _,row in ipairs(targetRows) do targetStats[row.effect]=row end
     local result=selfText
-    local missing={}
     for i=table.getn(selfRows),1,-1 do
         local own=selfRows[i]
         local other=targetStats[own.effect]
@@ -498,30 +500,41 @@ local function refreshSelfDifference()
             end
         end
     end
-    for _,row in ipairs(targetRows) do
-        if not selfStats[row.effect] then
-            table.insert(missing,(row.name or row.effect)..": "..statNumber(row.value,row.percent))
-        end
-    end
     local frame=StatCompareSelfFrame
     local text=getglobal(frame:GetName().."Text")
-    local title=getglobal(frame:GetName().."Title")
     text:SetText(result)
-    if not missingBox then
-        missingBox=CreateFrame("Frame",nil,frame)
-        missingBox:SetBackdrop({edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12})
-        missingBox:SetBackdropBorderColor(1,0,0,1)
-        missingBox:SetPoint("TOPLEFT",text,"BOTTOMLEFT",-5,-5)
-        missingText=missingBox:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
-        missingText:SetPoint("TOPLEFT",missingBox,"TOPLEFT",8,-8)
-        missingText:SetJustifyH("LEFT")
+    hideMissingBorders()
+    local index,line=0,0
+    local measure=frame.statCompareMeasure
+    if not measure then
+        measure=frame:CreateFontString(nil,"ARTWORK","GameTooltipText")
+        measure:Hide()
+        frame.statCompareMeasure=measure
     end
-    if table.getn(missing)>0 then
-        missingText:SetText("|cffff3333缺少的属性|r\n"..table.concat(missing,"\n"))
-        missingBox:SetWidth(missingText:GetWidth()+16)
-        missingBox:SetHeight(missingText:GetHeight()+16)
-        missingBox:Show()
-    else missingBox:Hide() end
+    measure:SetText("A")
+    local lineHeight=measure:GetHeight()
+    local prefix=""
+    for row in string.gfind(result.."\n","([^\n]*)\n") do
+        if string.find(row,"|cffff3333缺少|r",1,true) then
+            index=index+1
+            local border=missingBorders[index]
+            if not border then
+                border=CreateFrame("Frame",nil,frame)
+                border:SetBackdrop({edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=8})
+                border:SetBackdropBorderColor(1,0,0,1)
+                missingBorders[index]=border
+            end
+            measure:SetText(prefix.."A")
+            local offset=measure:GetHeight()-lineHeight
+            measure:SetText(row)
+            border:ClearAllPoints()
+            border:SetPoint("TOPLEFT",text,"TOPLEFT",-3,-offset+2)
+            border:SetWidth(measure:GetWidth()+6)
+            border:SetHeight(lineHeight+4)
+            border:Show()
+        end
+        prefix=prefix..row.."\n"
+    end
 end
 function SCShowFrame(frame,target,tiptitle,tiptext,anchorx,anchory)
 	local text = getglobal(frame:GetName().."Text");
@@ -529,7 +542,7 @@ function SCShowFrame(frame,target,tiptitle,tiptext,anchorx,anchory)
 	title:SetText(tiptitle);
 	text:SetText(tiptext);
 	if frame==StatCompareSelfFrame then
-        if target==StatCompareTargetFrame then refreshSelfDifference() elseif missingBox then missingBox:Hide() end
+        if target==StatCompareTargetFrame then refreshSelfDifference() else hideMissingBorders() end
     end
 	height = text:GetHeight();
 	width = text:GetWidth();
@@ -537,10 +550,6 @@ function SCShowFrame(frame,target,tiptitle,tiptext,anchorx,anchory)
 		width = title:GetWidth();
 	end
 	frame:SetHeight(height+30);
-    if frame==StatCompareSelfFrame and missingBox and missingBox:IsShown() then
-        frame:SetHeight(height+35+missingBox:GetHeight());
-        width=math.max(width,missingBox:GetWidth());
-    end
 	frame:SetWidth(width+30);
 	frame:SetPoint("TOPLEFT", target:GetName(), "TOPRIGHT", anchorx, anchory);
 	if(tiptext=="") then
@@ -626,6 +635,10 @@ function StatCompare_GetTooltipText(bonuses,bSelfStat,skipDifference)
     end
 	local retstr,cat,val,lval = "","","","","";
 	local i;
+    local targetStats={}
+    if compare and bSelfStat==1 and StatCompareTargetFrame:IsVisible() then
+        for _,row in ipairs(targetRows) do targetStats[row.effect]=row end
+    end
 	local baseval = {};
 	if(bSelfStat==1) then
 		_, baseval["STR"], _, _ = UnitStat("player", 1);
@@ -662,6 +675,7 @@ function StatCompare_GetTooltipText(bonuses,bSelfStat,skipDifference)
 	end
 	--DEFAULT_CHAT_FRAME:AddMessage("Entering GetTooltipText");
 	for i,e in STATCOMPARE_EFFECTS do
+        local before=string.len(retstr)
 		if(e.opt and StatCompare_GetSetting(e.opt) and StatCompare_GetSetting(e.opt) ~= 1) then
 		elseif(bonuses[e.effect]) then
 			if(e.format) then
@@ -768,6 +782,15 @@ function StatCompare_GetTooltipText(bonuses,bSelfStat,skipDifference)
 				end
 			end
 		end
+        local other=targetStats[e.effect]
+        if other and not selfStats[e.effect] and string.len(retstr)==before and (not e.opt or not StatCompare_GetSetting(e.opt) or StatCompare_GetSetting(e.opt)==1) then
+            if e.cat~=cat then
+                cat=e.cat
+                if retstr~="" then retstr=retstr.."\n" end
+                retstr=retstr.."\n"..GREEN_FONT_COLOR_CODE..getglobal("STATCOMPARE_CAT_"..cat)..":"..FONT_COLOR_CODE_CLOSE
+            end
+            retstr=retstr.."\n"..StatComparePaintText(e.short,e.name)..":\t"..NORMAL_FONT_COLOR_CODE..(other.percent and "0%" or "0")..FONT_COLOR_CODE_CLOSE.." |cffff3333("..statNumber(-other.value,other.percent)..")|r |cffff3333缺少|r"
+        end
 	end
 
 	local setstr=""
