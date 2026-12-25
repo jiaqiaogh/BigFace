@@ -154,7 +154,7 @@ function AtlasPins_RefreshList(zone,rows)
   if table.getn(records)>0 then
    if not b then
     b=CreateFrame("Button","AtlasListPin"..i,AtlasFrame)
-    b:SetWidth(14) b:SetHeight(14)
+    b:SetWidth(24) b:SetHeight(24)
     b:SetPoint("RIGHT",getglobal("AtlasText_"..i),"LEFT",-2,0)
     b:SetFrameLevel(AtlasFrame:GetFrameLevel()+10)
     b:SetNormalTexture("Interface\\TaxiFrame\\UI-Taxi-Icon-Highlight")
