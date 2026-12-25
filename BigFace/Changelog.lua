@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.25.01");
+BigFaceChangelog_ar("NPC对话框居中", "职业训练师窗口加入现有居中功能，支持延迟加载。");
+
 BigFaceChangelog_at("2026.12.24.38");
 BigFaceChangelog_ar("团队工具布局", "团队工具按钮根据文字宽度自动调整，每行尽量排列两个或三个；团队工具和信息条均按驱、伤、仇排列。");
 

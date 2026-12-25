@@ -35,13 +35,14 @@ local function findEntrySpell(entry)
     return ranks[entry.key]
 end
 local function refreshIcons()
-    local count=table.getn(preview or queue)
+    local count=math.min(6,table.getn(preview or queue))
     for i=table.getn(buttons)+1,count do createButton(i) end
     for i=1,table.getn(buttons) do
         local button=buttons[i]
         local entry=preview and preview[i] or (not preview and queue[i])
         button.entry=entry
         if entry then
+            if not entry.expires then entry.expires=GetTime()+30 end
             button:ClearAllPoints()
             button:SetPoint("CENTER",panel,"CENTER",(i-(count+1)/2)*40,0)
             for _,part in ipairs(button.iconParts) do
@@ -170,7 +171,7 @@ local function togglePreview()
 end
 local function notifySpell(name,spell)
     if IsSpellPassive and IsSpellPassive(spell.index,BOOKTYPE_SPELL) then return end
-    table.insert(queue,{name=name,key=spell.key,rankText=spell.rankText,texture=GetSpellTexture(spell.index,BOOKTYPE_SPELL),expires=GetTime()+30})
+    table.insert(queue,{name=name,key=spell.key,rankText=spell.rankText,texture=GetSpellTexture(spell.index,BOOKTYPE_SPELL)})
 end
 local function upgrade(name,spell)
     if CursorHasItem() or CursorHasSpell() or (CursorHasMoney and CursorHasMoney()) then return end
