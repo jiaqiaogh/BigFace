@@ -206,13 +206,26 @@ local function centerAuction()
         end
     end
 end
+local mailCentered
+local function centerMail()
+    if active and MailFrame and not mailCentered then
+        reset(MailFrame)
+        mailCentered = true
+        if MailFrame:IsShown() then
+            MailFrame:ClearAllPoints()
+            MailFrame:SetPoint("CENTER", UIParent, "CENTER")
+        end
+    end
+end
 local trainerWatcher = CreateFrame("Frame")
 trainerWatcher:RegisterEvent("ADDON_LOADED")
 trainerWatcher:RegisterEvent("TRAINER_SHOW")
 trainerWatcher:RegisterEvent("AUCTION_HOUSE_SHOW")
+trainerWatcher:RegisterEvent("MAIL_SHOW")
 trainerWatcher:SetScript("OnEvent", function()
     centerTrainer()
     centerAuction()
+    centerMail()
 end)
 ModManagement_RegisterCheckBox("InfoEnhancement", "NPC对话框居中", nil, "NPCCenter", 1, function(arg)
     if arg == 1 then
@@ -221,6 +234,7 @@ ModManagement_RegisterCheckBox("InfoEnhancement", "NPC对话框居中", nil, "NP
         active = true
         centerTrainer()
         centerAuction()
+        centerMail()
     elseif active then
         BigFace_SetModVariable("InfoEnhancement", "NPCCenter", 0)
         ReloadUI()
