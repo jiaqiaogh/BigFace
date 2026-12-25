@@ -18,7 +18,9 @@ function BigFaceChangelog_af()
 end
 
 BigFaceChangelog_ah();
-
+BigFaceChangelog_at("2026.12.25");
+BigFaceChangelog_at("大脸插件圣诞新版回归");
+BigFaceChangelog_at("一切脱库 一切无命令 一切菜单化 一切本地化");
 BigFaceChangelog_af();
 
 function BigFaceChangelog_Register()
