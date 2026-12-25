@@ -337,11 +337,15 @@ outline:SetBackdropBorderColor(0,1,0,1)
 outline:Hide()
 local strata={BACKGROUND=1,LOW=2,MEDIUM=3,HIGH=4,DIALOG=5,FULLSCREEN=6,FULLSCREEN_DIALOG=7,TOOLTIP=8}
 local layers={BACKGROUND=1,BORDER=2,ARTWORK=3,OVERLAY=4,HIGHLIGHT=5}
+local precise=false
+local candidates={}
+local choice=1
 local function pickAtCursor()
  local cx,cy=GetCursorPosition()
  local best,rank,area
+ local hits={}
  local function consider(o,f,layer)
-  if not o.GetName or not o:GetName() or not o.GetNumPoints or not o.SetPoint or not o.GetWidth or not o.GetLeft then return end
+  if not o.GetName or (not precise and not o:GetName()) or not o.GetNumPoints or not o.SetPoint or not o.GetWidth or not o.GetLeft then return end
   if type(o.IsVisible)=="function" and not o:IsVisible() then return end
   if type(o.IsVisible)~="function" and type(o.IsShown)=="function" and not o:IsShown() then return end
   if o.GetAlpha and o:GetAlpha()==0 then return end
@@ -352,6 +356,7 @@ local function pickAtCursor()
   if cx<l*s or cx>r*s or cy<b*s or cy>t*s then return end
   local z=(strata[f:GetFrameStrata()] or 0)*1000000+f:GetFrameLevel()*10+layer
   local size=(r-l)*(t-b)*s*s
+  table.insert(hits,{o=o,z=z,size=size})
   if not rank or z>rank or (z==rank and size<area) then best,rank,area=o,z,size end
  end
  local f=EnumerateFrames()
@@ -374,11 +379,19 @@ local function pickAtCursor()
   end
   f=EnumerateFrames(f)
  end
+ if precise then
+  table.sort(hits,function(a,b) if a.z==b.z then return a.size<b.size end return a.z>b.z end)
+  candidates=hits
+  if choice>table.getn(hits) then choice=1 end
+  return hits[choice] and hits[choice].o
+ end
  return best
 end
 local function stopPicking()
  picker:Hide()
  outline:Hide()
+ precise=false
+ choice=1
 end
 local delay=0
 picker:SetScript("OnUpdate",function()
@@ -408,8 +421,21 @@ button("Pick",385,-47,130,28,"获取指针控件",function()
  input:ClearFocus()
  held=nil
  delay=0
+ precise=false; outline:SetBackdropBorderColor(0,1,0,1)
  hint:SetText("等待获取指针控件：点击控件，ESC 取消")
  picker:Show()
+end)
+picker:EnableMouseWheel(1)
+picker:SetScript("OnMouseWheel",function()
+ if precise and table.getn(candidates)>0 then choice=math.mod(choice-1+(arg1>0 and 1 or table.getn(candidates)-1),table.getn(candidates))+1 end
+end)
+button("Precise",190,-580,125,22,"精确拾取",function()
+ input:ClearFocus(); held=nil; precise=true; choice=1; delay=0
+ outline:SetBackdropBorderColor(1,0,0,1); picker:Show()
+end)
+button("Macro",325,-580,190,22,"宏获取",function()
+ input:ClearFocus(); held=nil
+ ChatFrame_OpenChat("/run DEFAULT_CHAT_FRAME:AddMessage(GetMouseFocus():GetName())")
 end)
 button("Parent",20,-485,85,26,"父级",function() if target then selectObject(target:GetParent()) end end)
 local children={}
