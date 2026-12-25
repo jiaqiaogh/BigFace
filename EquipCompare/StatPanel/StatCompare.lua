@@ -599,6 +599,13 @@ local function combinedCreate()
     f:Hide()
     return f
 end
+-- Temporary combined-only display. Keep legacy frames alive for scanner and visibility logic.
+local combinedOnly = true
+local function suppressLegacyInput(frame)
+    frame:EnableMouse(false)
+    local children={frame:GetChildren()}
+    for _,child in ipairs(children) do suppressLegacyInput(child) end
+end
 local function combinedRefresh()
     if not StatCompareSelfFrame:IsVisible() or not StatCompareTargetFrame:IsVisible() or StatCompareSelfFrameShowSpells or StatCompareTargetFrameShowSpells then
         if combinedFrame then combinedFrame:Hide() end
@@ -701,7 +708,12 @@ local function combinedRefresh()
     end
     f:SetWidth(width) f:SetHeight(y+10)
     if not f:IsShown() then
-        f:ClearAllPoints() f:SetPoint("TOPLEFT",StatCompareSelfFrame,"TOPRIGHT",4,0)
+        f:ClearAllPoints()
+        if combinedOnly then
+            f:SetPoint("TOPLEFT",StatCompareTargetFrame,"TOPLEFT",0,0)
+        else
+            f:SetPoint("TOPLEFT",StatCompareSelfFrame,"TOPRIGHT",4,0)
+        end
     end
     f:Show()
 end
@@ -732,7 +744,13 @@ function SCShowFrame(frame,target,tiptitle,tiptext,anchorx,anchory)
 			frame:Show();
 		end
 	end
-    if frame==StatCompareSelfFrame or frame==StatCompareTargetFrame then combinedRefresh() end
+    if frame==StatCompareSelfFrame or frame==StatCompareTargetFrame then
+        if combinedOnly then
+            frame:SetAlpha(0)
+            suppressLegacyInput(frame)
+        end
+        combinedRefresh()
+    end
 end
 
 function SCHideFrame(frame)
