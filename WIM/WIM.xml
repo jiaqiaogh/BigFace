@@ -277,7 +277,7 @@
 					</Anchor>
 					<Anchor point="BOTTOMRIGHT">
 						<Offset>
-							<AbsDimension x="-73.8" y="56.1" />
+							<AbsDimension x="-73.8" y="41.1" />
 						</Offset>
 					</Anchor>
 				</Anchors>
@@ -347,11 +347,11 @@
 				</Scripts>
 			</ScrollingMessageFrame>
 			<EditBox name="$parentMsgBox" enableMouse="true" ignoreArrows="true" frameStrata="DIALOG" toplevel="true" historyLines="32" letters="255" autoFocus="false">
-				<Size><AbsDimension x="290" y="22"/></Size>
+				<Size><AbsDimension x="330" y="22"/></Size>
 				<Anchors>
-					<Anchor point="TOPLEFT" relativeTo="$parentScrollingMessageFrame" relativePoint="BOTTOMLEFT">
+					<Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT">
 						<Offset>
-							<AbsDimension x="-10" y="-5" />
+							<AbsDimension x="15" y="36.1" />
 						</Offset>
 					</Anchor>
 				</Anchors>

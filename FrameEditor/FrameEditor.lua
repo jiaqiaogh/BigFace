@@ -237,7 +237,8 @@ for i=1,4 do
    if not factor then refresh(); return end
    v=v*factor/100
   end
-  current[axis+3]=v
+  local delta=v-current[axis+3]
+  for j=1,table.getn(p) do p[j][axis+3]=p[j][axis+3]+delta end
   restore(target,p)
   changed[target]=true
   refresh()
@@ -435,7 +436,9 @@ local function move(dx,dy)
  if not target then return end
  if mode=="位置" then
   local p=points(target); if not p[index] then return end
-  p[index][4]=p[index][4]+dx*0.1; p[index][5]=p[index][5]+dy*0.1
+  for j=1,table.getn(p) do
+   p[j][4]=p[j][4]+dx*0.1; p[j][5]=p[j][5]+dy*0.1
+  end
   restore(target,p)
  else
   if dx~=0 then resizeDimension(1,math.max(0.1,target:GetWidth()+dx*0.1)) end
