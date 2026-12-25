@@ -658,8 +658,7 @@ local function combinedRefresh()
             row.name=combinedLabel(row)
             row.left=combinedLabel(row)
             row.right=combinedLabel(row)
-            row.arrows={}
-            for j=1,3 do row.arrows[j]=combinedLabel(row) end
+            row.symbol=row:CreateTexture(nil,"ARTWORK")
             row.border=CreateFrame("Frame",nil,row)
             row.border:SetAllPoints(row)
             row.border:SetBackdrop({edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=2})
@@ -675,11 +674,25 @@ local function combinedRefresh()
         row.missing=e.missing
         row.r=e.delta and e.delta<0 and 1 or 0
         row.g=e.delta and e.delta>0 and 1 or 0
-        for j=1,3 do
-            row.arrows[j]:SetText(e.header and "" or (e.missing or not e.comparable) and "-" or row.flow and (e.delta>0 and "+" or "-") or "=")
-            if row.flow then row.arrows[j]:SetTextColor(row.r,row.g,0)
-            elseif e.missing or not e.comparable then row.arrows[j]:SetTextColor(0.6,0.6,0.6)
-            else row.arrows[j]:SetTextColor(1,1,1) end
+        if e.header then
+            row.symbol:Hide()
+        else
+            if row.flow then
+                row.symbol:SetTexture("Interface\\PvPRankBadges\\PvPRank03")
+                row.symbol:SetWidth(16)
+                row.symbol:SetHeight(16)
+                if e.delta>0 then row.symbol:SetTexCoord(0,1,1,0)
+                else row.symbol:SetTexCoord(0,1,0,1) end
+                row.symbol:SetVertexColor(row.r,row.g,0)
+            else
+                row.symbol:SetTexture("Interface\\PvPRankBadges\\PvPRank04")
+                row.symbol:SetTexCoord(0.15,0.85,0.72,0.86)
+                row.symbol:SetWidth(16)
+                row.symbol:SetHeight(4)
+                local shade=(e.missing or not e.comparable) and 0.6 or 1
+                row.symbol:SetVertexColor(shade,shade,shade)
+            end
+            row.symbol:Show()
         end
         if e.missing then row.border:Show() else row.border:Hide() end
         nw=math.max(nw,row.name:GetWidth())
@@ -701,7 +714,8 @@ local function combinedRefresh()
         row.name:SetPoint("LEFT",row,"LEFT",4,0)
         row.left:SetPoint("LEFT",row,"LEFT",lx,0)
         row.right:SetPoint("LEFT",row,"LEFT",rx,0)
-        for j=1,3 do row.arrows[j]:SetPoint("LEFT",row,"LEFT",ax+(j-1)*10,0) end
+        row.symbol:ClearAllPoints()
+        row.symbol:SetPoint("CENTER",row,"LEFT",ax+15,0)
         row:Show()
         y=y+h
     end
