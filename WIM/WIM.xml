@@ -84,15 +84,15 @@
 				</Offset>
 			</Anchor>
 		</Anchors>
-		<Backdrop bgFile="Interface\Tooltips\UI-Tooltip-Background" edgeFile="Interface\Tooltips\UI-Tooltip-Border" tile="true">
+		<Backdrop bgFile="Interface\DialogFrame\UI-DialogBox-Background" edgeFile="Interface\DialogFrame\UI-DialogBox-Border" tile="true">
 			<BackgroundInsets>
-				<AbsInset left="4" right="4" top="4" bottom="4" />
+				<AbsInset left="11" right="12" top="12" bottom="11" />
 			</BackgroundInsets>
 			<TileSize>
-				<AbsValue val="8" />
+				<AbsValue val="32" />
 			</TileSize>
 			<EdgeSize>
-				<AbsValue val="16" />
+				<AbsValue val="32" />
 			</EdgeSize>
 		</Backdrop>
 		<Layers>
