@@ -973,7 +973,11 @@ function StatCompare_GetTooltipText(bonuses,bSelfStat,skipDifference)
 
 	if compare then
         local snapshot={}
-        for k,v in pairs(StatScanner_setcount) do snapshot[k]=tostring(v.count).."/"..tostring(v.total) end
+        for k,v in pairs(StatScanner_setcount) do
+            local name=string.gsub(k,"%s*（%s*$","")
+            name=string.gsub(name,"%s*%(%s*$","")
+            snapshot[name]="("..tostring(v.count).."/"..tostring(v.total)..")"
+        end
         if bSelfStat==1 then combinedSelfSets=snapshot elseif bSelfStat==0 then combinedTargetSets=snapshot end
     end
     if compare and bSelfStat==1 then selfText=retstr..setstr end
