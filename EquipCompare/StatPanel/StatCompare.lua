@@ -469,6 +469,7 @@ function SCClearInspectPlayer()
 end
 
 local selfStats, selfRows, targetRows, selfText = {}, {}, {}, nil
+local combinedSelfSets, combinedTargetSets = {}, {}
 local function statValue(value)
     local str=tostring(value)
     local _,_,total=string.find(str," / ([%+%-]?%d+%.?%d*)")
@@ -549,6 +550,161 @@ local function layoutSelf(frame,text,title,content)
     frame:SetWidth(width)
     frame:SetHeight(y+10)
 end
+-- Independent combined comparison; uses the existing scanner snapshots.
+local combinedFrame, combinedRows, combinedClosed = nil, {}, nil
+local function combinedValue(row,n)
+    if not row then return "(无)" end
+    if row.percent then return string.format("%.2f%%",n) end
+    return tostring(n)
+end
+local function combinedLabel(parent,font)
+    local label=parent:CreateFontString(nil,"OVERLAY",font or "GameTooltipText")
+    label:SetJustifyH("LEFT")
+    return label
+end
+local function combinedCreate()
+    local f=CreateFrame("Frame","StatCompareCombinedFrame",UIParent)
+    f:SetFrameStrata("LOW")
+    f:SetBackdrop({bgFile="Interface\\DialogFrame\\UI-DialogBox-Background",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",tile=true,tileSize=16,edgeSize=16,insets={left=5,right=5,top=5,bottom=5}})
+    f:EnableMouse(true)
+    f:SetMovable(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart",function() this:StartMoving() end)
+    f:SetScript("OnDragStop",function() this:StopMovingOrSizing() end)
+    f.heading=combinedLabel(f,"GameTooltipHeaderText")
+    f.heading:SetText("|cffffd200属性对比|r")
+    f.heading:SetPoint("TOP",f,"TOP",0,-9)
+    f.left=combinedLabel(f,"GameTooltipHeaderText")
+    f.right=combinedLabel(f,"GameTooltipHeaderText")
+    local close=CreateFrame("Button",nil,f,"UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT",f,"TOPRIGHT",-1,-1)
+    close:SetScript("OnClick",function() combinedClosed=StatCompareTargetFrameTitle:GetText() f:Hide() end)
+    f:SetScript("OnUpdate",function()
+        if not StatCompareSelfFrame:IsVisible() or not StatCompareTargetFrame:IsVisible() or StatCompareSelfFrameShowSpells or StatCompareTargetFrameShowSpells then this:Hide() return end
+        local phase=math.mod(GetTime(),1)
+        local step=math.floor(phase*3)+1
+        local pulse=phase<0.5 and phase*2 or (1-phase)*2
+        for _,row in ipairs(combinedRows) do
+            if row:IsShown() then
+                if row.flow then
+                    for j=1,3 do
+                        if j==step then row.arrows[j]:SetTextColor(1,1,1)
+                        else row.arrows[j]:SetTextColor(row.r,row.g,0) end
+                    end
+                end
+                if row.missing then row.border:SetAlpha(pulse) end
+            end
+        end
+    end)
+    f:Hide()
+    return f
+end
+local function combinedRefresh()
+    if not StatCompareSelfFrame:IsVisible() or not StatCompareTargetFrame:IsVisible() or StatCompareSelfFrameShowSpells or StatCompareTargetFrameShowSpells then
+        if combinedFrame then combinedFrame:Hide() end
+        combinedClosed=nil
+        return
+    end
+    local targetName=StatCompareTargetFrameTitle:GetText()
+    if combinedClosed==targetName then return end
+    combinedClosed=nil
+    if not combinedFrame then combinedFrame=combinedCreate() end
+    local f=combinedFrame
+    local targets={}
+    for _,row in ipairs(targetRows) do targets[row.effect]=row end
+    local entries={}
+    local cat
+    for _,e in ipairs(STATCOMPARE_EFFECTS) do
+        local other,own=targets[e.effect],selfStats[e.effect]
+        if other or own then
+            if cat~=e.cat then
+                cat=e.cat
+                table.insert(entries,{header=getglobal("STATCOMPARE_CAT_"..cat) or cat})
+            end
+            local a,b=other and other.value,own and own.value
+            local comparable=false
+            if other and own and other.percent==own.percent then
+                if other.total and own.total then comparable=true
+                elseif other.bonus and own.bonus then a,b=other.bonus,own.bonus comparable=true end
+            end
+            local delta=comparable and b-a or 0
+            local left=combinedValue(other,a)
+            local right=combinedValue(own,b)
+            if comparable and math.abs(delta)>=0.005 then
+                right=right.." "..(delta>0 and "|cff00ff00" or "|cffff3333").."("..statNumber(delta,own.percent)..")|r"
+            end
+            table.insert(entries,{name=StatComparePaintText(e.short,e.name),left=left,right=right,delta=delta,missing=not other or not own,comparable=comparable})
+        end
+    end
+    local sets={}
+    for k,v in pairs(combinedTargetSets) do sets[k]={left=v} end
+    for k,v in pairs(combinedSelfSets) do sets[k]=sets[k] or {} sets[k].right=v end
+    if next(sets) then
+        table.insert(entries,{header=STATCOMPARE_SET_PREFIX})
+        for k,v in pairs(sets) do table.insert(entries,{name=k,left=v.left or "(无)",right=v.right or "(无)",missing=not v.left or not v.right,delta=0}) end
+    end
+    f.left:SetText(targetName or "")
+    f.right:SetText(UnitName("player") or "")
+    local nw,lw,rw=0,f.left:GetWidth(),f.right:GetWidth()
+    for _,row in ipairs(combinedRows) do row:Hide() end
+    for i,e in ipairs(entries) do
+        local row=combinedRows[i]
+        if not row then
+            row=CreateFrame("Frame",nil,f)
+            row.name=combinedLabel(row)
+            row.left=combinedLabel(row)
+            row.right=combinedLabel(row)
+            row.arrows={}
+            for j=1,3 do row.arrows[j]=combinedLabel(row) end
+            row.border=CreateFrame("Frame",nil,row)
+            row.border:SetAllPoints(row)
+            row.border:SetBackdrop({edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=2})
+            row.border:SetBackdropBorderColor(0.65,0.65,0.65,1)
+            combinedRows[i]=row
+        end
+        row.name:SetText(e.header and "|cff00ff00"..e.header.."|r" or e.name)
+        row.left:SetText(e.left or "")
+        row.right:SetText(e.right or "")
+        row.left:SetTextColor(e.left=="(无)" and 0.6 or 1,e.left=="(无)" and 0.6 or 0.82,e.left=="(无)" and 0.6 or 0)
+        row.right:SetTextColor(e.right=="(无)" and 0.6 or 1,e.right=="(无)" and 0.6 or 0.82,e.right=="(无)" and 0.6 or 0)
+        row.flow=not e.header and not e.missing and e.comparable and math.abs(e.delta)>=0.005
+        row.missing=e.missing
+        row.r=e.delta and e.delta<0 and 1 or 0
+        row.g=e.delta and e.delta>0 and 1 or 0
+        for j=1,3 do
+            row.arrows[j]:SetText(e.header and "" or (e.missing or not e.comparable) and "-" or row.flow and ">" or "=")
+            if row.flow then row.arrows[j]:SetTextColor(row.r,row.g,0) else row.arrows[j]:SetTextColor(0.6,0.6,0.6) end
+        end
+        if e.missing then row.border:Show() else row.border:Hide() end
+        nw=math.max(nw,row.name:GetWidth())
+        lw=math.max(lw,row.left:GetWidth())
+        rw=math.max(rw,row.right:GetWidth())
+    end
+    local lx=nw+24
+    local ax=lx+lw+12
+    local rx=ax+42
+    local width=math.max(rx+rw+20,f.heading:GetWidth()+50)
+    f.left:ClearAllPoints() f.left:SetPoint("TOPLEFT",f,"TOPLEFT",lx+8,-32)
+    f.right:ClearAllPoints() f.right:SetPoint("TOPLEFT",f,"TOPLEFT",rx+8,-32)
+    local y=54
+    for i,e in ipairs(entries) do
+        local row=combinedRows[i]
+        local h=math.max(18,row.name:GetHeight()+5,row.left:GetHeight()+5,row.right:GetHeight()+5)
+        row:ClearAllPoints() row:SetPoint("TOPLEFT",f,"TOPLEFT",8,-y)
+        row:SetWidth(width-16) row:SetHeight(h)
+        row.name:SetPoint("LEFT",row,"LEFT",4,0)
+        row.left:SetPoint("LEFT",row,"LEFT",lx,0)
+        row.right:SetPoint("LEFT",row,"LEFT",rx,0)
+        for j=1,3 do row.arrows[j]:SetPoint("LEFT",row,"LEFT",ax+(j-1)*10,0) end
+        row:Show()
+        y=y+h
+    end
+    f:SetWidth(width) f:SetHeight(y+10)
+    if not f:IsShown() then
+        f:ClearAllPoints() f:SetPoint("TOPLEFT",StatCompareSelfFrame,"TOPRIGHT",4,0)
+    end
+    f:Show()
+end
 function SCShowFrame(frame,target,tiptitle,tiptext,anchorx,anchory)
 	local text = getglobal(frame:GetName().."Text");
 	local title = getglobal(frame:GetName().."Title");
@@ -576,6 +732,7 @@ function SCShowFrame(frame,target,tiptitle,tiptext,anchorx,anchory)
 			frame:Show();
 		end
 	end
+    if frame==StatCompareSelfFrame or frame==StatCompareTargetFrame then combinedRefresh() end
 end
 
 function SCHideFrame(frame)
@@ -814,7 +971,12 @@ function StatCompare_GetTooltipText(bonuses,bSelfStat,skipDifference)
 	end
 	if (setstr~="") then setstr=settitle..setstr; end
 
-	if compare and bSelfStat==1 then selfText=retstr..setstr end
+	if compare then
+        local snapshot={}
+        for k,v in pairs(StatScanner_setcount) do snapshot[k]=tostring(v.count).."/"..tostring(v.total) end
+        if bSelfStat==1 then combinedSelfSets=snapshot elseif bSelfStat==0 then combinedTargetSets=snapshot end
+    end
+    if compare and bSelfStat==1 then selfText=retstr..setstr end
 	return retstr..setstr;
 end
 
