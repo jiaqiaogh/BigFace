@@ -20,7 +20,6 @@
 				this:RegisterEvent("GUILD_ROSTER_UPDATE");
 				this:RegisterEvent("FRIENDLIST_SHOW");
 				this:RegisterEvent("FRIENDLIST_UPDATE");
-				WIM_OnLoad();
 				WIM_SetUpHooks();
 			</OnLoad> 
 			<OnEvent> 
@@ -98,7 +97,7 @@
 		</Backdrop>
 		<Layers>
 			<Layer level="BACKGROUND">
-				<Texture name="$parentClassIcon" file="Interface\AddOns\WIM\Images\classBLANK">
+				<Texture name="$parentClassIcon">
 					<Size>
 						<AbsDimension x="64" y="64"/>
 					</Size>

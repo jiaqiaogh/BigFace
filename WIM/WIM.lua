@@ -1,10 +1,10 @@
-WIM_VERSION = "1.3.1";
+local _, _, wimVersion = string.find(GetAddOnMetadata("WIM", "Title") or "", "%[([^%]]+)%]");
+WIM_VERSION = wimVersion or "";
 
 WIM_Windows = {};
 WIM_EditBoxInFocus = nil;
 WIM_NewMessageFlag = false;
 WIM_NewMessageCount = 0;
-WIM_Icon_TheMenu = nil;
 WIM_Icon_UpdateInterval = .5;
 WIM_CascadeStep = 0;
 WIM_MaxMenuCount = 20;
@@ -28,7 +28,6 @@ WIM_History = {};
 
 WIM_Data_DEFAULTS = {
 	versionLastLoaded = "",
-	showChangeLogOnNewVersion = true,
 	enableWIM = true,
 	iconPosition=337,
 	showMiniMap=true,
@@ -153,10 +152,6 @@ WIM_CascadeDirection = {
 
 WIM_IconItems = { };
 
-function WIM_OnLoad()
-	SlashCmdList["WIM"] = WIM_SlashCommand;
-	SLASH_WIM1 = "/wim";
-end
 
 
 function WIM_Incoming(event)
@@ -164,7 +159,6 @@ function WIM_Incoming(event)
 	if(event == "VARIABLES_LOADED") then
 		if(WIM_Data.enableWIM == nil) then WIM_Data.enableWIM = WIM_Data_DEFAULTS.enableWIM; end;
 		if(WIM_Data.versionLastLoaded == nil) then WIM_Data.versionLastLoaded = ""; end;
-		if(WIM_Data.showChangeLogOnNewVersion == nil) then WIM_Data.showChangeLogOnNewVersion = WIM_Data_DEFAULTS.showChangeLogOnNewVersion; end;
 		if(WIM_Data.displayColors == nil) then WIM_Data.displayColors = WIM_Data_DEFAULTS.displayColors; end;
 		if(WIM_Data.displayColors.sysMsg == nil) then WIM_Data.displayColors.sysMsg = WIM_Data_DEFAULTS.displayColors.sysMsg; end;
 		if(WIM_Data.displayColors.errorMsg == nil) then WIM_Data.displayColors.errorMsg = WIM_Data_DEFAULTS.displayColors.errorMsg; end;
@@ -515,21 +509,6 @@ function WIM_ConvertURLtoLinks(text)
 	return text;
 end
 
-function WIM_SlashCommand(msg)
-	if(msg == "" or msg == nil) then
-		WIM_Options:Show();
-	elseif(msg == "reset") then
-		WIM_Data = WIM_Data_DEFAULTS;
-	elseif(msg == "clear history") then
-		WIM_History = {};
-	elseif(msg == "reset filters") then
-		WIM_LoadDefaultFilters();
-	elseif(msg == "history") then
-		WIM_HistoryFrame:Show();
-	elseif(msg == "help") then
-		WIM_Help:Show();
-	end
-end
 
 
 function WIM_Icon_Move(toDegree)
@@ -610,12 +589,6 @@ end
 
 
 function WIM_Icon_ToggleDropDown()
-	--ToggleDropDownMenu(1, nil, WIM_Icon_DropDown);
-	--local tMenu = getglobal("DropDownList"..UIDROPDOWNMENU_MENU_LEVEL);	
-	--tMenu:ClearAllPoints();
-	--tMenu:SetPoint("TOPRIGHT", "WIM_IconFrameButton", "BOTTOMLEFT", 0, 0);
-	--WIM_Icon_DropDown:SetWidth(DropDownList1Button1:GetWidth()+50);
-	--DropDownList1:SetScale(UIParent:GetScale());
 	if(WIM_ConversationMenu:IsVisible()) then
 		WIM_ConversationMenu:Hide();
 	else
@@ -689,7 +662,7 @@ function WIM_Icon_DropDown_Update()
 	local CMH_Delta = 16 * (table.getn(tList)-1);
 	if(CMH_Delta < 0) then CMH_Delta = 0; end
 	ConvoMenuHeight = ConvoMenuHeight + CMH_Delta;
-	WIM_ConversationMenu:SetHeight(ConvoMenuHeight);
+	WIM_ConversationMenu:SetHeight(ConvoMenuHeight + 24);
 	
 	--Minimap icon
 	if(WIM_Data.enableWIM == true) then
@@ -772,7 +745,7 @@ end
 
 function WIM_PlaySoundWisp()
 	if(WIM_Data.playSoundWisp == true) then
-		PlaySoundFile("Interface\\AddOns\\WIM\\Sounds\\wisp.wav");
+		PlaySound("TellMessage");
 	end
 end
 
@@ -837,7 +810,7 @@ function WIM_CloseConvo(theUser)
 	
 	getglobal(WIM_Windows[theUser].frame):Hide();
 	getglobal(WIM_Windows[theUser].frame.."ScrollingMessageFrame"):Clear();
-	getglobal(WIM_Windows[theUser].frame.."ClassIcon"):SetTexture("Interface\\AddOns\\WIM\\Images\\classBLANK");
+	getglobal(WIM_Windows[theUser].frame.."ClassIcon"):SetTexture(nil);
 	getglobal(WIM_Windows[theUser].frame.."CharacterDetails"):SetText("");
 	WIM_Windows[theUser] = nil;
 	WIM_IconItems[theUser] = nil;
@@ -846,15 +819,15 @@ function WIM_CloseConvo(theUser)
 end
 
 function WIM_InitClassProps()
-	WIM_ClassIcons[WIM_LOCALIZED_DRUID] 	= "Interface\\AddOns\\WIM\\Images\\classDRUID";
-	WIM_ClassIcons[WIM_LOCALIZED_HUNTER] 	= "Interface\\AddOns\\WIM\\Images\\classHUNTER";
-	WIM_ClassIcons[WIM_LOCALIZED_MAGE]	 	= "Interface\\AddOns\\WIM\\Images\\classMAGE";
-	WIM_ClassIcons[WIM_LOCALIZED_PALADIN] 	= "Interface\\AddOns\\WIM\\Images\\classPALADIN";
-	WIM_ClassIcons[WIM_LOCALIZED_PRIEST] 	= "Interface\\AddOns\\WIM\\Images\\classPRIEST";
-	WIM_ClassIcons[WIM_LOCALIZED_ROGUE] 	= "Interface\\AddOns\\WIM\\Images\\classROGUE";
-	WIM_ClassIcons[WIM_LOCALIZED_SHAMAN] 	= "Interface\\AddOns\\WIM\\Images\\classSHAMAN";
-	WIM_ClassIcons[WIM_LOCALIZED_WARLOCK] 	= "Interface\\AddOns\\WIM\\Images\\classWARLOCK";
-	WIM_ClassIcons[WIM_LOCALIZED_WARRIOR] 	= "Interface\\AddOns\\WIM\\Images\\classWARRIOR";
+	WIM_ClassIcons[WIM_LOCALIZED_DRUID] = (CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS.DRUID) or {0.75, 1, 0, 0.25};
+	WIM_ClassIcons[WIM_LOCALIZED_HUNTER] = (CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS.HUNTER) or {0, 0.25, 0.25, 0.5};
+	WIM_ClassIcons[WIM_LOCALIZED_MAGE] = (CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS.MAGE) or {0.25, 0.5, 0, 0.25};
+	WIM_ClassIcons[WIM_LOCALIZED_PALADIN] = (CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS.PALADIN) or {0, 0.25, 0.5, 0.75};
+	WIM_ClassIcons[WIM_LOCALIZED_PRIEST] = (CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS.PRIEST) or {0.5, 0.75, 0.25, 0.5};
+	WIM_ClassIcons[WIM_LOCALIZED_ROGUE] = (CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS.ROGUE) or {0.5, 0.75, 0, 0.25};
+	WIM_ClassIcons[WIM_LOCALIZED_SHAMAN] = (CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS.SHAMAN) or {0.25, 0.5, 0.25, 0.5};
+	WIM_ClassIcons[WIM_LOCALIZED_WARLOCK] = (CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS.WARLOCK) or {0.75, 1, 0.25, 0.5};
+	WIM_ClassIcons[WIM_LOCALIZED_WARRIOR] = (CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS.WARRIOR) or {0, 0.25, 0, 0.25};
 	
 	WIM_ClassColors[WIM_LOCALIZED_DRUID]	= "ff7d0a";
 	WIM_ClassColors[WIM_LOCALIZED_HUNTER]	= "abd473";
@@ -882,9 +855,11 @@ end
 function WIM_SetWhoInfo(theUser)
 	local classIcon = getglobal(WIM_Windows[theUser].frame.."ClassIcon");
 	if(WIM_Data.characterInfo.classIcon and WIM_ClassIcons[WIM_Windows[theUser].class]) then
-		classIcon:SetTexture(WIM_ClassIcons[WIM_Windows[theUser].class]);
+		local coords = WIM_ClassIcons[WIM_Windows[theUser].class];
+		classIcon:SetTexture("Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes");
+		classIcon:SetTexCoord(coords[1], coords[2], coords[3], coords[4]);
 	else
-		classIcon:SetTexture("Interface\\AddOns\\WIM\\Images\\classBLANK");
+		classIcon:SetTexture(nil);
 	end
 	if(WIM_Data.characterInfo.classColor) then	
 		getglobal(WIM_Windows[theUser].frame.."From"):SetText(WIM_UserWithClassColor(theUser));
@@ -906,9 +881,6 @@ function WIM_getTimeStamp()
 	end
 end
 
-function WIM_Bindings_EnableWIM()
-	WIM_SetWIM_Enabled(not WIM_Data.enableWIM);
-end
 
 function WIM_SetWIM_Enabled(YesOrNo)
 	WIM_Data.enableWIM = YesOrNo

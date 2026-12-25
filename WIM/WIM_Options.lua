@@ -919,7 +919,7 @@ function WIM_Help_Description_Click()
 	PanelTemplates_DeselectTab(WIM_HelpTab3);
 	PanelTemplates_DeselectTab(WIM_HelpTabCredits);
 	
-	WIM_HelpScrollFrameScrollChildText:SetText(WIM_DESCRIPTION);
+	WIM_HelpScrollFrameScrollChildText:SetText(WIM_DESCRIPTION or "");
 	WIM_HelpScrollFrameScrollBar:SetValue(0);
 	WIM_HelpScrollFrame:UpdateScrollChildRect();
 end
@@ -941,7 +941,7 @@ function WIM_Help_DidYouKnow_Click()
 	PanelTemplates_DeselectTab(WIM_HelpTab2);
 	PanelTemplates_DeselectTab(WIM_HelpTabCredits);
 	
-	WIM_HelpScrollFrameScrollChildText:SetText(WIM_DIDYOUKNOW);
+	WIM_HelpScrollFrameScrollChildText:SetText(WIM_DIDYOUKNOW or "");
 	WIM_HelpScrollFrameScrollBar:SetValue(0);
 	WIM_HelpScrollFrame:UpdateScrollChildRect();
 end
@@ -952,7 +952,7 @@ function WIM_Help_Credits_Click()
 	PanelTemplates_DeselectTab(WIM_HelpTab2);
 	PanelTemplates_DeselectTab(WIM_HelpTab3);
 	
-	WIM_HelpScrollFrameScrollChildText:SetText(WIM_CREDITS);
+	WIM_HelpScrollFrameScrollChildText:SetText(WIM_CREDITS or "");
 	WIM_HelpScrollFrameScrollBar:SetValue(0);
 	WIM_HelpScrollFrame:UpdateScrollChildRect();
 end

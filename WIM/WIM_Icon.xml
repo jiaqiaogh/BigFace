@@ -367,6 +367,11 @@
 			</Layer>
 		</Layers>
 		<Frames>
+			<Button name="$parentSettings" inherits="UIPanelButtonTemplate" text="设置">
+				<Size><AbsDimension x="98" y="20"/></Size>
+				<Anchors><Anchor point="BOTTOM"><Offset><AbsDimension x="0" y="5"/></Offset></Anchor></Anchors>
+				<Scripts><OnClick>WIM_ConversationMenu:Hide(); WIM_Options:Show();</OnClick></Scripts>
+			</Button>
 			<Button name="$parentTellButton1" inherits="WIM_ConversationMenuButtonTemplate" text="Test">
 				<Anchors>
 					<Anchor point="TOPLEFT">
