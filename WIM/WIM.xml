@@ -115,7 +115,7 @@
 					<Anchors>
 						<Anchor point="TOPLEFT">
 							<Offset>
-								<AbsDimension x="50" y="-6"/>
+								<AbsDimension x="55" y="-6"/>
 							</Offset>
 						</Anchor>
 					</Anchors>
@@ -272,16 +272,16 @@
 				<Anchors>
 					<Anchor point="TOPLEFT">
 						<Offset>
-							<AbsDimension x="24" y="-46" />
+							<AbsDimension x="15" y="-46" />
 						</Offset>
 					</Anchor>
 					<Anchor point="BOTTOMRIGHT">
 						<Offset>
-							<AbsDimension x="-32" y="39" />
+							<AbsDimension x="-73.8" y="56.1" />
 						</Offset>
 					</Anchor>
 				</Anchors>
-				<FontString font="ChatFontNormal" justifyH="LEFT">
+				<FontString font="ChatFontNormal" justifyH="LEFT" nonSpaceWrap="true">
 					<FontHeight>
 						<AbsValue val="12" />
 					</FontHeight>
@@ -297,6 +297,9 @@
 					<AbsInset left="0" right="10" top="0" bottom="0" />
 				</TextInsets>
 				<Scripts>
+					<OnLoad>
+						if this.SetNonSpaceWrap then this:SetNonSpaceWrap(true); end
+					</OnLoad>
 					<OnMouseWheel>
 						if(arg1 > 0) then
 							if( IsShiftKeyDown() ) then
