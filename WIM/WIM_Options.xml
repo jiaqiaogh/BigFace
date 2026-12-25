@@ -3567,6 +3567,12 @@
 					</OnClick>
 				</Scripts>
 			</Button>
+			<Button name="$parentConversationButton" inherits="UIPanelButtonTemplate" text="对话列表">
+				<Size><AbsDimension x="80" y="20"/></Size>
+				<Anchors><Anchor point="RIGHT" relativeTo="$parentHelpButton" relativePoint="LEFT"><Offset><AbsDimension x="-5" y="0"/></Offset></Anchor></Anchors>
+				<Scripts><OnClick>WIM_Options:Hide(); WIM_Icon_ToggleDropDown();</OnClick></Scripts>
+			</Button>
+
 			
 		</Frames>
 		<Scripts>
@@ -4217,7 +4223,7 @@
 		</Anchors>
 		<Layers>
 			<Layer level="BACKGROUND">
-				<Texture file="Interface\AddOns\WIM\Images\DragButton">
+				<Texture file="Interface\Buttons\UI-ScrollBar-Knob">
 					<Size>
 						<AbsDimension x="16" y="16"/>
 					</Size>
@@ -4291,7 +4297,7 @@
 				</Texture>
 			</Layer>
 			<Layer level="OVERLAY">
-				<Texture name="$parentIconNew" file="Interface\AddOns\WIM\Images\toggle_new">
+				<Texture name="$parentIconNew" file="Interface\Icons\INV_Letter_15">
 					<Size>
 						<AbsDimension x="39" y="39" />
 					</Size>
@@ -4303,7 +4309,7 @@
 						</Anchor>
 					</Anchors>
 				</Texture>
-				<Texture name="$parentIconRead" file="Interface\AddOns\WIM\Images\toggle_read">
+				<Texture name="$parentIconRead" file="Interface\Icons\INV_Letter_01">
 					<Size>
 						<AbsDimension x="39" y="39" />
 					</Size>

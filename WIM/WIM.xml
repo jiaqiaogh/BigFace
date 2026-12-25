@@ -84,15 +84,15 @@
 				</Offset>
 			</Anchor>
 		</Anchors>
-		<Backdrop bgFile="Interface\AddOns\WIM\Images\WIM_UI_BG" edgeFile="Interface\AddOns\WIM\Images\WIM_UI" tile="true">
+		<Backdrop bgFile="Interface\Tooltips\UI-Tooltip-Background" edgeFile="Interface\Tooltips\UI-Tooltip-Border" tile="true">
 			<BackgroundInsets>
-				<AbsInset left="64" right="64" top="64" bottom="64" />
+				<AbsInset left="4" right="4" top="4" bottom="4" />
 			</BackgroundInsets>
 			<TileSize>
 				<AbsValue val="8" />
 			</TileSize>
 			<EdgeSize>
-				<AbsValue val="64" />
+				<AbsValue val="16" />
 			</EdgeSize>
 		</Backdrop>
 		<Layers>

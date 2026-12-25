@@ -764,9 +764,8 @@ end
 function WIM_Icon_OnEnter()
 	GameTooltip:SetOwner(this, "ANCHOR_LEFT");
 	GameTooltip:SetText("WIM v"..WIM_VERSION.."              ");
-	GameTooltip:AddDoubleLine("Conversation Menu", "Left-Click", 1,1,1,1,1,1);
-	GameTooltip:AddDoubleLine("Show New Messages", "Right-Click", 1,1,1,1,1,1);
-	GameTooltip:AddDoubleLine("WIM Options", "/wim", 1,1,1,1,1,1);
+	GameTooltip:AddDoubleLine("显示新消息", "鼠标左键", 1,1,1,1,1,1);
+	GameTooltip:AddDoubleLine("WIM设置", "鼠标右键", 1,1,1,1,1,1);
 end
 
 function WIM_ShowNewMessages()

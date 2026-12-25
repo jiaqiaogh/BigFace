@@ -32,9 +32,9 @@
 					<OnClick>
 						if( not IsShiftKeyDown() ) then
 							if(arg1 == "LeftButton") then
-								WIM_Icon_ToggleDropDown();
-							else
 								WIM_ShowNewMessages();
+							else
+								WIM_Options:Show();
 							end
 						end
 					</OnClick>
@@ -114,7 +114,7 @@
 
 	<Frame name="WIM_Icon_ToolTip" hidden="true" frameStrata="TOOLTIP" clampedToScreen="true">
 		<Size>
-			<AbsDimension x="250" y="88" />
+			<AbsDimension x="250" y="68" />
 		</Size>
 		<Anchors>
 			<Anchor point="BOTTOMRIGHT" relativePoint="TOPLEFT">
@@ -164,7 +164,7 @@
 					</FontHeight>
 					<Color r="0.5" g="0.5" b="0.5" />
 				</FontString>
-				<FontString name="$parentLine1" inherits="GameFontNormal" text="弹出对话列表">
+				<FontString name="$parentLine1" inherits="GameFontNormal" text="显示新消息">
 					<Anchors>
 						<Anchor point="TOPLEFT" relativeTo="$parentTitle" relativePoint="BOTTOMLEFT">
 							<Offset>
@@ -191,7 +191,7 @@
 					</FontHeight>
 					<Color r="1" g="1" b="1" />
 				</FontString>
-				<FontString name="$parentLine2" inherits="GameFontNormal" text="显示新消息">
+				<FontString name="$parentLine2" inherits="GameFontNormal" text="WIM设置">
 					<Anchors>
 						<Anchor point="TOPLEFT" relativeTo="$parentLine1" relativePoint="BOTTOMLEFT">
 							<Offset>
@@ -207,33 +207,6 @@
 				<FontString inherits="GameFontNormal" text="鼠标右键">
 					<Anchors>
 						<Anchor point="TOP" relativeTo="$parentLine2" relativePoint="TOP" />
-						<Anchor point="RIGHT" relativeTo="$parent" relativePoint="RIGHT">
-							<Offset>
-								<AbsDimension x="-10" y="0"/>
-							</Offset>
-						</Anchor>
-					</Anchors>
-					<FontHeight>
-						<AbsValue val="20" />
-					</FontHeight>
-					<Color r="1" g="1" b="1" />
-				</FontString>
-				<FontString name="$parentLine3" inherits="GameFontNormal" text="WIM设置">
-					<Anchors>
-						<Anchor point="TOPLEFT" relativeTo="$parentLine2" relativePoint="BOTTOMLEFT">
-							<Offset>
-								<AbsDimension x="0" y="-5"/>
-							</Offset>
-						</Anchor>
-					</Anchors>
-					<FontHeight>
-						<AbsValue val="20" />
-					</FontHeight>
-					<Color r="1" g="1" b="1" />
-				</FontString>
-				<FontString inherits="GameFontNormal" text="/wim">
-					<Anchors>
-						<Anchor point="TOP" relativeTo="$parentLine3" relativePoint="TOP" />
 						<Anchor point="RIGHT" relativeTo="$parent" relativePoint="RIGHT">
 							<Offset>
 								<AbsDimension x="-10" y="0"/>
@@ -300,7 +273,7 @@
 						this:GetParent().isCounting = true;
 					</OnLeave>
 				</Scripts>
-				<NormalTexture name="$parentNormalTexture" file="Interface\AddOns\WIM\Images\closebutton"/>
+				<NormalTexture name="$parentNormalTexture" file="Interface\Buttons\UI-Panel-MinimizeButton-Up"/>
 			</Button>
 		</Frames>
 		<Scripts>
