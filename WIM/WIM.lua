@@ -341,6 +341,55 @@ function WIM_ChatFrameSupressor_OnEvent(event)
 end
 
 
+local WIM_WrapMeasure = CreateFrame("Frame", nil, UIParent):CreateFontString(nil, "ARTWORK", "ChatFontNormal");
+WIM_WrapMeasure:Hide();
+
+local function WIM_AddWrappedMessage(box, message, r, g, b)
+ local font, size, flags = box:GetFont();
+ if font and size then WIM_WrapMeasure:SetFont(font, size, flags); end
+ local limit = math.max(1, box:GetWidth() - 12);
+ local line, color, pos = "", "", 1;
+ local function emit()
+  if line ~= "" then
+   box:AddMessage(line..(color ~= "" and "|r" or ""), r, g, b);
+   line = color;
+  end
+ end
+ while pos <= string.len(message) do
+  local token;
+  local tail = string.sub(message, pos);
+  local _, finish = string.find(tail, "^|c%x%x%x%x%x%x%x%x");
+  if finish then
+   token = string.sub(tail, 1, finish);
+   color = token;
+   line = line..token;
+  elseif string.sub(tail, 1, 2) == "|r" then
+   token = "|r"; color = ""; line = line..token;
+  else
+   local _, linkEnd = string.find(tail, "^|H.-|h.-|h");
+   if linkEnd then token = string.sub(tail, 1, linkEnd);
+   elseif string.sub(tail, 1, 2) == "||" then token = "||";
+   else
+    local byte = string.byte(tail, 1);
+    local n = 1;
+    if byte >= 240 then n = 4 elseif byte >= 224 then n = 3 elseif byte >= 192 then n = 2 end
+    token = string.sub(tail, 1, n);
+   end
+   if token == "\n" then emit();
+   else
+    local visible = string.gsub(line..token, "|H.-|h(.-)|h", "%1");
+    visible = string.gsub(visible, "|c%x%x%x%x%x%x%x%x", "");
+    visible = string.gsub(visible, "|r", "");
+    WIM_WrapMeasure:SetText(visible);
+    if WIM_WrapMeasure:GetStringWidth() > limit and line ~= "" and line ~= color then emit(); end
+    line = line..token;
+   end
+  end
+  pos = pos + string.len(token);
+ end
+ if line ~= "" and line ~= color then emit(); end
+end
+
 function WIM_PostMessage(user, msg, ttype, from, raw_msg)
 		--[[
 			ttype:
@@ -398,15 +447,15 @@ function WIM_PostMessage(user, msg, ttype, from, raw_msg)
 			WIM_PlaySoundWisp();
 			WIM_AddToHistory(user, from, raw_msg, false);
 			WIM_RecentListAdd(user);
-			chatBox:AddMessage(WIM_getTimeStamp()..msg, WIM_Data.displayColors.wispIn.r, WIM_Data.displayColors.wispIn.g, WIM_Data.displayColors.wispIn.b);
+			WIM_AddWrappedMessage(chatBox, WIM_getTimeStamp()..msg, WIM_Data.displayColors.wispIn.r, WIM_Data.displayColors.wispIn.g, WIM_Data.displayColors.wispIn.b);
 		elseif(ttype == 2) then
 			WIM_AddToHistory(user, from, raw_msg, true);
 			WIM_RecentListAdd(user);
-			chatBox:AddMessage(WIM_getTimeStamp()..msg, WIM_Data.displayColors.wispOut.r, WIM_Data.displayColors.wispOut.g, WIM_Data.displayColors.wispOut.b);
+			WIM_AddWrappedMessage(chatBox, WIM_getTimeStamp()..msg, WIM_Data.displayColors.wispOut.r, WIM_Data.displayColors.wispOut.g, WIM_Data.displayColors.wispOut.b);
 		elseif(ttype == 3) then
-			chatBox:AddMessage(msg, WIM_Data.displayColors.sysMsg.r, WIM_Data.displayColors.sysMsg.g, WIM_Data.displayColors.sysMsg.b);
+			WIM_AddWrappedMessage(chatBox, msg, WIM_Data.displayColors.sysMsg.r, WIM_Data.displayColors.sysMsg.g, WIM_Data.displayColors.sysMsg.b);
 		elseif(ttype == 4) then
-			chatBox:AddMessage(msg, WIM_Data.displayColors.errorMsg.r, WIM_Data.displayColors.errorMsg.g, WIM_Data.displayColors.errorMsg.b);
+			WIM_AddWrappedMessage(chatBox, msg, WIM_Data.displayColors.errorMsg.r, WIM_Data.displayColors.errorMsg.g, WIM_Data.displayColors.errorMsg.b);
 		end
 		if( WIM_PopOrNot(isNew) or (ttype==2) or (ttype==5) ) then
 			WIM_Windows[user].newMSG = false;
@@ -1042,9 +1091,9 @@ function WIM_DisplayHistory(theUser)
 					msg = WIM_History[theUser][i].time.." "..msg;
 				end
 				if(WIM_History[theUser][i].type == 1) then
-					getglobal("WIM_msgFrame"..theUser.."ScrollingMessageFrame"):AddMessage(msg, WIM_Data.historySettings.colorIn.r, WIM_Data.historySettings.colorIn.g, WIM_Data.historySettings.colorIn.b);
+					WIM_AddWrappedMessage(getglobal("WIM_msgFrame"..theUser.."ScrollingMessageFrame"), msg, WIM_Data.historySettings.colorIn.r, WIM_Data.historySettings.colorIn.g, WIM_Data.historySettings.colorIn.b);
 				elseif(WIM_History[theUser][i].type == 2) then
-					getglobal("WIM_msgFrame"..theUser.."ScrollingMessageFrame"):AddMessage(msg, WIM_Data.historySettings.colorOut.r, WIM_Data.historySettings.colorOut.g, WIM_Data.historySettings.colorOut.b);
+					WIM_AddWrappedMessage(getglobal("WIM_msgFrame"..theUser.."ScrollingMessageFrame"), msg, WIM_Data.historySettings.colorOut.r, WIM_Data.historySettings.colorOut.g, WIM_Data.historySettings.colorOut.b);
 				end
 			end
 		end

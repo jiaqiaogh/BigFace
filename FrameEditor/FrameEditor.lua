@@ -281,11 +281,6 @@ local function resizeDimension(axis,v)
 end
 for i=1,2 do
  local axis=i
- dimensions[i]:SetScript("OnTextChanged",function()
-  if refreshingDimensions or not target then return end
-  local v=tonumber(this:GetText())
-  if resizeDimension(axis,v) then held=nil; refresh(axis) end
- end)
  dimensions[i]:SetScript("OnEnterPressed",function()
   held=nil
   resizeDimension(axis,tonumber(this:GetText()))
