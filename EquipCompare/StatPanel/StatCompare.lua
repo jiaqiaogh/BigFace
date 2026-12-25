@@ -481,9 +481,13 @@ local function statNumber(n,percent)
     if n==math.floor(n) then return string.format("%+d",n) end
     return string.format("%+.2f",n)
 end
+local combinedOnly = true
 local selfLines={}
 local function hideMissingBorders()
-    for _,row in ipairs(selfLines) do row:Hide() end
+    for _,row in ipairs(selfLines) do
+        row.border:Hide()
+        row:Hide()
+    end
 end
 local function refreshSelfDifference()
     if not selfText then return end
@@ -509,6 +513,7 @@ end
 local function layoutSelf(frame,text,title,content)
     hideMissingBorders()
     text:Hide()
+    if combinedOnly then return end
     local y=math.max(30,title:GetHeight()+16)
     local width=title:GetWidth()+42
     local index=0
@@ -582,16 +587,9 @@ local function combinedCreate()
     f:SetScript("OnUpdate",function()
         if not StatCompareSelfFrame:IsVisible() or not StatCompareTargetFrame:IsVisible() or StatCompareSelfFrameShowSpells or StatCompareTargetFrameShowSpells then this:Hide() return end
         local phase=math.mod(GetTime(),1)
-        local step=math.floor(phase*3)+1
         local pulse=phase<0.5 and phase*2 or (1-phase)*2
         for _,row in ipairs(combinedRows) do
             if row:IsShown() then
-                if row.flow then
-                    for j=1,3 do
-                        if j==step then row.arrows[j]:SetTextColor(1,1,1)
-                        else row.arrows[j]:SetTextColor(row.r,row.g,0) end
-                    end
-                end
                 if row.missing then row.border:SetAlpha(pulse) end
             end
         end
@@ -600,7 +598,6 @@ local function combinedCreate()
     return f
 end
 -- Temporary combined-only display. Keep legacy frames alive for scanner and visibility logic.
-local combinedOnly = true
 local function suppressLegacyInput(frame)
     frame:EnableMouse(false)
     local children={frame:GetChildren()}
@@ -679,8 +676,10 @@ local function combinedRefresh()
         row.r=e.delta and e.delta<0 and 1 or 0
         row.g=e.delta and e.delta>0 and 1 or 0
         for j=1,3 do
-            row.arrows[j]:SetText(e.header and "" or (e.missing or not e.comparable) and "-" or row.flow and ">" or "=")
-            if row.flow then row.arrows[j]:SetTextColor(row.r,row.g,0) else row.arrows[j]:SetTextColor(0.6,0.6,0.6) end
+            row.arrows[j]:SetText(e.header and "" or (e.missing or not e.comparable) and "-" or row.flow and (e.delta>0 and "+" or "-") or "=")
+            if row.flow then row.arrows[j]:SetTextColor(row.r,row.g,0)
+            elseif e.missing or not e.comparable then row.arrows[j]:SetTextColor(0.6,0.6,0.6)
+            else row.arrows[j]:SetTextColor(1,1,1) end
         end
         if e.missing then row.border:Show() else row.border:Hide() end
         nw=math.max(nw,row.name:GetWidth())
