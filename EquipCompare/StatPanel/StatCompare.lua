@@ -473,7 +473,7 @@ local function statValue(value)
     local str=tostring(value)
     local _,_,total=string.find(str," / ([%+%-]?%d+%.?%d*)")
     local _,_,first=string.find(str,"^([%+%-]?%d+%.?%d*)")
-    return tonumber(total or first),total~=nil,string.find(str,"%%")~=nil
+    return tonumber(total or first),total~=nil,string.find(str,"%%")~=nil,tonumber(first)
 end
 local function statNumber(n,percent)
     if percent then return string.format("%+.2f%%",n) end
@@ -492,8 +492,11 @@ local function refreshSelfDifference()
     for i=table.getn(selfRows),1,-1 do
         local own=selfRows[i]
         local other=targetStats[own.effect]
-        if other and own.total==other.total and own.percent==other.percent then
-            local delta=own.value-other.value
+        if other and own.percent==other.percent then
+            local a,b
+            if own.total and other.total then a,b=own.value,other.value
+            elseif own.bonus and other.bonus then a,b=own.bonus,other.bonus end
+            local delta=a and b and a-b or 0
             if math.abs(delta)>=0.005 then
                 local color=delta>0 and "|cff00ff00" or "|cffff3333"
                 result=string.sub(result,1,own.pos).." "..color.."("..statNumber(delta,own.percent)..")|r"..string.sub(result,own.pos+1)
@@ -516,6 +519,14 @@ local function layoutSelf(frame,text,title,content)
             row.label=row:CreateFontString(nil,"ARTWORK","GameTooltipText")
             row.label:SetPoint("TOPLEFT",row,"TOPLEFT",4,-2)
             row.label:SetJustifyH("LEFT")
+            row.border=CreateFrame("Frame",nil,row)
+            row.border:SetAllPoints(row)
+            row.border:SetBackdrop({edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=3})
+            row.border:SetBackdropBorderColor(1,0,0,1)
+            row.border:SetScript("OnUpdate",function()
+                local phase=math.mod(GetTime(),1)
+                this:SetAlpha(phase<0.5 and phase*2 or (1-phase)*2)
+            end)
             selfLines[index]=row
         end
         local missing=string.find(line,"|cffff3333缺少|r",1,true)
@@ -523,10 +534,9 @@ local function layoutSelf(frame,text,title,content)
         local w=row.label:GetWidth()+8
         local h=row.label:GetHeight()+4
         if missing then
-            row:SetBackdrop({edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=8})
-            row:SetBackdropBorderColor(1,0,0,1)
+            row.border:Show()
         else
-            row:SetBackdrop(nil)
+            row.border:Hide()
         end
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT",frame,"TOPLEFT",6,-y)
@@ -631,9 +641,9 @@ function StatCompare_GetTooltipText(bonuses,bSelfStat,skipDifference)
     if compare and bSelfStat==0 then targetRows={} end
     local function record(effect,value,pos,fullOnly,name)
         if not compare then return end
-        local number,total,percent=statValue(value)
+        local number,total,percent,bonus=statValue(value)
         if not number then return end
-        local row={effect=effect,value=number,total=total or fullOnly or false,percent=percent,pos=pos,name=name}
+        local row={effect=effect,value=number,total=total or fullOnly or false,percent=percent,pos=pos,name=name,bonus=not fullOnly and bonus or nil}
         if bSelfStat==1 then selfStats[effect]=row table.insert(selfRows,row)
         elseif bSelfStat==0 then table.insert(targetRows,row) end
     end
