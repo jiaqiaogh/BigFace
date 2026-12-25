@@ -473,8 +473,14 @@ local function statValue(value)
     local str=tostring(value)
     local _,_,total=string.find(str," / ([%+%-]?%d+%.?%d*)")
     local _,_,first=string.find(str,"^([%+%-]?%d+%.?%d*)")
-    return tonumber(total or first), total~=nil, string.find(str,"%%")~=nil
+    return tonumber(total or first),total~=nil,string.find(str,"%%")~=nil
 end
+local function statNumber(n,percent)
+    if percent then return string.format("%+.2f%%",n) end
+    if n==math.floor(n) then return string.format("%+d",n) end
+    return string.format("%+.2f",n)
+end
+local missingBox,missingText
 local function statDifferenceText()
     local result=targetText
     if not result then return nil end
@@ -482,26 +488,64 @@ local function statDifferenceText()
         local row=targetRows[i]
         local own=selfStats[row.effect]
         if own and own.total==row.total and own.percent==row.percent then
-            local delta=row.value-own.value
-            local formatted
-            if row.percent then formatted=string.format("%+.2f%%",delta)
-            elseif delta==math.floor(delta) then formatted=string.format("%+d",delta)
-            else formatted=string.format("%+.2f",delta) end
+            -- All differences are referenced to the current player.
+            local delta=own.value-row.value
             if math.abs(delta)>=0.005 then
                 local color=delta>0 and "|cff00ff00" or "|cffff3333"
-                result=string.sub(result,1,row.pos).." "..color.."("..formatted..")|r"..string.sub(result,row.pos+1)
+                result=string.sub(result,1,row.pos).." "..color.."("..statNumber(delta,row.percent)..")|r"..string.sub(result,row.pos+1)
             end
         end
     end
     return result
 end
+local function refreshMissingBox()
+    local missing={}
+    local seen={}
+    for i=1,table.getn(targetRows) do
+        local row=targetRows[i]
+        seen[row.effect]=true
+        if not selfStats[row.effect] then
+            table.insert(missing,"|cffff5555"..(row.name or row.effect).."：自己没有（对方 "..statNumber(row.value,row.percent).."）|r")
+        end
+    end
+    for _,entry in ipairs(STATCOMPARE_EFFECTS) do
+        local own=selfStats[entry.effect]
+        if own and not seen[entry.effect] then
+            table.insert(missing,"|cff00ff00"..(own.name or entry.name or entry.effect).."：自己独有（"..statNumber(own.value,own.percent).."）|r")
+        end
+    end
+    if not missingBox then
+        missingBox=CreateFrame("Frame","StatCompareMissingBox",StatCompareTargetFrame)
+        missingBox:SetFrameStrata("DIALOG")
+        missingBox:SetBackdrop({
+            bgFile="Interface\\DialogFrame\\UI-DialogBox-Background",
+            edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",
+            tile=true,tileSize=16,edgeSize=16,
+            insets={left=5,right=5,top=5,bottom=5}
+        })
+        missingBox:SetPoint("TOPLEFT",StatCompareTargetFrame,"BOTTOMLEFT",0,-4)
+        missingBox:SetClampedToScreen(true)
+        missingText=missingBox:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
+        missingText:SetPoint("TOPLEFT",missingBox,"TOPLEFT",10,-10)
+        missingText:SetJustifyH("LEFT")
+    end
+    if table.getn(missing)==0 then missingBox:Hide() return end
+    missingText:SetText(table.concat(missing,"\n"))
+    missingBox:SetWidth(math.max(StatCompareTargetFrame:GetWidth(),missingText:GetWidth()+20))
+    missingBox:SetHeight(missingText:GetHeight()+20)
+    missingBox:Show()
+end
 local function refreshTargetDifference()
-    if not targetText or StatCompareTargetFrameShowSpells then return end
+    if not targetText or StatCompareTargetFrameShowSpells then
+        if missingBox then missingBox:Hide() end
+        return
+    end
     local text=getglobal(StatCompareTargetFrame:GetName().."Text")
     local title=getglobal(StatCompareTargetFrame:GetName().."Title")
     text:SetText(statDifferenceText())
     StatCompareTargetFrame:SetHeight(text:GetHeight()+30)
     StatCompareTargetFrame:SetWidth(math.max(text:GetWidth(),title:GetWidth())+30)
+    refreshMissingBox()
 end
 function SCShowFrame(frame,target,tiptitle,tiptext,anchorx,anchory)
 	local text = getglobal(frame:GetName().."Text");
@@ -590,11 +634,11 @@ function StatCompare_GetTooltipText(bonuses,bSelfStat,skipDifference)
     local compare=not skipDifference and bonuses==StatScanner_bonuses
     if compare and bSelfStat==1 then selfStats={} end
     if compare and bSelfStat==0 then targetRows={} targetText=nil end
-    local function record(effect,value,pos,fullOnly)
+    local function record(effect,value,pos,fullOnly,name)
         if not compare then return end
         local number,total,percent=statValue(value)
         if not number then return end
-        local row={effect=effect,value=number,total=total or fullOnly or false,percent=percent,pos=pos}
+        local row={effect=effect,value=number,total=total or fullOnly or false,percent=percent,pos=pos,name=name}
         if bSelfStat==1 then selfStats[effect]=row
         elseif bSelfStat==0 then table.insert(targetRows,row) end
     end
@@ -692,7 +736,7 @@ function StatCompare_GetTooltipText(bonuses,bSelfStat,skipDifference)
 			else
 				retstr = retstr.. NORMAL_FONT_COLOR_CODE..val..FONT_COLOR_CODE_CLOSE;
 			end
-			record(e.effect,val,string.len(retstr))
+			record(e.effect,val,string.len(retstr),nil,e.name)
 			-- special hack for DRUID AP
 			if(e.effect == "ATTACKPOWER" and CharStats_fullvals and CharStats_fullvals["BEARAP"]) then
 				retstr = retstr .. "\n" ..STATCOMPARE_DRUID_BEAR..":\t"..NORMAL_FONT_COLOR_CODE..CharStats_fullvals["BEARAP"]..FONT_COLOR_CODE_CLOSE;
@@ -734,7 +778,7 @@ function StatCompare_GetTooltipText(bonuses,bSelfStat,skipDifference)
 					retstr = retstr.. NORMAL_FONT_COLOR_CODE..val..FONT_COLOR_CODE_CLOSE;
 				end				
 
-				record(e.effect,val,string.len(retstr),true)
+				record(e.effect,val,string.len(retstr),true,e.name)
 				-- special hack for DRUID AP
 				if(e.effect == "ATTACKPOWER" and CharStats_fullvals["BEARAP"]) then
 					retstr = retstr .. "\n" ..STATCOMPARE_DRUID_BEAR..":\t"..NORMAL_FONT_COLOR_CODE..CharStats_fullvals["BEARAP"]..FONT_COLOR_CODE_CLOSE;

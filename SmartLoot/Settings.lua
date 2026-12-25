@@ -24,6 +24,18 @@ function SmartLoot_RegisterSettings()
     local db=SmartLoot.db.profile
     local title="拾取增强"
     local texture="Interface\\Icons\\INV_Misc_Bag_08"
+    local icon=LittleFeature_CreateMapButton("SmartLoot",texture,title)
+    LittleFeature_EnableMapPosition(icon,db,225)
+    icon:RegisterForClicks("LeftButtonUp","RightButtonUp")
+    local menu
+    icon:SetScript("OnClick",function()
+        GameTooltip:Hide()
+        if arg1=="RightButton" and menu then
+            if menu:IsShown() then menu:Hide() else menu:Show() end
+        elseif SmartLoot.announceModule then
+            SmartLoot.announceModule:ToggleConfigPanel()
+        end
+    end)
     local function apply(v)
         db.enabled=(v==1 or v==true)
         if db.enabled then SmartLoot:OnEnable() else SmartLoot:OnDisable() end
@@ -56,10 +68,9 @@ function SmartLoot_RegisterSettings()
         BigFace_SetModVariable("SmartLoot","Enabled",db.enabled and 1 or 0)
         ModManagement_RegisterButton("SmartLoot","显示模拟窗口",preview)
     else
-        local icon=LittleFeature_CreateMapButton("SmartLoot",texture,title)
-        LittleFeature_EnableMapPosition(icon,db,225)
         local checks={Enabled=db.enabled}
         local box,add=LittleFeature_CreateMenu("SmartLoot",icon,title,checks,175)
+        menu=box
         add("Enabled",title,-43,apply)
         local button=CreateFrame("Button","SmartLootPreviewButton",box,"UIPanelButtonTemplate")
         button:SetWidth(206)
@@ -71,10 +82,6 @@ function SmartLoot_RegisterSettings()
         SmartLoot_CreatePreviewSlider(panel)
         button:SetText("显示模拟窗口")
         button:SetScript("OnClick",function() preview() end)
-        icon:SetScript("OnClick",function()
-            GameTooltip:Hide()
-            if box:IsShown() then box:Hide() else box:Show() end
-        end)
     end
     apply(db.enabled)
 end

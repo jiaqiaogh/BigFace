@@ -33,8 +33,6 @@ function SmartLootAnnounce:Enable()
     self:CreateConfigPanel()
     self:RegisterEvents()
     
-    -- 添加右键菜单选项
-    self:AddRightClickMenu()
 end
 
 function SmartLootAnnounce:Disable()
@@ -419,59 +417,5 @@ function SmartLootAnnounce:ToggleConfigPanel()
         self.configPanel:Hide()
     else
         self.configPanel:Show()
-    end
-end
-
-function SmartLootAnnounce:AddRightClickMenu()
-    -- 确保 UnitPopupButtons 表存在
-    if not UnitPopupButtons then
-        UnitPopupButtons = {}
-    end
-    
-    -- 添加自定义菜单项
-    UnitPopupButtons["SMARTLOOT_CONFIG"] = {
-        text = "SmartLoot 设置",
-        dist = 0,
-    }
-    
-    -- 添加到玩家菜单
-    if not UnitPopupMenus then
-        UnitPopupMenus = {}
-    end
-    
-    if not UnitPopupMenus["SELF"] then
-        UnitPopupMenus["SELF"] = {}
-    end
-    
-    -- 检查是否已经添加过
-    local alreadyAdded = false
-    for _, value in ipairs(UnitPopupMenus["SELF"]) do
-        if value == "SMARTLOOT_CONFIG" then
-            alreadyAdded = true
-            break
-        end
-    end
-    
-    if not alreadyAdded then
-        table.insert(UnitPopupMenus["SELF"], "SMARTLOOT_CONFIG")
-    end
-    
-    -- Hook UnitPopup_OnClick 函数
-    if not self.unitPopupHooked then
-        local orig_UnitPopup_OnClick = UnitPopup_OnClick
-        UnitPopup_OnClick = function()
-            local dropdownFrame = getglobal(UIDROPDOWNMENU_INIT_MENU)
-            local button = this.value
-            
-            if button == "SMARTLOOT_CONFIG" then
-                self:ToggleConfigPanel()
-                return
-            end
-            
-            if orig_UnitPopup_OnClick then
-                orig_UnitPopup_OnClick()
-            end
-        end
-        self.unitPopupHooked = true
     end
 end

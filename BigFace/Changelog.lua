@@ -19,6 +19,11 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.25.06");
+BigFaceChangelog_ar("装备统计", "按自身数值减目标数值显示差值，缺失或独有属性使用独立边框提示。");
+BigFaceChangelog_ar("拾取增强", "小地图按钮直接打开原有通报设置，移除头像右键设置入口。");
+BigFaceChangelog_ar("组队聊天泡泡", "移除 BigFoot 依赖，注册大脸选项；无大脸时使用小地图菜单。");
+
 BigFaceChangelog_at("2026.12.25.05");
 BigFaceChangelog_ar("装备对比", "装备统计面板显示目标与自身属性差值。");
 BigFaceChangelog_ar("快捷键增强", "右键菜单显示现有快捷键提示。");
