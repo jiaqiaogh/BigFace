@@ -10,10 +10,12 @@ loader:SetScript("OnEvent",function()
     end
     local title="组队聊天泡泡"
     local texture="Interface\\Icons\\INV_Letter_15"
-    if ModManagement_RegisterMod and ModManagement_RegisterCheckBox and BigFace_SetModVariable and BigFace_Config then
-        ModManagement_RegisterMod("BubbleChat",texture,title,"",nil)
-        ModManagement_RegisterCheckBox("BubbleChat","显示组队聊天泡泡",nil,"Enabled",db.enabled and 1 or 0,apply)
-        BigFace_SetModVariable("BubbleChat","Enabled",db.enabled and 1 or 0)
+    if ModManagement_RegisterMod and ModManagement_RegisterCheckBox and BigFace_SetModVariable then
+        if not (ModManagement10110011101110000001000 and ModManagement10110011101110000001000["ChatMOD"]) then
+            ModManagement_RegisterMod("ChatMOD",texture,"聊天框增强","",nil)
+        end
+        ModManagement_RegisterCheckBox("ChatMOD","显示组队聊天泡泡",nil,"BubbleChatEnabled",db.enabled and 1 or 0,apply)
+        BigFace_SetModVariable("ChatMOD","BubbleChatEnabled",db.enabled and 1 or 0)
     else
         local icon=LittleFeature_CreateMapButton("BubbleChat",texture,title)
         LittleFeature_EnableMapPosition(icon,db,225)

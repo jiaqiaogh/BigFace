@@ -135,7 +135,7 @@
 			</Layer>
 		</Layers>
 		<Frames>
-			<ScrollFrame name="BigFaceReaderScrollFrame" inherits="FauxScrollFrameTemplate">
+			<ScrollFrame name="BigFaceReaderScrollFrame" inherits="UIPanelScrollFrameTemplate">
 				<Size>
 					<AbsDimension x="540" y="407"/>
 				</Size>

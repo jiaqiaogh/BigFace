@@ -468,7 +468,7 @@ function SCClearInspectPlayer()
 	scoldClearInspectPlayer();
 end
 
-local selfStats, targetRows, targetText = {}, {}, nil
+local selfStats, selfRows, targetRows, selfText = {}, {}, {}, nil
 local function statValue(value)
     local str=tostring(value)
     local _,_,total=string.find(str," / ([%+%-]?%d+%.?%d*)")
@@ -481,84 +481,66 @@ local function statNumber(n,percent)
     return string.format("%+.2f",n)
 end
 local missingBox,missingText
-local function statDifferenceText()
-    local result=targetText
-    if not result then return nil end
-    for i=table.getn(targetRows),1,-1 do
-        local row=targetRows[i]
-        local own=selfStats[row.effect]
-        if own and own.total==row.total and own.percent==row.percent then
-            -- All differences are referenced to the current player.
-            local delta=own.value-row.value
+local function refreshSelfDifference()
+    if not selfText then return end
+    local targetStats={}
+    for _,row in ipairs(targetRows) do targetStats[row.effect]=row end
+    local result=selfText
+    local missing={}
+    for i=table.getn(selfRows),1,-1 do
+        local own=selfRows[i]
+        local other=targetStats[own.effect]
+        if other and own.total==other.total and own.percent==other.percent then
+            local delta=own.value-other.value
             if math.abs(delta)>=0.005 then
                 local color=delta>0 and "|cff00ff00" or "|cffff3333"
-                result=string.sub(result,1,row.pos).." "..color.."("..statNumber(delta,row.percent)..")|r"..string.sub(result,row.pos+1)
+                result=string.sub(result,1,own.pos).." "..color.."("..statNumber(delta,own.percent)..")|r"..string.sub(result,own.pos+1)
             end
         end
     end
-    return result
-end
-local function refreshMissingBox()
-    local missing={}
-    local seen={}
-    for i=1,table.getn(targetRows) do
-        local row=targetRows[i]
-        seen[row.effect]=true
+    for _,row in ipairs(targetRows) do
         if not selfStats[row.effect] then
-            table.insert(missing,"|cffff5555"..(row.name or row.effect).."：自己没有（对方 "..statNumber(row.value,row.percent).."）|r")
+            table.insert(missing,(row.name or row.effect)..": "..statNumber(row.value,row.percent))
         end
     end
-    for _,entry in ipairs(STATCOMPARE_EFFECTS) do
-        local own=selfStats[entry.effect]
-        if own and not seen[entry.effect] then
-            table.insert(missing,"|cff00ff00"..(own.name or entry.name or entry.effect).."：自己独有（"..statNumber(own.value,own.percent).."）|r")
-        end
-    end
+    local frame=StatCompareSelfFrame
+    local text=getglobal(frame:GetName().."Text")
+    local title=getglobal(frame:GetName().."Title")
+    text:SetText(result)
     if not missingBox then
-        missingBox=CreateFrame("Frame","StatCompareMissingBox",StatCompareTargetFrame)
-        missingBox:SetFrameStrata("DIALOG")
-        missingBox:SetBackdrop({
-            bgFile="Interface\\DialogFrame\\UI-DialogBox-Background",
-            edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",
-            tile=true,tileSize=16,edgeSize=16,
-            insets={left=5,right=5,top=5,bottom=5}
-        })
-        missingBox:SetPoint("TOPLEFT",StatCompareTargetFrame,"BOTTOMLEFT",0,-4)
-        missingBox:SetClampedToScreen(true)
+        missingBox=CreateFrame("Frame",nil,frame)
+        missingBox:SetBackdrop({edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12})
+        missingBox:SetBackdropBorderColor(1,0,0,1)
+        missingBox:SetPoint("TOPLEFT",text,"BOTTOMLEFT",-5,-5)
         missingText=missingBox:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
-        missingText:SetPoint("TOPLEFT",missingBox,"TOPLEFT",10,-10)
+        missingText:SetPoint("TOPLEFT",missingBox,"TOPLEFT",8,-8)
         missingText:SetJustifyH("LEFT")
     end
-    if table.getn(missing)==0 then missingBox:Hide() return end
-    missingText:SetText(table.concat(missing,"\n"))
-    missingBox:SetWidth(math.max(StatCompareTargetFrame:GetWidth(),missingText:GetWidth()+20))
-    missingBox:SetHeight(missingText:GetHeight()+20)
-    missingBox:Show()
-end
-local function refreshTargetDifference()
-    if not targetText or StatCompareTargetFrameShowSpells then
-        if missingBox then missingBox:Hide() end
-        return
-    end
-    local text=getglobal(StatCompareTargetFrame:GetName().."Text")
-    local title=getglobal(StatCompareTargetFrame:GetName().."Title")
-    text:SetText(statDifferenceText())
-    StatCompareTargetFrame:SetHeight(text:GetHeight()+30)
-    StatCompareTargetFrame:SetWidth(math.max(text:GetWidth(),title:GetWidth())+30)
-    refreshMissingBox()
+    if table.getn(missing)>0 then
+        missingText:SetText("|cffff3333缺少的属性|r\n"..table.concat(missing,"\n"))
+        missingBox:SetWidth(missingText:GetWidth()+16)
+        missingBox:SetHeight(missingText:GetHeight()+16)
+        missingBox:Show()
+    else missingBox:Hide() end
 end
 function SCShowFrame(frame,target,tiptitle,tiptext,anchorx,anchory)
 	local text = getglobal(frame:GetName().."Text");
 	local title = getglobal(frame:GetName().."Title");
 	title:SetText(tiptitle);
 	text:SetText(tiptext);
-	if frame==StatCompareSelfFrame and target==StatCompareTargetFrame then refreshTargetDifference() end
+	if frame==StatCompareSelfFrame then
+        if target==StatCompareTargetFrame then refreshSelfDifference() elseif missingBox then missingBox:Hide() end
+    end
 	height = text:GetHeight();
 	width = text:GetWidth();
 	if(width < title:GetWidth()) then
 		width = title:GetWidth();
 	end
 	frame:SetHeight(height+30);
+    if frame==StatCompareSelfFrame and missingBox and missingBox:IsShown() then
+        frame:SetHeight(height+35+missingBox:GetHeight());
+        width=math.max(width,missingBox:GetWidth());
+    end
 	frame:SetWidth(width+30);
 	frame:SetPoint("TOPLEFT", target:GetName(), "TOPRIGHT", anchorx, anchory);
 	if(tiptext=="") then
@@ -632,14 +614,14 @@ end
 
 function StatCompare_GetTooltipText(bonuses,bSelfStat,skipDifference)
     local compare=not skipDifference and bonuses==StatScanner_bonuses
-    if compare and bSelfStat==1 then selfStats={} end
-    if compare and bSelfStat==0 then targetRows={} targetText=nil end
+    if compare and bSelfStat==1 then selfStats={} selfRows={} selfText=nil end
+    if compare and bSelfStat==0 then targetRows={} end
     local function record(effect,value,pos,fullOnly,name)
         if not compare then return end
         local number,total,percent=statValue(value)
         if not number then return end
         local row={effect=effect,value=number,total=total or fullOnly or false,percent=percent,pos=pos,name=name}
-        if bSelfStat==1 then selfStats[effect]=row
+        if bSelfStat==1 then selfStats[effect]=row table.insert(selfRows,row)
         elseif bSelfStat==0 then table.insert(targetRows,row) end
     end
 	local retstr,cat,val,lval = "","","","","";
@@ -795,7 +777,7 @@ function StatCompare_GetTooltipText(bonuses,bSelfStat,skipDifference)
 	end
 	if (setstr~="") then setstr=settitle..setstr; end
 
-	if compare and bSelfStat==0 then targetText=retstr..setstr end
+	if compare and bSelfStat==1 then selfText=retstr..setstr end
 	return retstr..setstr;
 end
 
@@ -1175,7 +1157,6 @@ function StatCompareTargetFrameSpellsButton_OnClick()
 			return;
 		end
 		StatCompareTargetFrameSpellsButton:UnlockHighlight();
-		tiptext=statDifferenceText() or tiptext;
 	end
 
 	text = getglobal(StatCompareTargetFrame:GetName().."Text");

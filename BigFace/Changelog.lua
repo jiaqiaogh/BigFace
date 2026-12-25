@@ -19,6 +19,11 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.25.07");
+BigFaceChangelog_ar("更新日志", "恢复像素级滚动及滚轮操作。");
+BigFaceChangelog_ar("装备统计", "差值和缺失属性红框仅显示在自身面板。");
+BigFaceChangelog_ar("组队聊天泡泡", "挂靠聊天框增强分类。");
+
 BigFaceChangelog_at("2026.12.25.06");
 BigFaceChangelog_ar("装备统计", "按自身数值减目标数值显示差值，缺失或独有属性使用独立边框提示。");
 BigFaceChangelog_ar("拾取增强", "小地图按钮直接打开原有通报设置，移除头像右键设置入口。");
