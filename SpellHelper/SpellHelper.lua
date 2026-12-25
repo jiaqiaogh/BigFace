@@ -3,30 +3,41 @@
 local frame=CreateFrame("Frame")
 local tip=CreateFrame("GameTooltip","LittleFeatureSpellHelperTooltip",UIParent,"GameTooltipTemplate")
 local previous
+local previousRanks
 local function rankNumber(rank)
     local _,_,n=string.find(rank or "", "(%d+)")
     return tonumber(n) or 0
 end
 local function spellList()
-    local list={}
+    local list,ranks,ordered={},{},{}
     local i=1
     while true do
         local name,rank=GetSpellName(i,BOOKTYPE_SPELL)
         if not name then break end
         local n=rankNumber(rank)
+        local key=name.."\031"..(rank or "")
+        local spell={name=name,rank=n,index=i,key=key,rankText=rank or ""}
+        ranks[key]=spell
+        table.insert(ordered,spell)
         if not list[name] or n>list[name].rank then
-            list[name]={rank=n,index=i}
+            list[name]=spell
         end
         i=i+1
     end
-    return list
+    return list,ranks,ordered
 end
 local queue, buttons = {}, {}
 local preview
 local panel
+local createButton
+local function findEntrySpell(entry)
+    local _,ranks=spellList()
+    return ranks[entry.key]
+end
 local function refreshIcons()
-    local count=math.min(6,table.getn(preview or queue))
-    for i=1,6 do
+    local count=table.getn(preview or queue)
+    for i=table.getn(buttons)+1,count do createButton(i) end
+    for i=1,table.getn(buttons) do
         local button=buttons[i]
         local entry=preview and preview[i] or (not preview and queue[i])
         button.entry=entry
@@ -54,7 +65,7 @@ local function dismiss(button, pickup)
         return
     end
     if pickup then
-        local spell=spellList()[entry.name]
+        local spell=findEntrySpell(entry)
         if not spell or CursorHasItem() or CursorHasSpell() then return end
         PickupSpell(spell.index,BOOKTYPE_SPELL)
         if not CursorHasSpell() then return end
@@ -95,7 +106,7 @@ local function roundedParts(button,layer,margin,radius,solid)
     end
     return parts
 end
-for i=1,6 do
+createButton=function(i)
     local button=CreateFrame("Button","LittleFeatureSpellHelperIcon"..i,panel)
     button:SetID(i); button:SetWidth(37); button:SetHeight(37)
     button:SetPoint("LEFT",panel,"LEFT",(i-1)*40,0)
@@ -120,11 +131,11 @@ for i=1,6 do
         if not entry then return end
         if entry.preview then
             GameTooltip:SetOwner(this,"ANCHOR_RIGHT")
-            GameTooltip:SetText(entry.name.."（模拟）")
+            GameTooltip:SetText(entry.name..(entry.rankText or "").."（模拟）")
             GameTooltip:Show()
             return
         end
-        local spell=spellList()[entry.name]
+        local spell=findEntrySpell(entry)
         if spell then
             GameTooltip:SetOwner(this,"ANCHOR_RIGHT")
             GameTooltip:SetSpell(spell.index,BOOKTYPE_SPELL)
@@ -140,10 +151,11 @@ local function togglePreview()
         preview=nil
     else
         preview={}
-        for name,spell in pairs(spellList()) do
+        local _,_,ordered=spellList()
+        for _,spell in ipairs(ordered) do
             if not IsSpellPassive or not IsSpellPassive(spell.index,BOOKTYPE_SPELL) then
                 local texture=GetSpellTexture(spell.index,BOOKTYPE_SPELL)
-                if texture then table.insert(preview,{name=name,texture=texture,preview=true}) end
+                if texture then table.insert(preview,{name=spell.name,key=spell.key,rankText=spell.rankText,texture=texture,preview=true}) end
                 if table.getn(preview)>=6 then break end
             end
         end
@@ -158,11 +170,7 @@ local function togglePreview()
 end
 local function notifySpell(name,spell)
     if IsSpellPassive and IsSpellPassive(spell.index,BOOKTYPE_SPELL) then return end
-    for i=table.getn(queue),1,-1 do
-        if queue[i].name==name then table.remove(queue,i) end
-    end
-    table.insert(queue,{name=name,texture=GetSpellTexture(spell.index,BOOKTYPE_SPELL),expires=GetTime()+30})
-    refreshIcons()
+    table.insert(queue,{name=name,key=spell.key,rankText=spell.rankText,texture=GetSpellTexture(spell.index,BOOKTYPE_SPELL),expires=GetTime()+30})
 end
 local function upgrade(name,spell)
     if CursorHasItem() or CursorHasSpell() or (CursorHasMoney and CursorHasMoney()) then return end
@@ -216,17 +224,24 @@ end)
 frame:RegisterEvent("PLAYER_LOGIN")
 frame:RegisterEvent("SPELLS_CHANGED")
 frame:SetScript("OnEvent",function()
-    local current=spellList()
-    if event=="SPELLS_CHANGED" and previous and SpellHelperSettings then
-        for name,spell in pairs(current) do
-            local old=previous[name]
-            if not old or spell.rank>old.rank then
-                if SpellHelperSettings.showIcons==1 then notifySpell(name,spell) end
-                if old and SpellHelperSettings.enabled==1 then upgrade(name,spell) end
+    local current,ranks,ordered=spellList()
+    if event=="SPELLS_CHANGED" and previous and previousRanks and SpellHelperSettings then
+        local oldList,oldRanks=previous,previousRanks
+        previous=current
+        previousRanks=ranks
+        if SpellHelperSettings.showIcons==1 then
+            for _,spell in ipairs(ordered) do
+                if not oldRanks[spell.key] then notifySpell(spell.name,spell) end
             end
+            refreshIcons()
+        end
+        for name,spell in pairs(current) do
+            local old=oldList[name]
+            if old and spell.rank>old.rank and SpellHelperSettings.enabled==1 then upgrade(name,spell) end
         end
     end
     previous=current
+    previousRanks=ranks
     if event=="PLAYER_LOGIN" then
         SpellHelperSettings=SpellHelperSettings or {}
         local db=SpellHelperSettings
