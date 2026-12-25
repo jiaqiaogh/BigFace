@@ -19,6 +19,10 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.25.05");
+BigFaceChangelog_ar("装备对比", "装备统计面板显示目标与自身属性差值。");
+BigFaceChangelog_ar("快捷键增强", "右键菜单显示现有快捷键提示。");
+
 BigFaceChangelog_at("2026.12.25.04");
 BigFaceChangelog_ar("NPC对话框居中", "修复拍卖行等窗口未启用可移动属性导致的拖动报错。");
 

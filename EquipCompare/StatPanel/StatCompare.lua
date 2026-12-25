@@ -358,7 +358,7 @@ function SCDressUpItemLink(link)
 	local item = gsub(link, ".*(item:%d+:%d+:%d+:%d+).*", "%1", 1);
 	StatScanner_Scan(item);
 	StatCompare_bonuses_single = StatScanner_bonuses;
-	local tiptext = StatCompare_GetTooltipText(StatCompare_bonuses_single,0);
+	local tiptext = StatCompare_GetTooltipText(StatCompare_bonuses_single,0,true);
 	SCShowFrame(StatCompareItemStatFrame,SCItemTooltip,"",tiptext,0,0);
 
 	StatScanner_bonuses = {};
@@ -468,11 +468,47 @@ function SCClearInspectPlayer()
 	scoldClearInspectPlayer();
 end
 
+local selfStats, targetRows, targetText = {}, {}, nil
+local function statValue(value)
+    local str=tostring(value)
+    local _,_,total=string.find(str," / ([%+%-]?%d+%.?%d*)")
+    local _,_,first=string.find(str,"^([%+%-]?%d+%.?%d*)")
+    return tonumber(total or first), total~=nil, string.find(str,"%%")~=nil
+end
+local function statDifferenceText()
+    local result=targetText
+    if not result then return nil end
+    for i=table.getn(targetRows),1,-1 do
+        local row=targetRows[i]
+        local own=selfStats[row.effect]
+        if own and own.total==row.total and own.percent==row.percent then
+            local delta=row.value-own.value
+            local formatted
+            if row.percent then formatted=string.format("%+.2f%%",delta)
+            elseif delta==math.floor(delta) then formatted=string.format("%+d",delta)
+            else formatted=string.format("%+.2f",delta) end
+            if math.abs(delta)>=0.005 then
+                local color=delta>0 and "|cff00ff00" or "|cffff3333"
+                result=string.sub(result,1,row.pos).." "..color.."("..formatted..")|r"..string.sub(result,row.pos+1)
+            end
+        end
+    end
+    return result
+end
+local function refreshTargetDifference()
+    if not targetText or StatCompareTargetFrameShowSpells then return end
+    local text=getglobal(StatCompareTargetFrame:GetName().."Text")
+    local title=getglobal(StatCompareTargetFrame:GetName().."Title")
+    text:SetText(statDifferenceText())
+    StatCompareTargetFrame:SetHeight(text:GetHeight()+30)
+    StatCompareTargetFrame:SetWidth(math.max(text:GetWidth(),title:GetWidth())+30)
+end
 function SCShowFrame(frame,target,tiptitle,tiptext,anchorx,anchory)
 	local text = getglobal(frame:GetName().."Text");
 	local title = getglobal(frame:GetName().."Title");
 	title:SetText(tiptitle);
 	text:SetText(tiptext);
+	if frame==StatCompareSelfFrame and target==StatCompareTargetFrame then refreshTargetDifference() end
 	height = text:GetHeight();
 	width = text:GetWidth();
 	if(width < title:GetWidth()) then
@@ -550,7 +586,18 @@ function SCHideUIPanel(frame)
 	oldHideUIPanel(frame);
 end
 
-function StatCompare_GetTooltipText(bonuses,bSelfStat)
+function StatCompare_GetTooltipText(bonuses,bSelfStat,skipDifference)
+    local compare=not skipDifference and bonuses==StatScanner_bonuses
+    if compare and bSelfStat==1 then selfStats={} end
+    if compare and bSelfStat==0 then targetRows={} targetText=nil end
+    local function record(effect,value,pos,fullOnly)
+        if not compare then return end
+        local number,total,percent=statValue(value)
+        if not number then return end
+        local row={effect=effect,value=number,total=total or fullOnly or false,percent=percent,pos=pos}
+        if bSelfStat==1 then selfStats[effect]=row
+        elseif bSelfStat==0 then table.insert(targetRows,row) end
+    end
 	local retstr,cat,val,lval = "","","","","";
 	local i;
 	local baseval = {};
@@ -645,6 +692,7 @@ function StatCompare_GetTooltipText(bonuses,bSelfStat)
 			else
 				retstr = retstr.. NORMAL_FONT_COLOR_CODE..val..FONT_COLOR_CODE_CLOSE;
 			end
+			record(e.effect,val,string.len(retstr))
 			-- special hack for DRUID AP
 			if(e.effect == "ATTACKPOWER" and CharStats_fullvals and CharStats_fullvals["BEARAP"]) then
 				retstr = retstr .. "\n" ..STATCOMPARE_DRUID_BEAR..":\t"..NORMAL_FONT_COLOR_CODE..CharStats_fullvals["BEARAP"]..FONT_COLOR_CODE_CLOSE;
@@ -686,6 +734,7 @@ function StatCompare_GetTooltipText(bonuses,bSelfStat)
 					retstr = retstr.. NORMAL_FONT_COLOR_CODE..val..FONT_COLOR_CODE_CLOSE;
 				end				
 
+				record(e.effect,val,string.len(retstr),true)
 				-- special hack for DRUID AP
 				if(e.effect == "ATTACKPOWER" and CharStats_fullvals["BEARAP"]) then
 					retstr = retstr .. "\n" ..STATCOMPARE_DRUID_BEAR..":\t"..NORMAL_FONT_COLOR_CODE..CharStats_fullvals["BEARAP"]..FONT_COLOR_CODE_CLOSE;
@@ -702,6 +751,7 @@ function StatCompare_GetTooltipText(bonuses,bSelfStat)
 	end
 	if (setstr~="") then setstr=settitle..setstr; end
 
+	if compare and bSelfStat==0 then targetText=retstr..setstr end
 	return retstr..setstr;
 end
 
@@ -1081,6 +1131,7 @@ function StatCompareTargetFrameSpellsButton_OnClick()
 			return;
 		end
 		StatCompareTargetFrameSpellsButton:UnlockHighlight();
+		tiptext=statDifferenceText() or tiptext;
 	end
 
 	text = getglobal(StatCompareTargetFrame:GetName().."Text");
