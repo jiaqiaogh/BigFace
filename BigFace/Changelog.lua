@@ -19,6 +19,9 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.25.02");
+BigFaceChangelog_ar("NPC对话框居中", "人物装备窗口和拍卖行窗口加入现有居中功能，拍卖行支持延迟加载。");
+
 BigFaceChangelog_at("2026.12.25.01");
 BigFaceChangelog_ar("NPC对话框居中", "职业训练师窗口加入现有居中功能，支持延迟加载。");
 

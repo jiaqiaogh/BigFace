@@ -195,16 +195,32 @@ local function centerTrainer()
         end
     end
 end
+local auctionCentered
+local function centerAuction()
+    if active and AuctionFrame and not auctionCentered then
+        reset(AuctionFrame)
+        auctionCentered = true
+        if AuctionFrame:IsShown() then
+            AuctionFrame:ClearAllPoints()
+            AuctionFrame:SetPoint("CENTER", UIParent, "CENTER")
+        end
+    end
+end
 local trainerWatcher = CreateFrame("Frame")
 trainerWatcher:RegisterEvent("ADDON_LOADED")
 trainerWatcher:RegisterEvent("TRAINER_SHOW")
-trainerWatcher:SetScript("OnEvent", centerTrainer)
+trainerWatcher:RegisterEvent("AUCTION_HOUSE_SHOW")
+trainerWatcher:SetScript("OnEvent", function()
+    centerTrainer()
+    centerAuction()
+end)
 ModManagement_RegisterCheckBox("InfoEnhancement", "NPC对话框居中", nil, "NPCCenter", 1, function(arg)
     if arg == 1 then
         if active then return end
-        reset(FriendsFrame) reset(SpellBookFrame) reset(GossipFrame) reset(MerchantFrame) reset(QuestFrame) reset(QuestLogFrame) reset(TaxiFrame) reset(ItemTextFrame) reset(BattlefieldFrame)
+        reset(FriendsFrame) reset(SpellBookFrame) reset(GossipFrame) reset(MerchantFrame) reset(QuestFrame) reset(QuestLogFrame) reset(TaxiFrame) reset(ItemTextFrame) reset(BattlefieldFrame) reset(CharacterFrame)
         active = true
         centerTrainer()
+        centerAuction()
     elseif active then
         BigFace_SetModVariable("InfoEnhancement", "NPCCenter", 0)
         ReloadUI()
