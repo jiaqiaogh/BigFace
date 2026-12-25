@@ -1,8 +1,9 @@
 ## Interface: 11200
-## Title: |CFF99FF99大脸插件:|R装备对比[2.6.1-2026.12.24.02]
+## Title: |CFF99FF99大脸插件:|R装备对比[2.6.1-2026.12.25.01]
 ## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\EquipCompare" |CFF00BB00家雀制作(QQ:183855152)
 
-## SavedVariables: EquipCompare_Enabled, EquipCompareSettings
+## SavedVariables: EquipCompare_Enabled, EquipCompareSettings, StatCompare_SaveVar, StatCompare_Info
+## SavedVariablesPerCharacter: StatCompare_Player
 ## OptionalDeps: BigFace
 
 Minimap.lua
@@ -15,4 +16,12 @@ Database.lua
 
 StatCompare.lua
 UsabilityColor.lua
+StatPanel\Localization_zhCN.lua
+StatPanel\Localization.lua
+StatPanel\SCOptions.lua
+StatPanel\CharStats.lua
+StatPanel\StatScanner.lua
+StatPanel\StatCompare.lua
+StatPanel\StatCompare.xml
+
 Settings.lua

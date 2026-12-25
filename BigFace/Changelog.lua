@@ -19,6 +19,11 @@ end
 
 BigFaceChangelog_ah();
 
+BigFaceChangelog_at("2026.12.25.04");
+BigFaceChangelog_ar("NPC对话框居中", "修复拍卖行等窗口未启用可移动属性导致的拖动报错。");
+
+BigFaceChangelog_ar("装备对比", "加入装备统计面板及菜单开关，删除命令行入口。");
+
 BigFaceChangelog_at("2026.12.25.03");
 BigFaceChangelog_ar("NPC对话框居中", "邮箱窗口加入现有居中功能，支持延迟加载；声望、技能、荣誉及发送邮件子框体保留父窗口布局。");
 
