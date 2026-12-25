@@ -564,7 +564,7 @@ local function combinedValue(row,n)
 end
 local function combinedLabel(parent,font)
     local label=parent:CreateFontString(nil,"OVERLAY",font or "GameTooltipText")
-    label:SetJustifyH("LEFT")
+    label:SetJustifyH("CENTER")
     return label
 end
 local function combinedCreate()
@@ -703,17 +703,17 @@ local function combinedRefresh()
     local ax=lx+lw+12
     local rx=ax+42
     local width=math.max(rx+rw+20,f.heading:GetWidth()+50)
-    f.left:ClearAllPoints() f.left:SetPoint("TOPLEFT",f,"TOPLEFT",lx+8,-32)
-    f.right:ClearAllPoints() f.right:SetPoint("TOPLEFT",f,"TOPLEFT",rx+8,-32)
+    f.left:ClearAllPoints() f.left:SetPoint("TOP",f,"TOPLEFT",lx+8+lw/2,-32)
+    f.right:ClearAllPoints() f.right:SetPoint("TOP",f,"TOPLEFT",rx+8+rw/2,-32)
     local y=54
     for i,e in ipairs(entries) do
         local row=combinedRows[i]
         local h=math.max(18,row.name:GetHeight()+5,row.left:GetHeight()+5,row.right:GetHeight()+5)
         row:ClearAllPoints() row:SetPoint("TOPLEFT",f,"TOPLEFT",8,-y)
         row:SetWidth(width-16) row:SetHeight(h)
-        row.name:SetPoint("LEFT",row,"LEFT",4,0)
-        row.left:SetPoint("LEFT",row,"LEFT",lx,0)
-        row.right:SetPoint("LEFT",row,"LEFT",rx,0)
+        row.name:SetPoint("CENTER",row,"LEFT",4+nw/2,0)
+        row.left:SetPoint("CENTER",row,"LEFT",lx+lw/2,0)
+        row.right:SetPoint("CENTER",row,"LEFT",rx+rw/2,0)
         row.symbol:ClearAllPoints()
         row.symbol:SetPoint("CENTER",row,"LEFT",ax+15,0)
         row:Show()
