@@ -132,7 +132,8 @@ local function details(o,p)
  end
  return table.concat(lines,"\n")
 end
-local function refresh()
+local refreshingDimensions=false
+local function refresh(activeDimension)
  if not target then return end
  info:SetText("")
  output:SetText("")
@@ -155,8 +156,10 @@ local function refresh()
   end
   fields[i]:SetText(value)
  end
- dimensions[1]:SetText(number(target:GetWidth()))
- dimensions[2]:SetText(number(target:GetHeight()))
+ refreshingDimensions=true
+ if activeDimension~=1 then dimensions[1]:SetText(number(target:GetWidth())) end
+ if activeDimension~=2 then dimensions[2]:SetText(number(target:GetHeight())) end
+ refreshingDimensions=false
  local parent=target:GetParent()
  local hierarchy=name(target); local k=parent; local depth=0
  while k and depth<12 do hierarchy=name(k).." > "..hierarchy; k=k:GetParent(); depth=depth+1 end
@@ -241,18 +244,55 @@ for i=1,4 do
  end)
  fields[i]:SetScript("OnEscapePressed",function() this:ClearFocus(); refresh() end)
 end
+local function anchorFraction(point,axis)
+ if axis==1 then
+  if string.find(point,"LEFT",1,true) then return 0 end
+  if string.find(point,"RIGHT",1,true) then return 1 end
+ else
+  if string.find(point,"BOTTOM",1,true) then return 0 end
+  if string.find(point,"TOP",1,true) then return 1 end
+ end
+ return 0.5
+end
+local function resizeDimension(axis,v)
+ if not target or not v or v~=v or v<=0 or v>1000000 then return false end
+ local setter=axis==1 and target.SetWidth or target.SetHeight
+ if not setter then return false end
+ local old=axis==1 and target:GetWidth() or target:GetHeight()
+ local p=points(target)
+ local fixed=p[index] or p[1]
+ local delta=v-old
+ if delta==0 then return true end
+ if fixed then
+  local origin=anchorFraction(fixed[1],axis)
+  local adjusted=false
+  for j=1,table.getn(p) do
+   local shift=(anchorFraction(p[j][1],axis)-origin)*delta
+   if shift~=0 then
+    p[j][axis+3]=p[j][axis+3]+shift
+    adjusted=true
+   end
+  end
+  if adjusted then restore(target,p) end
+ end
+ setter(target,v)
+ changed[target]=true
+ return true
+end
 for i=1,2 do
  local axis=i
+ dimensions[i]:SetScript("OnTextChanged",function()
+  if refreshingDimensions or not target then return end
+  local v=tonumber(this:GetText())
+  if resizeDimension(axis,v) then held=nil; refresh(axis) end
+ end)
  dimensions[i]:SetScript("OnEnterPressed",function()
   held=nil
-  local v=tonumber(this:GetText())
+  resizeDimension(axis,tonumber(this:GetText()))
   this:ClearFocus()
-  if not target then return end
-  if not v or v~=v or v<=0 or v>1000000 then refresh(); return end
-  local setter=axis==1 and target.SetWidth or target.SetHeight
-  if setter then setter(target,v); changed[target]=true end
   refresh()
  end)
+ dimensions[i]:SetScript("OnEditFocusLost",function() if not refreshingDimensions then refresh() end end)
  dimensions[i]:SetScript("OnEscapePressed",function() this:ClearFocus(); refresh() end)
 end
 local function selectObject(o)
@@ -403,8 +443,8 @@ local function move(dx,dy)
   p[index][4]=p[index][4]+dx*0.1; p[index][5]=p[index][5]+dy*0.1
   restore(target,p)
  else
-  target:SetWidth(math.max(0.1,target:GetWidth()+dx*0.1))
-  target:SetHeight(math.max(0.1,target:GetHeight()+dy*0.1))
+  if dx~=0 then resizeDimension(1,math.max(0.1,target:GetWidth()+dx*0.1)) end
+  if dy~=0 then resizeDimension(2,math.max(0.1,target:GetHeight()+dy*0.1)) end
  end
  changed[target]=true; refresh()
 end
