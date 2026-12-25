@@ -1,0 +1,83 @@
+--------------------------------------------------------------------------------
+-- Options
+--------------------------------------------------------------------------------
+function AtlasLootOptions_Init()
+    --Initialise all the check boxes on the options frame
+	AtlasLootOptionsFrameSafeLinks:SetChecked(AtlasLootOptions.SafeLinks);
+	AtlasLootOptionsFrameAllLinks:SetChecked(AtlasLootOptions.AllLinks);
+	AtlasLootOptionsFrameDefaultTT:SetChecked(AtlasLootOptions.DefaultTT);
+	AtlasLootOptionsFrameLootlinkTT:SetChecked(AtlasLootOptions.LootlinkTT);
+	AtlasLootOptionsFrameItemSyncTT:SetChecked(AtlasLootOptions.ItemSyncTT);
+    AtlasLootOptionsFrameEquipCompare:SetChecked(AtlasLootOptions.EquipCompare);
+    AtlasLootOptionsFrameOpaque:SetChecked(AtlasLootOptions.Opaque);
+    AtlasLootOptionsFrameItemID:SetChecked(AtlasLootOptions.ItemIDs);
+    AtlasLootOptionsFrameMinimap:SetChecked(AtlasLootOptions.MinimapButton);
+    AtlasLoot_MinimapPosSlider:SetValue(AtlasLootOptions.MinimapButtonAngle);
+end
+
+function AtlasLootOptions_OnLoad()
+    AtlasLootOptionsFrameLootlinkTT:Disable();
+    AtlasLootOptionsFrameLootlinkTTText:SetText(ATLASLOOT_OPTIONS_LOOTLINK_TOOLTIPS_DISABLED);
+    AtlasLootOptionsFrameItemSyncTT:Disable();
+    AtlasLootOptionsFrameItemSyncTTText:SetText(ATLASLOOT_OPTIONS_ITEMSYNC_TOOLTIPS_DISABLED);
+    AtlasLootOptionsFrameEquipCompare:Disable();
+    AtlasLootOptionsFrameEquipCompareText:SetText(ATLASLOOT_OPTIONS_EQUIPCOMPARE_DISABLED);
+    AtlasLootOptions_Init();
+    temp=AtlasLootOptions.SafeLinks;
+    UIPanelWindows['AtlasLootOptionsFrame'] = {area = 'center', pushable = 0};
+end
+
+--Functions for toggling options check boxes.
+function AtlasLootOptions_SafeLinksToggle()
+	if(AtlasLootOptions.SafeLinks) then
+		AtlasLootOptions.SafeLinks = false;
+	else
+		AtlasLootOptions.SafeLinks = true;
+        AtlasLootOptions.AllLinks = false;
+	end
+	AtlasLootOptions_Init();
+end
+
+function AtlasLootOptions_AllLinksToggle()
+	if(AtlasLootOptions.AllLinks) then
+		AtlasLootOptions.AllLinks = false;
+	else
+		AtlasLootOptions.AllLinks = true;
+        AtlasLootOptions.SafeLinks = false;
+	end
+	AtlasLootOptions_Init();
+end
+
+function AtlasLootOptions_DefaultTTToggle()
+	AtlasLootOptions.DefaultTT = true;
+    AtlasLootOptions.LootlinkTT = false;
+    AtlasLootOptions.ItemSyncTT = false;
+	AtlasLootOptions_Init();
+end
+
+function AtlasLootOptions_LootlinkTTToggle()
+    AtlasLootOptions_DefaultTTToggle();
+end
+
+function AtlasLootOptions_ItemSyncTTToggle()
+    AtlasLootOptions_DefaultTTToggle();
+end
+
+function AtlasLootOptions_EquipCompareToggle()
+    AtlasLootOptions_DefaultTTToggle();
+end
+
+function AtlasLootOptions_OpaqueToggle()
+    AtlasLootOptions.Opaque=AtlasLootOptionsFrameOpaque:GetChecked();
+    if (AtlasLootOptions.Opaque) then
+        AtlasLootItemsFrame_Back:SetTexture(0, 0, 0, 1);
+    else
+        AtlasLootItemsFrame_Back:SetTexture(0, 0, 0, 0.65);
+    end
+    AtlasLootOptions_Init();
+end
+
+function AtlasLootOptions_ItemIDToggle()
+    AtlasLootOptions.ItemIDs=AtlasLootOptionsFrameItemID:GetChecked();
+    AtlasLootOptions_Init();
+end
