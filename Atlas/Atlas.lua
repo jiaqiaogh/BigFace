@@ -412,6 +412,7 @@ function Atlas_Refresh()
 	for i = 1, 27, 1 do
 		getglobal("AtlasText_"..i):SetText(textSource[zoneID][i]);
 	end
+	if AtlasPins_RefreshList then AtlasPins_RefreshList(zoneID,textSource[zoneID]); end
 end
 
 --Function used to initialize the map type dropdown menu

@@ -121,3 +121,55 @@ function AtlasPins_Refresh(zone)
  for i,r in ipairs(list) do local p=pins[i] or create(i) pins[i]=p p.record=r p.icon:SetTexCoord(0,1,0,1) if r.fixed then p.icon:SetTexture('Interface\\TutorialFrame\\TutorialFrame-QuestionMark') else p.icon:SetTexture('Interface\\TutorialFrame\\TutorialFrameAlert') p.icon:SetTexCoord(0,.5,0,1) end place(p) p:Show() end
  for i=table.getn(list)+1,table.getn(pins) do pins[i]:Hide() pins[i].record=nil end
 end
+
+-- List shortcuts use the same fixed records as the map pins.
+local listButtons={}
+local function hasCoordinates(r)
+ return tonumber(r[2]) and tonumber(r[3]) and tonumber(r[4])
+end
+function AtlasPins_RefreshList(zone,rows)
+ local fixed=db().fixed[zone] or {}
+ for i=1,27 do
+  local b=listButtons[i]
+  local label=rows[i]
+  local records={}
+  if label and data[zone] then
+   local clean=string.gsub(label,"|c%x%x%x%x%x%x%x%x","")
+   clean=string.gsub(clean,"|r","")
+   local _,_,number,title=string.find(clean,"^%s*([%w]+['']?)%)%s*(.+)$")
+   if number and title then
+    for j,row in ipairs(data[zone]) do
+     local n=row[3]
+     if n==title or n==title.." "..number or string.find(n,title.."、",1,true)==1 or string.find(n,title.."，",1,true)==1 then
+      if fixed[j] then table.insert(records,fixed[j]) end
+     end
+    end
+    -- East entrance labels share the same text but have distinct letters.
+    if zone=="DireMaulEast" and title=="入口" then
+     records={}
+     for j,row in ipairs(data[zone]) do if row[3]==title.." "..number and fixed[j] then table.insert(records,fixed[j]) end end
+    end
+   end
+  end
+  if table.getn(records)>0 then
+   if not b then
+    b=CreateFrame("Button","AtlasListPin"..i,AtlasFrame)
+    b:SetWidth(14) b:SetHeight(14)
+    b:SetPoint("RIGHT",getglobal("AtlasText_"..i),"LEFT",-2,0)
+    b:SetFrameLevel(AtlasFrame:GetFrameLevel()+10)
+    b:SetNormalTexture("Interface\\TaxiFrame\\UI-Taxi-Icon-Highlight")
+    b:RegisterForClicks("LeftButtonUp","RightButtonUp")
+    b:SetScript("OnMouseDown",function() this:GetNormalTexture():SetVertexColor(.75,.75,.75) end)
+    b:SetScript("OnMouseUp",function() this:GetNormalTexture():SetVertexColor(1,1,1) end)
+    b:SetScript("OnClick",function()
+     local r=this.records[1]
+     if not r then return end
+     for _,v in ipairs(this.records) do if hasCoordinates(v) then r=v break end end
+     if arg1=="RightButton" or not hasCoordinates(r) then open(r) else teleport(r) end
+    end)
+    listButtons[i]=b
+   end
+   b.records=records b:Show()
+  elseif b then b.records={} b:Hide() end
+ end
+end
