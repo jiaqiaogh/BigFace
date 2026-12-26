@@ -47,8 +47,11 @@ local function create(i)
   local r=p.record if not r then return end
   if arg1=='RightButton' then open(r) return end
   if IsControlKeyDown() then
-   if r.fixed then return end
-   local list=db().custom[key] or {} for j,v in ipairs(list) do if v==r then table.remove(list,j) break end end
+   if r.fixed then
+    r[2],r[3],r[4]='','',''
+   else
+    local list=db().custom[key] or {} for j,v in ipairs(list) do if v==r then table.remove(list,j) break end end
+   end
    AtlasPins_Refresh(key) if MapMaster_RefreshTeleportList then MapMaster_RefreshTeleportList() end return
   end
   activate(r)
