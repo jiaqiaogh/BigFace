@@ -236,6 +236,7 @@ function UpdateBossList()
         btn:SetParent(listFrame)
         btn:SetPoint("TOP", listFrame, "TOP", 0, y)
         btn.text:SetText(boss[1] or "")
+        btn.text:SetTextColor(MapMaster_CoordinateColor(boss,displayData))
         btn.text:ClearAllPoints()
         btn.text:SetPoint("CENTER", btn, "CENTER", 0, 0)
         --========================
