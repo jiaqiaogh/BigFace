@@ -107,7 +107,7 @@ local function setup()
  fields={}
  for i,label in ipairs({'名称','坐标1','坐标2','坐标3'}) do local t=editor:CreateFontString(nil,'OVERLAY','GameFontNormal') t:SetPoint('TOPLEFT',editor,'TOPLEFT',18,-20-(i-1)*29) t:SetText(label) local e=CreateFrame('EditBox','AtlasPinField'..i,editor,'InputBoxTemplate') e:SetWidth(155) e:SetHeight(23) e:SetPoint('LEFT',t,'RIGHT',12,0) e:SetAutoFocus(false) e:SetScript('OnEscapePressed',function() editor:Hide() end) fields[i]=e end
  local function button(name,label,x,fn) local b=CreateFrame('Button',name,editor,'UIPanelButtonTemplate') b:SetWidth(85) b:SetHeight(24) b:SetPoint('BOTTOM',editor,'BOTTOM',x,12) b:SetText(label) b:SetScript('OnClick',fn) end
- button('AtlasPinSave','保存',-48,function() if not focus or fields[1]:GetText()=='' then return end for i=1,4 do if i~=1 or not focus.fixed then focus[i]=fields[i]:GetText() end end if not focus.saved then local d=db() d.custom[key]=d.custom[key] or {} table.insert(d.custom[key],focus) focus.saved=true end editor:Hide() AtlasPins_Refresh(key) end)
+ button('AtlasPinSave','保存',-48,function() if not focus or fields[1]:GetText()=='' then return end for i=1,4 do if i~=1 or not focus.fixed then focus[i]=fields[i]:GetText() end end if not focus.saved then local d=db() d.custom[key]=d.custom[key] or {} table.insert(d.custom[key],focus) focus.saved=true end editor:Hide() AtlasPins_Refresh(key) if AtlasPins_UpdateListIcons then AtlasPins_UpdateListIcons() end end)
  button('AtlasPinCancel','取消',48,function() editor:Hide() end) editor:Hide()
 end
 function AtlasPins_Refresh(zone)
@@ -126,6 +126,14 @@ end
 local listButtons={}
 local function hasCoordinates(r)
  return tonumber(r[2]) and tonumber(r[3]) and tonumber(r[4])
+end
+local function updateListIcon(b)
+ local ready=false
+ for _,r in ipairs(b.records or {}) do if hasCoordinates(r) then ready=true break end end
+ b:SetNormalTexture("Interface\\TaxiFrame\\UI-Taxi-Icon-"..(ready and "Highlight" or "Gray"))
+end
+function AtlasPins_UpdateListIcons()
+ for _,b in pairs(listButtons) do updateListIcon(b) end
 end
 function AtlasPins_RefreshList(zone,rows)
  local fixed=db().fixed[zone] or {}
@@ -169,7 +177,7 @@ function AtlasPins_RefreshList(zone,rows)
     end)
     listButtons[i]=b
    end
-   b.records=records b:Show()
+   b.records=records updateListIcon(b) b:Show()
   elseif b then b.records={} b:Hide() end
  end
 end

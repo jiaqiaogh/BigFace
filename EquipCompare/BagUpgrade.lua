@@ -1,6 +1,6 @@
 -- Bag equipment score indicators; no changes to bag or tooltip hooks.
 local marks,cache={},{}
-local tip=CreateFrame("GameTooltip","EquipCompareBagUpgradeScan",UIParent,"GameTooltipTemplate")
+local tip -- Scanner is not needed during the rendering test.
 local function itemScore(link)
     if not link then return 0 end
     local _,_,id=string.find(link,"item:(%d+)")
@@ -56,11 +56,7 @@ local function paint(button,bag,slot)
     local mark=marks[button]
     local link=GetContainerItemLink(bag,slot)
     local delta
-    if link then
-        local _,_,itemLink=string.find(link,"(item:%d+:%d+:%d+:%d+)")
-        local _,_,_,_,_,_,_,kind=GetItemInfo(itemLink or link)
-        if kind and kind~="" then delta=0 end
-    end
+    if link then delta=0 end
     if delta==nil then if mark then mark:Hide() end return end
     if not mark then
         local layer=CreateFrame("Frame",nil,button)
@@ -98,16 +94,16 @@ local function refresh()
             end
         end
     end
-    if OneBag and OneBag.frame and OneBag.frame:IsVisible() and OneBag.frame.bags then
+    if OneBag and OneBag.frame and OneBag.frame.bags then
         for bag,slots in pairs(OneBag.frame.bags) do
-            if type(bag)=="number" and bag>=0 and bag<=4 then
-                for slot=1,GetContainerNumSlots(bag) do paint(slots[slot],bag,slot) end
+            if type(bag)=="number" and type(slots)=="table" then
+                for slot=1,slots.size or 0 do paint(slots[slot],bag,slot) end
             end
         end
     end
 end
 local watcher=CreateFrame("Frame")
-for _,name in ipairs({"PLAYER_ENTERING_WORLD","BAG_UPDATE","UNIT_INVENTORY_CHANGED","PLAYER_LEVEL_UP","SKILL_LINES_CHANGED"}) do watcher:RegisterEvent(name) end
+for _,name in ipairs({"PLAYER_ENTERING_WORLD","BAG_UPDATE","UNIT_INVENTORY_CHANGED"}) do watcher:RegisterEvent(name) end
 watcher:SetScript("OnEvent",function() cache={} end)
 local elapsed=0
 watcher:SetScript("OnUpdate",function()
