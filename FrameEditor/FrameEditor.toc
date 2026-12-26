@@ -1,9 +1,0 @@
-## Interface: 11200
-## Title: |CFF99FF99大脸插件:|R框体调试器[1.0-2026.12.25.04]
-## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\FrameEditor"
-
-## SavedVariables: FrameEditorDB
-
-Minimap.lua
-
-FrameEditor.lua
