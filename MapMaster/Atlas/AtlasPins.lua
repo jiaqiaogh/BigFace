@@ -17,7 +17,7 @@ local function open(record)
  for i=1,4 do fields[i]:SetText(record[i] or '') end
  if not record.saved and not record.fixed and not record[1] then fields[1]:SetText(MapMaster_GetMarkerMapName(record.zone or key)) end
  editor:Show()
- if record.fixed then fields[2]:SetFocus() else fields[1]:SetFocus() end
+ pasteBox:SetFocus()
 end
 local function place(p)
  p:ClearAllPoints() p:SetPoint('CENTER',surface,'TOPLEFT',p.record.x*512,-p.record.y*512)
