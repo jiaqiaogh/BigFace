@@ -57,24 +57,23 @@ local function paint(button,bag,slot)
     local link=GetContainerItemLink(bag,slot)
     local delta
     if link then
-        local key=bag..":"..slot
-        local record=cache[key]
-        if not record or record.link~=link or (record.delta==nil and GetTime()-record.checked>=2) then
-            record={link=link,delta=compare(bag,slot,link),checked=GetTime()}
-            cache[key]=record
-        end
-        delta=record.delta
+        local _,_,itemLink=string.find(link,"(item:%d+:%d+:%d+:%d+)")
+        local _,_,_,_,_,_,_,kind=GetItemInfo(itemLink or link)
+        if kind and kind~="" then delta=0 end
     end
     if delta==nil then if mark then mark:Hide() end return end
     if not mark then
-        mark=button:CreateTexture(nil,"OVERLAY")
+        local layer=CreateFrame("Frame",nil,button)
+        layer:SetAllPoints(button)
+        layer:SetFrameLevel(button:GetFrameLevel()+5)
+        mark=layer:CreateTexture(nil,"OVERLAY")
         mark:SetPoint("BOTTOMRIGHT",button,"BOTTOMRIGHT",-1,1)
         marks[button]=mark
     end
     mark:SetWidth(16)
     if delta==0 then
-        mark:SetTexture("Interface\\PvPRankBadges\\PvPRank04")
-        mark:SetTexCoord(0.15,0.85,0.72,0.86)
+        mark:SetTexture(1,0.82,0,1)
+        mark:SetTexCoord(0,1,0,1)
         mark:SetHeight(4)
         mark:SetVertexColor(1,0.82,0)
     else
@@ -87,7 +86,6 @@ local function paint(button,bag,slot)
 end
 local function refresh()
     for _,mark in pairs(marks) do mark:Hide() end
-    if not EquipCompare_Enabled or not EquipCompare_GetUsability then return end
     for i=1,NUM_CONTAINER_FRAMES or 12 do
         local frame=getglobal("ContainerFrame"..i)
         if frame and frame:IsVisible() then
