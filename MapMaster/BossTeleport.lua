@@ -158,16 +158,8 @@ autoClickFrame:SetScript("OnUpdate", function()
 end)
 
 -- ========== 点击Boss ==========
-local lastClickTime = 0
-local clickInterval = 1
 local function OnBossClick(boss)
-    if not boss or not tonumber(boss[2]) or not tonumber(boss[3]) or not tonumber(boss[4]) then return end
-    local currentTime=GetTime()
-    if currentTime-lastClickTime<clickInterval then
-        DEFAULT_CHAT_FRAME:AddMessage("|cFFFF8000操作太快了|r")
-        return
-    end
-    lastClickTime=currentTime
+    if not boss then return end
     MapMaster_Teleport(boss)
 end
 
