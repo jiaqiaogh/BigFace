@@ -276,13 +276,24 @@ BossTeleportFrame:RegisterEvent("ZONE_CHANGED")
 BossTeleportFrame:RegisterEvent("ZONE_CHANGED_INDOORS")
 BossTeleportFrame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 BossTeleportFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+local visibilityRestored=false
 BossTeleportFrame:SetScript(
 "OnEvent", function()
+    if event=="PLAYER_ENTERING_WORLD" and not visibilityRestored then
+        visibilityRestored=true
+        if MapMasterDB.TeleportListShown then frame1:Show() else frame1:Hide() end
+    end
     if BossTeleportFrame:IsVisible() then
         SimpleDelay( UpdateBossList )
     end
 end)
 
--- 初始化：默认关闭，入口由 MapMaster.lua 管理。
+-- 初始化：等待保存变量加载后恢复上次开关状态。
 UpdateBossList()
 frame1:Hide()
+frame1:SetScript("OnShow",function()
+    if visibilityRestored then MapMasterDB.TeleportListShown=true end
+end)
+frame1:SetScript("OnHide",function()
+    if visibilityRestored then MapMasterDB.TeleportListShown=false end
+end)

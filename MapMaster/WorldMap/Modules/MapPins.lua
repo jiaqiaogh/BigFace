@@ -60,7 +60,7 @@ local function create(i)
     local p=CreateFrame('Button','WorldMapPin'..i,WorldMapFrame)
     p:EnableMouse(true)
     if p.SetHitRectInsets then p:SetHitRectInsets(0,0,0,0) end
-    p:SetWidth(24) p:SetHeight(64)
+    p:SetWidth(32) p:SetHeight(32)
     p:RegisterForClicks('LeftButtonUp','RightButtonUp')
     local t=p:CreateTexture(nil,'ARTWORK')
     t:SetTexture('Interface\\TaxiFrame\\UI-Taxi-Icon-Highlight')
