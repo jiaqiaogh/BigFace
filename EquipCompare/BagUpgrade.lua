@@ -5,7 +5,8 @@ local function itemScore(link)
     if not link then return 0 end
     local _,_,id=string.find(link,"item:(%d+)")
     if not id then return end
-    local _,_,quality,_,_,_,_,slot=GetItemInfo(tonumber(id))
+    local _,_,itemLink=string.find(link,"(item:%d+:%d+:%d+:%d+)")
+    local _,_,quality,_,_,_,_,slot=GetItemInfo(itemLink or tonumber(id))
     local level=ShaguScore.Database[tonumber(id)]
     if not quality or not slot or not level or level<=0 then return end
     return ShaguScore:Calculate(slot,quality,level),slot
@@ -14,19 +15,15 @@ local function usable(bag,slot)
     tip:SetOwner(UIParent,"ANCHOR_NONE")
     tip:ClearLines()
     tip:SetBagItem(bag,slot)
-    local ok=true
+    local equipment,blocked=EquipCompare_GetUsability(tip)
+    local id
     for i=2,tip:NumLines() do
-        for _,side in ipairs({"Left","Right"}) do
-            local line=getglobal("EquipCompareBagUpgradeScanText"..side..i)
-            if line and line:GetText() and line:IsShown() then
-                local r,g,b=line:GetTextColor()
-                local text=line:GetText()
-                if r>=0.8 and g<=0.4 and b<=0.4 and not string.find(text,"耐久") and not string.find(text,"Durability") then ok=false end
-            end
-        end
+        local line=getglobal(tip:GetName().."TextLeft"..i)
+        local text=line and line:GetText()
+        if text and EquipCompare_ItemTypes[text] then id=EquipCompare_ItemTypes[text] break end
     end
     tip:Hide()
-    return ok
+    return equipment and not blocked,id
 end
 local function equipped(id)
     return itemScore(GetInventoryItemLink("player",id))
@@ -35,8 +32,9 @@ local function compare(bag,slot,link)
     local score,kind=itemScore(link)
     if not score or not kind or kind=="INVTYPE_BODY" or kind=="INVTYPE_TABARD" then return end
     local label=getglobal(kind)
-    local id=label and EquipCompare_ItemTypes[label]
-    if not id or id==0 or not usable(bag,slot) then return end
+    local allowed,tooltipSlot=usable(bag,slot)
+    local id=(label and EquipCompare_ItemTypes[label]) or tooltipSlot
+    if not allowed or not id or id==0 then return end
     local current,oldKind=equipped(id)
     if current==nil then return end
     if kind=="INVTYPE_FINGER" or kind=="INVTYPE_TRINKET" then
@@ -61,8 +59,8 @@ local function paint(button,bag,slot)
     if link then
         local key=bag..":"..slot
         local record=cache[key]
-        if not record or record.link~=link then
-            record={link=link,delta=compare(bag,slot,link)}
+        if not record or record.link~=link or (record.delta==nil and GetTime()-record.checked>=2) then
+            record={link=link,delta=compare(bag,slot,link),checked=GetTime()}
             cache[key]=record
         end
         delta=record.delta
@@ -89,7 +87,7 @@ local function paint(button,bag,slot)
 end
 local function refresh()
     for _,mark in pairs(marks) do mark:Hide() end
-    if not EquipCompare_Enabled then return end
+    if not EquipCompare_Enabled or not EquipCompare_GetUsability then return end
     for i=1,NUM_CONTAINER_FRAMES or 12 do
         local frame=getglobal("ContainerFrame"..i)
         if frame and frame:IsVisible() then
