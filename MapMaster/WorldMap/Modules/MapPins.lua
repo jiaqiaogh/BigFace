@@ -38,7 +38,7 @@ local function open(p)
     pasteBox:SetText('')
     for i=1,4 do fields[i]:SetText(p[i] or '') end
     if not p.saved and not p[1] then fields[1]:SetText(MapMaster_GetMarkerMapName()) end
-    editor:Show() fields[1]:SetFocus()
+    editor:Show() pasteBox:SetFocus()
 end
 local function save()
     if not focus then return end
