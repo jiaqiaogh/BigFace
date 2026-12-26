@@ -23,7 +23,11 @@
 --]]
 
 function AtlasButton_OnClick()
-	Atlas_Toggle();
+	if arg1=="RightButton" then
+		if MapMaster_ToggleTeleportList then MapMaster_ToggleTeleportList() end
+	else
+		Atlas_Toggle();
+	end
 end
 
 function AtlasButton_Init()
