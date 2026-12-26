@@ -173,3 +173,16 @@ function WorldMapFrame_Update()
     if focus and focus.zone~=zone() then editor:Hide() end
     refresh()
 end
+
+-- Add a marker at the player's current map position using the existing editor.
+local addCoordinate=CreateFrame('Button','WorldMapAddCoordinate',WorldMapFrame,'UIPanelButtonTemplate')
+addCoordinate:SetWidth(100) addCoordinate:SetHeight(22)
+addCoordinate:SetPoint('TOPLEFT',WorldMapFrame,'TOPLEFT',42,-25)
+addCoordinate:SetFrameLevel(WorldMapFrame:GetFrameLevel()+30)
+addCoordinate:SetText('增加坐标')
+addCoordinate:SetScript('OnClick',function()
+    SetMapToCurrentZone()
+    local x,y=GetPlayerMapPosition('player')
+    if not x or not y or (x==0 and y==0) or x<0 or x>1 or y<0 or y>1 then return end
+    open({zone=zone(),x=x,y=y})
+end)
