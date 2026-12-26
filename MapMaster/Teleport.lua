@@ -1,3 +1,16 @@
+-- Shared coordinate status and display color.
+function MapMaster_HasCoordinates(r)
+ return r and tonumber(r[2]) and tonumber(r[3]) and tonumber(r[4])
+end
+function MapMaster_CoordinateColor(r,list,highlight)
+ if highlight then return 1,1,0 end
+ if not MapMaster_HasCoordinates(r) then return .45,.45,.45 end
+ for _,v in ipairs(list or {}) do
+  if v~=r and v.zone==r.zone and MapMaster_HasCoordinates(v) and tonumber(v[2])==tonumber(r[2]) and tonumber(v[3])==tonumber(r[3]) and tonumber(v[4])==tonumber(r[4]) then return 0,1,0 end
+ end
+ return 1,1,1
+end
+
 -- Shared eight-character coordinate format for map marker saves.
 function MapMaster_FormatCoordinate(value)
  if not tonumber(value) or not string.find(value,"^%-?%d+%.?%d*$") then return value end
