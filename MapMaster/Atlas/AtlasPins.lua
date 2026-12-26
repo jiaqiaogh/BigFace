@@ -20,6 +20,9 @@ local function open(record)
  editor:Show()
  pasteBox:SetFocus()
 end
+local function activate(record)
+ if MapMaster_HasCoordinates(record) then teleport(record) else open(record) end
+end
 local function place(p)
  p:ClearAllPoints() p:SetPoint('CENTER',surface,'TOPLEFT',p.record.x*512,-p.record.y*512)
 end
@@ -48,7 +51,7 @@ local function create(i)
    local list=db().custom[key] or {} for j,v in ipairs(list) do if v==r then table.remove(list,j) break end end
    AtlasPins_Refresh(key) if MapMaster_RefreshTeleportList then MapMaster_RefreshTeleportList() end return
   end
-  teleport(r)
+  activate(r)
  end)
  return p
 end
@@ -151,7 +154,7 @@ function AtlasPins_RefreshList(zone,rows)
      local r=this.records[1]
      if not r then return end
      for _,v in ipairs(this.records) do if hasCoordinates(v) then r=v break end end
-     if arg1=="RightButton" then open(r) elseif not IsControlKeyDown() then teleport(r) end
+     if arg1=="RightButton" then open(r) elseif not IsControlKeyDown() then activate(r) end
     end)
     listButtons[i]=b
    end
