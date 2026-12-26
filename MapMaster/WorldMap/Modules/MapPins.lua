@@ -71,13 +71,15 @@ local function create(i)
     t:SetTexture('Interface\\TaxiFrame\\UI-Taxi-Icon-Highlight')
     t:SetTexCoord(0,1,0,1)
     t:SetAllPoints(p)
+    p.icon=t
     local function press(down)
         local offset=down and 1 or 0
         local shade=down and 0.75 or 1
         t:ClearAllPoints()
         t:SetPoint('TOPLEFT',p,'TOPLEFT',offset,-offset)
         t:SetPoint('BOTTOMRIGHT',p,'BOTTOMRIGHT',offset,-offset)
-        t:SetVertexColor(shade,shade,shade)
+        local r,g,b=MapMaster_CoordinateColor(p.record,db()[zone()])
+        t:SetVertexColor(r*shade,g*shade,b*shade)
     end
     p:SetScript('OnMouseDown',function()
         if arg1~='LeftButton' or not p.record or IsControlKeyDown() then return end
@@ -123,6 +125,7 @@ refresh=function()
         if not p then p=create(i) pins[i]=p end
         if p.record~=r then pendingClicks[p]=nil end
         p.record=r
+        p.icon:SetVertexColor(MapMaster_CoordinateColor(r,list))
         p:SetFrameLevel(math.max(WorldMapButton:GetFrameLevel(),f:GetFrameLevel(),WorldMapFrame:GetFrameLevel())+20)
         p:ClearAllPoints() p:SetPoint('CENTER',f,'TOPLEFT',r.x*f:GetWidth(),-r.y*f:GetHeight()) p:Show()
     end
