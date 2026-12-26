@@ -94,9 +94,17 @@ function MapMaster_BindMarkerEnter(fields,pasteBox,saveButton)
 end
 
 -- Shared teleport execution used by WorldMap, Atlas and BossTeleport.
+local lastClickTime = 0
+local clickInterval = 1
 function MapMaster_Teleport(record)
  local x,y,z=record[2],record[3],record[4]
  if not tonumber(x) or not tonumber(y) or not tonumber(z) then return end
+    local currentTime=GetTime()
+    if currentTime-lastClickTime<clickInterval then
+        DEFAULT_CHAT_FRAME:AddMessage("|cFFFF8000操作太快了|r")
+        return
+    end
+    lastClickTime=currentTime
  local body="/run 传送:"..x..","..y..","..z
  local index=GetMacroIndexByName("传送")
  if not index or index==0 then CreateMacro("传送",234,body,nil) else EditMacro(index,"传送",234,body,nil) end
