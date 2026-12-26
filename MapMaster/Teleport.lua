@@ -1,3 +1,12 @@
+-- Shared eight-character coordinate format for map marker saves.
+function MapMaster_FormatCoordinate(value)
+ if not tonumber(value) or not string.find(value,"^%-?%d+%.?%d*$") then return value end
+ if string.len(value)>=8 then return string.sub(value,1,8) end
+ if not string.find(value,"%.") then value=value.."." end
+ if string.len(value)>=8 then return string.sub(value,1,8) end
+ return value..string.rep("0",7-string.len(value)).."1"
+end
+
 -- Shared teleport execution used by WorldMap, Atlas and BossTeleport.
 function MapMaster_Teleport(record)
  local x,y,z=record[2],record[3],record[4]
