@@ -49,17 +49,25 @@ function MapMaster_CreateCoordinatePaste(editor,fields,name,y)
  return box
 end
 
+local function MapMaster_PreferSubZone(mapName)
+ if mapName and mapName~="" and mapName==GetRealZoneText() then
+  local sub=GetSubZoneText()
+  if sub and sub~="" then return sub end
+ end
+ return mapName or ""
+end
+
 function MapMaster_GetMarkerMapName(atlasZone)
  if atlasZone then
   for _,source in ipairs({AtlasEK or {},AtlasKalimdor or {},AtlasBG or {},AtlasFP or {},AtlasDL or {},AtlasRE or {}}) do
-   if source[atlasZone] then return source[atlasZone].ZoneName or "" end
+   if source[atlasZone] then return MapMaster_PreferSubZone(source[atlasZone].ZoneName) end
   end
   return ""
  end
  local c,z=GetCurrentMapContinent(),GetCurrentMapZone()
  if c and c>0 and z and z>0 then
   local zones={GetMapZones(c)}
-  return zones[z] or ""
+  return MapMaster_PreferSubZone(zones[z])
  end
  if c and c>0 then local continents={GetMapContinents()} return continents[c] or "" end
  return ""
