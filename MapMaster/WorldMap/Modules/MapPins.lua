@@ -27,6 +27,7 @@ for i,label in ipairs({'名称','坐标1','坐标2','坐标3'}) do
     e:SetWidth(155) e:SetHeight(23) e:SetPoint('LEFT',t,'RIGHT',12,0)
     e:SetAutoFocus(false) e:SetMaxLetters(128)
     e:SetScript('OnEscapePressed',function() editor:Hide() end)
+    if i>1 then MapMaster_BindCoordinateInput(e) end
     fields[i]=e
 end
 local refresh
