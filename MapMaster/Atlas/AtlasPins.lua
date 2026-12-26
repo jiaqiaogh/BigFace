@@ -22,6 +22,13 @@ end
 local function place(p)
  p:ClearAllPoints() p:SetPoint('CENTER',surface,'TOPLEFT',p.record.x*512,-p.record.y*512)
 end
+function AtlasPins_HighlightRecords(records)
+ for _,p in ipairs(pins) do
+  local active=false
+  for _,r in ipairs(records or {}) do if p.record==r then active=true break end end
+  if active then p.icon:SetVertexColor(1,1,0) else p.icon:SetVertexColor(1,1,1) end
+ end
+end
 local function create(i)
  local p=CreateFrame('Button','AtlasMapPin'..i,surface)
  p:SetWidth(32) p:SetHeight(32) p:SetFrameLevel(surface:GetFrameLevel()+1)
@@ -29,18 +36,18 @@ local function create(i)
  local t=p:CreateTexture(nil,'ARTWORK') t:SetAllPoints(p) p.icon=t
  p:SetScript('OnEnter',function() if p.record then GameTooltip:SetOwner(p,'ANCHOR_RIGHT') GameTooltip:SetText(p.record[1]) GameTooltip:Show() end end)
  p:SetScript('OnLeave',function() GameTooltip:Hide() end)
- p:SetScript('OnMouseDown',function() if arg1=='LeftButton' then local x,y=position() drag={pin=p,x=x,y=y,dx=p.record.x-x,dy=p.record.y-y} p.suppress=nil t:SetVertexColor(.75,.75,.75) end end)
+ p:SetScript('OnMouseDown',function() if arg1=='LeftButton' and not IsControlKeyDown() then local x,y=position() drag={pin=p,x=x,y=y,dx=p.record.x-x,dy=p.record.y-y} p.suppress=nil t:SetVertexColor(.75,.75,.75) end end)
  p:SetScript('OnMouseUp',function() t:SetVertexColor(1,1,1) if drag and drag.pin==p then p.suppress=drag.moved drag=nil end end)
  p:SetScript('OnClick',function()
   if p.suppress then p.suppress=nil return end
   local r=p.record if not r then return end
-  if arg1=='RightButton' then
-   pending[p]=nil if r.fixed then return end
+  if arg1=='RightButton' then open(r) return end
+  if IsControlKeyDown() then
+   if r.fixed then return end
    local list=db().custom[key] or {} for j,v in ipairs(list) do if v==r then table.remove(list,j) break end end
    AtlasPins_Refresh(key) if MapMaster_RefreshTeleportList then MapMaster_RefreshTeleportList() end return
   end
-  local now=GetTime()
-  if pending[p] and now-pending[p]<=.35 then pending[p]=nil open(r) else pending[p]=now end
+  teleport(r)
  end)
  return p
 end
@@ -55,7 +62,7 @@ local function setup()
  end)
  surface:SetScript('OnUpdate',function()
   if drag then local x,y=position() if drag.moved or math.abs(x-drag.x)+math.abs(y-drag.y)>.01 then drag.moved=true pending[drag.pin]=nil local r=drag.pin.record r.x=math.max(0,math.min(1,x+drag.dx)) r.y=math.max(0,math.min(1,y+drag.dy)) place(drag.pin) end end
-  for p,when in pairs(pending) do if GetTime()-when>.35 and (not drag or drag.pin~=p) then pending[p]=nil if p:IsVisible() then teleport(p.record) end end end
+  
  end)
  surface:SetScript('OnHide',function() pending={} drag=nil lastTime=nil if editor then editor:Hide() end end)
  editor=CreateFrame('Frame','AtlasPinEditor',AtlasFrame) editor:SetWidth(250) editor:SetHeight(219) editor:SetPoint('CENTER',AtlasFrame,'CENTER',0,0) editor:SetFrameStrata('DIALOG') editor:EnableMouse(true)
@@ -73,6 +80,7 @@ function AtlasPins_Refresh(zone)
  if not surface then setup() end
  if key~=zone then editor:Hide() end
  key=zone pending={} drag=nil lastTime=nil
+ AtlasPins_HighlightRecords(nil)
  local list=MapMaster_GetAtlasZone(key)
  for i,r in ipairs(list) do local p=pins[i] or create(i) pins[i]=p p.record=r p.icon:SetTexCoord(0,1,0,1) if r.fixed then p.icon:SetTexture('Interface\\TutorialFrame\\TutorialFrame-QuestionMark') else p.icon:SetTexture('Interface\\TaxiFrame\\UI-Taxi-Icon-Highlight') end place(p) p:Show() end
  for i=table.getn(list)+1,table.getn(pins) do pins[i]:Hide() pins[i].record=nil end
@@ -129,11 +137,14 @@ function AtlasPins_RefreshList(zone,rows)
     b:RegisterForClicks("LeftButtonUp","RightButtonUp")
     b:SetScript("OnMouseDown",function() this:GetNormalTexture():SetVertexColor(.75,.75,.75) end)
     b:SetScript("OnMouseUp",function() this:GetNormalTexture():SetVertexColor(1,1,1) end)
+    b:SetScript("OnEnter",function() AtlasPins_HighlightRecords(this.records) end)
+    b:SetScript("OnLeave",function() AtlasPins_HighlightRecords(nil) end)
+    b:SetScript("OnHide",function() AtlasPins_HighlightRecords(nil) end)
     b:SetScript("OnClick",function()
      local r=this.records[1]
      if not r then return end
      for _,v in ipairs(this.records) do if hasCoordinates(v) then r=v break end end
-     if arg1=="RightButton" or not hasCoordinates(r) then open(r) else teleport(r) end
+     if arg1=="RightButton" then open(r) elseif not IsControlKeyDown() then teleport(r) end
     end)
     listButtons[i]=b
    end
