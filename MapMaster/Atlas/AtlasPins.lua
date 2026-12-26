@@ -33,6 +33,40 @@ function AtlasPins_HighlightRecords(records)
   p.icon:SetVertexColor(MapMaster_CoordinateColor(p.record,currentRecords,active))
  end
 end
+-- Vanilla-compatible solid line segments, pooled below the marker buttons.
+local lineTextures={}
+local function refreshDuplicateLines()
+ local used=0
+ local function segment(x,y,w,h)
+  used=used+1
+  local t=lineTextures[used]
+  if not t then
+   t=surface:CreateTexture(nil,'ARTWORK')
+   t:SetTexture(0,1,0,1)
+   lineTextures[used]=t
+  end
+  t:ClearAllPoints()
+  t:SetPoint('CENTER',surface,'TOPLEFT',x,-y)
+  t:SetWidth(w) t:SetHeight(h) t:Show()
+ end
+ for i,r in ipairs(currentRecords) do
+  for j=i+1,table.getn(currentRecords) do
+   local v=currentRecords[j]
+   local red,green,blue=MapMaster_CoordinateColor(r,{v})
+   if red==0 and green==1 and blue==0 then
+    local x,y=r.x*512,r.y*512
+    local dx,dy=v.x*512-x,v.y*512-y
+    local steps=math.ceil(math.max(math.abs(dx),math.abs(dy))/2)
+    if steps>0 then
+     for k=0,steps do
+      segment(x+dx*k/steps,y+dy*k/steps,2,2)
+     end
+    end
+   end
+  end
+ end
+ for i=used+1,table.getn(lineTextures) do lineTextures[i]:Hide() end
+end
 local function create(i)
  local p=CreateFrame('Button','AtlasMapPin'..i,surface)
  p:SetWidth(32) p:SetHeight(32) p:SetFrameLevel(surface:GetFrameLevel()+1)
@@ -68,7 +102,7 @@ local function setup()
   if lastTime and now-lastTime<=.35 and key==lastKey and math.abs(x-lastX)<.012 and math.abs(y-lastY)<.012 then lastTime=nil open({x=x,y=y,zone=key}) else lastTime,lastX,lastY,lastKey=now,x,y,key end
  end)
  surface:SetScript('OnUpdate',function()
-  if drag then local x,y=position() if drag.moved or math.abs(x-drag.x)+math.abs(y-drag.y)>.01 then drag.moved=true pending[drag.pin]=nil local r=drag.pin.record r.x=math.max(0,math.min(1,x+drag.dx)) r.y=math.max(0,math.min(1,y+drag.dy)) place(drag.pin) end end
+  if drag then local x,y=position() if drag.moved or math.abs(x-drag.x)+math.abs(y-drag.y)>.01 then drag.moved=true pending[drag.pin]=nil local r=drag.pin.record r.x=math.max(0,math.min(1,x+drag.dx)) r.y=math.max(0,math.min(1,y+drag.dy)) place(drag.pin) refreshDuplicateLines() end end
   
  end)
  surface:SetScript('OnHide',function() pending={} drag=nil lastTime=nil if editor then editor:Hide() end end)
@@ -93,6 +127,7 @@ function AtlasPins_Refresh(zone)
  for i,r in ipairs(list) do local p=pins[i] or create(i) pins[i]=p p.record=r p.icon:SetTexCoord(0,1,0,1) if r.fixed then p.icon:SetTexture('Interface\\TutorialFrame\\TutorialFrame-QuestionMark') else p.icon:SetTexture('Interface\\TaxiFrame\\UI-Taxi-Icon-Highlight') end place(p) p:Show() end
  for i=table.getn(list)+1,table.getn(pins) do pins[i]:Hide() pins[i].record=nil end
  AtlasPins_HighlightRecords(nil)
+ refreshDuplicateLines()
  if AtlasPins_UpdateListIcons then AtlasPins_UpdateListIcons() end
 end
 
