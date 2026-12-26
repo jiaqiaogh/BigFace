@@ -73,6 +73,13 @@ function MapMaster_GetMarkerMapName(atlasZone)
  return ""
 end
 
+-- Enter uses the existing save button action in either marker editor.
+function MapMaster_BindMarkerEnter(fields,pasteBox,saveButton)
+ local function submit() saveButton:Click() end
+ for i=1,4 do fields[i]:SetScript("OnEnterPressed",submit) end
+ pasteBox:SetScript("OnEnterPressed",submit)
+end
+
 -- Shared teleport execution used by WorldMap, Atlas and BossTeleport.
 function MapMaster_Teleport(record)
  local x,y,z=record[2],record[3],record[4]
