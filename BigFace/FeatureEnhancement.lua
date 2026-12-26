@@ -2999,8 +2999,12 @@ local function refreshOther()
     end
     if visible("TradeFrame") then
         for i=1,7 do
-            linked("TradePlayerItem"..i.."ItemButton",GetTradePlayerItemLink,i)
-            linked("TradeRecipientItem"..i.."ItemButton",GetTradeTargetItemLink,i)
+            local player=getglobal("TradePlayerItem"..i.."ItemButton")
+            local target=getglobal("TradeRecipientItem"..i.."ItemButton")
+            local _,_,_,pq=GetTradePlayerItemInfo(i)
+            local _,_,_,tq=GetTradeTargetItemInfo(i)
+            if player then paint(player,pq or (GetTradePlayerItemLink and quality(GetTradePlayerItemLink(i)))) end
+            if target then paint(target,tq or (GetTradeTargetItemLink and quality(GetTradeTargetItemLink(i)))) end
         end
     end
     if visible("AuctionFrame") then
@@ -3009,7 +3013,13 @@ local function refreshOther()
             local scroll=getglobal(v[1].."ScrollFrame")
             local offset=scroll and FauxScrollFrame_GetOffset(scroll) or 0
             for i=1,v[3] do
-                linked(v[1].."Button"..i.."Item",GetAuctionItemLink,v[2],i+offset)
+                local button=getglobal(v[1].."Button"..i.."Item")
+                if button and button:IsVisible() then
+                    local index=i+offset
+                    local _,_,_,rarity=GetAuctionItemInfo(v[2],index)
+                    local link=GetAuctionItemLink(v[2],index)
+                    paint(button,quality(link) or (rarity and rarity>=0 and rarity))
+                end
             end
         end
         linked("AuctionsItemButton",GetAuctionSellItemLink,1)
@@ -3025,10 +3035,35 @@ local function refreshOther()
         end
         if MerchantFrame.selectedTab~=2 then linked("MerchantBuyBackItemItemButton",GetBuybackItemLink,1) end
     end
-    if visible("OpenMailFrame") then
-        linked("OpenMailPackageButton",GetInboxItemLink,OpenMailFrame.openMailID or 1)
+    if visible("InboxFrame") then
+        for i=1,INBOXITEMS_TO_DISPLAY or 7 do
+            local button=getglobal("MailItem"..i.."Button")
+            if button and button:IsVisible() then
+                local index=button.index or ((InboxFrame.pageNum or 1)-1)*(INBOXITEMS_TO_DISPLAY or 7)+i
+                local _,_,_,rarity=GetInboxItem(index)
+                paint(button,rarity)
+            end
+        end
     end
-    if visible("SendMailFrame") then linked("SendMailPackageButton",GetSendMailItemLink,1) end
+    if visible("OpenMailFrame") then
+        local index=OpenMailFrame.openMailID or 1
+        local _,_,_,rarity=GetInboxItem(index)
+        if OpenMailPackageButton then paint(OpenMailPackageButton,rarity or (GetInboxItemLink and quality(GetInboxItemLink(index)))) end
+    end
+    if visible("SendMailFrame") then
+        if MailAttachment1 then
+            for i=1,21 do
+                local button=getglobal("MailAttachment"..i)
+                if button then
+                    local item=button.item
+                    if item then bagButton(button,item[1],item[2]) else paint(button,nil) end
+                end
+            end
+        elseif SendMailPackageButton then
+            local _,_,_,rarity=GetSendMailItem()
+            paint(SendMailPackageButton,rarity or (GetSendMailItemLink and quality(GetSendMailItemLink())))
+        end
+    end
     if visible("LootFrame") then
         local page=LootFrame.page or 1
         for i=1,LOOTFRAME_NUMBUTTONS or 4 do
@@ -3100,13 +3135,14 @@ local function hookFrame(frame,script)
 end
 local function hookUpdate(name)
     local original=getglobal(name)
-    if type(original)~="function" or hookedFunctions[name] then return end
-    hookedFunctions[name]=true
-    setglobal(name,function(a,b,c,d,e,f,g,h)
+    if type(original)~="function" or hookedFunctions[name]==original then return end
+    local wrapper=function(a,b,c,d,e,f,g,h)
         local r1,r2,r3,r4=original(a,b,c,d,e,f,g,h)
         schedule()
         return r1,r2,r3,r4
-    end)
+    end
+    hookedFunctions[name]=wrapper
+    setglobal(name,wrapper)
 end
 local function installHooks()
     for _,name in ipairs({"CharacterFrame","PaperDollFrame","InspectFrame","InspectPaperDollFrame","TradeFrame","AuctionFrame","AuctionFrameBrowse","AuctionFrameBid","AuctionFrameAuctions","MerchantFrame","MerchantFrameTab1","MerchantFrameTab2","MailFrame","InboxFrame","OpenMailFrame","SendMailFrame","LootFrame","QuestFrame","QuestFrameDetailPanel","QuestFrameRewardPanel","BankFrame"}) do
