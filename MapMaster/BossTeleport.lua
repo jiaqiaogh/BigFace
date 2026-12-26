@@ -188,9 +188,11 @@ local function GetButton()
         btn.text = text
         btn:SetScript("OnEnter", function()
             btn.bg:SetTexture( 0.3, 0.3, 0.5 )
+            if AtlasPins_HighlightRecords then AtlasPins_HighlightRecords({btn.record}) end
         end)
         btn:SetScript( "OnLeave", function()
             btn.bg:SetTexture( 0.2, 0.2, 0.3 )
+            if AtlasPins_HighlightRecords then AtlasPins_HighlightRecords(nil) end
         end)
     end
     return btn
@@ -198,6 +200,8 @@ end
 
 -- ========== 回收按钮 ==========
 local function RecycleButton(btn)
+    if AtlasPins_HighlightRecords then AtlasPins_HighlightRecords(nil) end
+    btn.record=nil
     btn:SetScript("OnClick", nil)
     btn:Hide()
     table.insert(buttonPool, btn)
@@ -228,6 +232,7 @@ function UpdateBossList()
             break
         end
         local btn = GetButton()
+        btn.record=boss
         btn:SetParent(listFrame)
         btn:SetPoint("TOP", listFrame, "TOP", 0, y)
         btn.text:SetText(boss[1] or "")
@@ -295,5 +300,6 @@ frame1:SetScript("OnShow",function()
     if visibilityRestored then MapMasterDB.TeleportListShown=true end
 end)
 frame1:SetScript("OnHide",function()
+    if AtlasPins_HighlightRecords then AtlasPins_HighlightRecords(nil) end
     if visibilityRestored then MapMasterDB.TeleportListShown=false end
 end)
