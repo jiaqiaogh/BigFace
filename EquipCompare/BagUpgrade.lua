@@ -1,10 +1,11 @@
 -- Bag equipment score indicators; no changes to bag or tooltip hooks.
-local marks,cache={},{}
+local marks,cache,painted={},{},{}
+local schedule
 local tip=CreateFrame("GameTooltip","EquipCompareBagUpgradeScan",UIParent,"GameTooltipTemplate")
 local function itemScore(link)
     return ShaguScore:ItemScore(link)
 end
-function EquipCompare_InvalidateBagScores() cache={} end
+function EquipCompare_InvalidateBagScores() cache={} if schedule then schedule() end end
 local function usable(bag,slot)
     tip:SetOwner(UIParent,"ANCHOR_NONE")
     tip:ClearLines()
@@ -62,6 +63,9 @@ local function paint(button,bag,slot)
         end
         delta=record.delta
     end
+    local previous=painted[button]
+    if previous and previous.delta==delta then return end
+    painted[button]={delta=delta}
     if delta==nil then if mark then mark:Hide() end return end
     if not mark then
         mark=button:CreateTexture(nil,"OVERLAY")
@@ -83,8 +87,10 @@ local function paint(button,bag,slot)
     mark:Show()
 end
 local function refresh()
-    for _,mark in pairs(marks) do mark:Hide() end
-    if not EquipCompare_Enabled then return end
+    if not EquipCompare_Enabled then
+        for button,mark in pairs(marks) do mark:Hide(); painted[button]=nil end
+        return
+    end
     for i=1,NUM_CONTAINER_FRAMES or 12 do
         local frame=getglobal("ContainerFrame"..i)
         if frame and frame:IsVisible() then
@@ -106,12 +112,35 @@ local function refresh()
     end
 end
 local watcher=CreateFrame("Frame")
-for _,name in ipairs({"PLAYER_ENTERING_WORLD","BAG_UPDATE","UNIT_INVENTORY_CHANGED","PLAYER_LEVEL_UP","SKILL_LINES_CHANGED"}) do watcher:RegisterEvent(name) end
-watcher:SetScript("OnEvent",function() cache={} end)
-local elapsed=0
-watcher:SetScript("OnUpdate",function()
-    elapsed=elapsed+arg1
-    if elapsed<0.25 then return end
-    elapsed=0
-    refresh()
+watcher:Hide()
+schedule=function() watcher:Show() end
+watcher:SetScript("OnUpdate",function() watcher:Hide(); refresh() end)
+local hooked={}
+local function hookShow(frame)
+    if not frame or hooked[frame] then return end
+    hooked[frame]=true
+    local original=frame:GetScript("OnShow")
+    frame:SetScript("OnShow",function()
+        if original then original() end
+        schedule()
+    end)
+end
+local function install()
+    for i=1,NUM_CONTAINER_FRAMES or 12 do hookShow(getglobal("ContainerFrame"..i)) end
+    if OneBag then hookShow(OneBag.frame) end
+end
+local original=ContainerFrame_Update
+if original then
+    ContainerFrame_Update=function(frame)
+        original(frame)
+        schedule()
+    end
+end
+for _,name in ipairs({"PLAYER_LOGIN","PLAYER_ENTERING_WORLD","ADDON_LOADED","BAG_UPDATE","UNIT_INVENTORY_CHANGED","PLAYER_LEVEL_UP","SKILL_LINES_CHANGED"}) do watcher:RegisterEvent(name) end
+watcher:SetScript("OnEvent",function()
+    if event=="PLAYER_LOGIN" or event=="PLAYER_ENTERING_WORLD" or event=="ADDON_LOADED" then install() end
+    if event=="UNIT_INVENTORY_CHANGED" and arg1=="player" or event=="PLAYER_LEVEL_UP" or event=="SKILL_LINES_CHANGED" or event=="PLAYER_ENTERING_WORLD" then cache={} end
+    schedule()
 end)
+install()
+schedule()

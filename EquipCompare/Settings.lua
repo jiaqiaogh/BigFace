@@ -13,6 +13,7 @@ loader:SetScript("OnEvent",function()
     EquipCompare_Toggle(EquipCompare_Enabled)
     local function change(v)
         EquipCompare_Toggle(v==1 or v==true)
+        EquipCompare_InvalidateBagScores()
     end
     local function changePanel(v)
         STATCOMPARE_Toggle(v==1 or v==true)

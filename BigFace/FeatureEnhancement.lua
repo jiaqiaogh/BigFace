@@ -2927,17 +2927,23 @@ end
 -- 装备品质染色
 do
 local borders={}
+local painted={}
 local enabled=false
 local bankOpen=false
 local function paint(button,quality)
     if not button then return end
     local edges=borders[button]
+    local width,height=button:GetWidth(),button:GetHeight()
+    local state=enabled and quality and quality>=2 and quality or 0
+    local previous=painted[button]
+    if previous and previous.quality==state and previous.width==width and previous.height==height then return end
+    painted[button]={quality=state,width=width,height=height}
     if not enabled or not quality or quality<2 then
         if edges then for _,edge in ipairs(edges) do edge:Hide() end end
         return
     end
     local r,g,b=GetItemQualityColor(quality)
-    if not r then return end
+    if not r then painted[button]=nil return end
     if not edges then
         edges={}
         for i=1,4 do
