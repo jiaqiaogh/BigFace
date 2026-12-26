@@ -3086,34 +3086,51 @@ local watcher=CreateFrame("Frame")
 watcher:Hide()
 watcher:SetScript("OnUpdate",function() watcher:Hide() refresh() end)
 local function schedule() if enabled then watcher:Show() end end
-watcher:RegisterEvent("PLAYER_ENTERING_WORLD")
-watcher:RegisterEvent("BAG_UPDATE")
-watcher:RegisterEvent("UNIT_INVENTORY_CHANGED")
-watcher:RegisterEvent("BANKFRAME_OPENED")
-watcher:RegisterEvent("BANKFRAME_CLOSED")
-watcher:RegisterEvent("PLAYERBANKSLOTS_CHANGED")
+local hookedFrames,hookedFunctions={},{}
+local function hookFrame(frame,script)
+    if not frame then return end
+    hookedFrames[frame]=hookedFrames[frame] or {}
+    if hookedFrames[frame][script] then return end
+    hookedFrames[frame][script]=true
+    local original=frame:GetScript(script)
+    frame:SetScript(script,function()
+        if original then original() end
+        schedule()
+    end)
+end
+local function hookUpdate(name)
+    local original=getglobal(name)
+    if type(original)~="function" or hookedFunctions[name] then return end
+    hookedFunctions[name]=true
+    setglobal(name,function(a,b,c,d,e,f,g,h)
+        local r1,r2,r3,r4=original(a,b,c,d,e,f,g,h)
+        schedule()
+        return r1,r2,r3,r4
+    end)
+end
+local function installHooks()
+    for _,name in ipairs({"CharacterFrame","PaperDollFrame","InspectFrame","InspectPaperDollFrame","TradeFrame","AuctionFrame","AuctionFrameBrowse","AuctionFrameBid","AuctionFrameAuctions","MerchantFrame","MerchantFrameTab1","MerchantFrameTab2","MailFrame","InboxFrame","OpenMailFrame","SendMailFrame","LootFrame","QuestFrame","QuestFrameDetailPanel","QuestFrameRewardPanel","BankFrame"}) do
+        hookFrame(getglobal(name),"OnShow")
+    end
+    for _,name in ipairs({"BrowseScrollFrame","BidScrollFrame","AuctionsScrollFrame","InboxFrameScrollFrame"}) do
+        hookFrame(getglobal(name),"OnVerticalScroll")
+    end
+    if OneBag then hookFrame(OneBag.frame,"OnShow") end
+    if OneBank then hookFrame(OneBank.frame,"OnShow") end
+    for _,name in ipairs({"ContainerFrame_Update","PaperDollItemSlotButton_Update","InspectPaperDollFrame_Update","InspectPaperDollItemSlotButton_Update","TradeFrame_Update","TradeFrame_UpdatePlayerItem","TradeFrame_UpdateTargetItem","AuctionFrameBrowse_Update","AuctionFrameBid_Update","AuctionFrameAuctions_Update","AuctionFrameAuctions_UpdateAuctionItem","MerchantFrame_Update","MerchantFrame_UpdateMerchantInfo","MerchantFrame_UpdateBuybackInfo","InboxFrame_Update","OpenMail_Update","SendMailFrame_Update","LootFrame_Update","LootFrame_Show","QuestFrameItems_Update","QuestFrameDetailPanel_OnShow","QuestFrameRewardPanel_OnShow","QuestInfo_Display","QuestInfo_ShowRewards"}) do
+        hookUpdate(name)
+    end
+end
+for _,name in ipairs({"PLAYER_LOGIN","PLAYER_ENTERING_WORLD","ADDON_LOADED","BAG_UPDATE","UNIT_INVENTORY_CHANGED","BANKFRAME_OPENED","BANKFRAME_CLOSED","PLAYERBANKSLOTS_CHANGED","TRADE_SHOW","TRADE_PLAYER_ITEM_CHANGED","TRADE_TARGET_ITEM_CHANGED","AUCTION_HOUSE_SHOW","AUCTION_ITEM_LIST_UPDATE","AUCTION_BIDDER_LIST_UPDATE","AUCTION_OWNED_LIST_UPDATE","NEW_AUCTION_UPDATE","MERCHANT_SHOW","MERCHANT_UPDATE","MAIL_SHOW","MAIL_INBOX_UPDATE","MAIL_SEND_INFO_UPDATE","LOOT_OPENED","LOOT_SLOT_CLEARED","QUEST_DETAIL","QUEST_PROGRESS","QUEST_COMPLETE","PLAYER_TARGET_CHANGED","UNIT_MODEL_CHANGED","ITEM_LOCK_CHANGED"}) do
+    watcher:RegisterEvent(name)
+end
 watcher:SetScript("OnEvent",function()
     if event=="BANKFRAME_OPENED" then bankOpen=true end
     if event=="BANKFRAME_CLOSED" then bankOpen=false end
+    if event=="ADDON_LOADED" or event=="PLAYER_LOGIN" or event=="PLAYER_ENTERING_WORLD" then installHooks() end
     schedule()
 end)
-local original=ContainerFrame_Update
-if original then
-    ContainerFrame_Update=function(frame)
-        original(frame)
-        schedule()
-    end
-end
--- Poll visible auxiliary windows to cover load-on-demand and scrolling.
-local auxiliary=CreateFrame("Frame")
-local elapsed=0
-auxiliary:SetScript("OnUpdate",function()
-    if not enabled then return end
-    elapsed=elapsed+arg1
-    if elapsed<0.2 then return end
-    elapsed=0
-    refreshOther()
-end)
+installHooks()
 local function apply(v)
     enabled=v==1 or v==true
     if enabled then schedule() else watcher:Hide() refresh() end
