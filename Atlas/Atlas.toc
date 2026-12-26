@@ -1,5 +1,5 @@
 ﻿## Interface: 11200
-## Title: |CFF99FF99大脸插件:|R副本地图[1.8.5-2026.12.25.08]
+## Title: |CFF99FF99大脸插件:|R副本地图[1.8.5-2026.12.25.09]
 ## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\Atlas" |CFF00BB00家雀制作(QQ:183855152)
 
 ## SavedVariables: AtlasLootOptions, AtlasLootVersion, AtlasLootSavedTooltips, AtlasPinsDB

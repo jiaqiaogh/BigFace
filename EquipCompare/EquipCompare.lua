@@ -166,6 +166,16 @@ function EquipCompare_ShowCompare()
 	-- occupying slotid
 	local function SetComparisonItem(tip, slot, allowEmpty)
 		tip:SetInventoryItem("player", slot);
+		local link = GetInventoryItemLink("player", slot);
+		if link and ShaguScore and ShaguScore.ItemScore then
+			local score = ShaguScore:ItemScore(link, "player");
+			local _, _, rarity = GetItemInfo(link);
+			if score and score > 0 and rarity then
+				local r, g, b = GetItemQualityColor(rarity);
+				tip:AddLine("装备评分: " .. score, r, g, b);
+				tip:Show();
+			end
+		end
 		if allowEmpty and slot > 0 and not GetInventoryItemLink("player", slot) and EquipCompareSettings and EquipCompareSettings.statDifference ~= false then
 			tip:ClearLines();
 			tip:AddLine("未装备", 1, 1, 1);
