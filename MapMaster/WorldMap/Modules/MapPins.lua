@@ -39,7 +39,7 @@ end
 local function save()
     if not focus then return end
     if fields[1]:GetText()=='' then fields[1]:SetFocus() return end
-    for i=1,4 do focus[i]=fields[i]:GetText() end
+    for i=1,4 do if i==1 then focus[i]=fields[i]:GetText() else focus[i]=MapMaster_FormatCoordinate(fields[i]:GetText()) end end
     if not focus.saved then
         local data=db() data[focus.zone]=data[focus.zone] or {}
         table.insert(data[focus.zone],focus) focus.saved=true
