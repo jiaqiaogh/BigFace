@@ -4,13 +4,11 @@ assert(BigWigs, "BigWigs not found!")
 --      Localization      --
 ----------------------------
 
-local L = AceLibrary("AceLocale-2.2"):new("BigWigsCustomBar")
+local L = BigWigsNative.Locale:new("BigWigsCustomBar")
 
 local times = nil
 
 L:RegisterTranslations("enUS", function() return {
-	["bwcb"] = true,
-	["bwlcb"] = true,
 	["custombar"] = true,
 	["Custom Bars"] = true,
 	["Start a custom bar, either local or global."] = true,
@@ -34,8 +32,6 @@ L:RegisterTranslations("koKR", function() return {
 } end)
 
 L:RegisterTranslations("zhCN", function() return {
-	["bwcb"] = "bwcb",
-	["bwlcb"] = "bwlcb",
 	["custombar"] = "自制时间条",
 	["Custom Bars"] = "自制时间条",
 	["Start a custom bar, either local or global."] = "激活一条自制时间条，本地或者全局",
@@ -48,8 +44,6 @@ L:RegisterTranslations("zhCN", function() return {
 } end)
 
 L:RegisterTranslations("zhTW", function() return {
-	["bwcb"] = "bwcb",
-	["bwlcb"] = "bwlcb",
 	["custombar"] = "自定時間條",
 	["Custom Bars"] = "自定時間條",
 	["Start a custom bar, either local or global."] = "開始一個自定時間條，區域或者全域",
@@ -62,8 +56,6 @@ L:RegisterTranslations("zhTW", function() return {
 } end)
 
 L:RegisterTranslations("deDE", function() return {
-	-- ["bwcb"] = true,
-	-- ["bwlcb"] = true,
 	-- ["custombar"] = true,
 	["Custom Bars"] = "Individuelle Anzeigebalken",
 	["Start a custom bar, either local or global."] = "Einen individuellen Anzeigebalken starten (entweder lokal oder global).",
@@ -92,8 +84,8 @@ L:RegisterTranslations("frFR", function() return {
 BigWigsCustomBar = BigWigs:NewModule(L["Custom Bars"])
 BigWigsCustomBar.revision = 20001
 BigWigsCustomBar.external = true
-BigWigsCustomBar.consoleCmd = L["custombar"]
-BigWigsCustomBar.consoleOptions = {
+BigWigsCustomBar.menuKey = L["custombar"]
+BigWigsCustomBar.menuOptions = {
 	type = "group",
 	name = L["Custom Bars"],
 	desc = L["Start a custom bar, either local or global."],
@@ -126,7 +118,6 @@ function BigWigsCustomBar:OnEnable()
 	self.enabled = true
 	times = {}
 
-	self:RegisterShortHand()
 
 	self:RegisterEvent("BigWigs_RecvSync")
 	self:TriggerEvent("BigWigs_ThrottleSync", "BWCustomBar", 0)
@@ -172,30 +163,5 @@ function BigWigsCustomBar:StartBar(bar, nick, localOnly)
 	if not nick then nick = L["Local"] end
 	self:ScheduleEvent("bwcb"..nick..barText, "BigWigs_Message", seconds, string.format(L["%s: %s"], nick, barText), "Attention", localOnly)
 	self:TriggerEvent("BigWigs_StartBar", self, string.format(L["%s: %s"], nick, barText), seconds, "Interface\\Icons\\INV_Misc_PocketWatch_01")
-end
-
--- For easy use in macros.
-function BWCB(seconds, message)
-	if message then seconds = tostring(seconds) .. " " .. message end
-	local t = GetTime()
-	if ( not times[seconds] ) or ( times[seconds] and ( times[seconds] + 2 ) < t) then
-		times[seconds] = t
-		BigWigsCustomBar:TriggerEvent("BigWigs_SendSync", "BWCustomBar "..seconds)
-	end
-end
-
-function BWLCB(seconds, message)
-	if message then seconds = tostring(seconds) .. " " .. message end
-	BigWigsCustomBar:StartBar(seconds, nil, true)
-end
-
--- Shorthand slashcommand
-function BigWigsCustomBar:RegisterShortHand()
-	if SlashCmdList then
-		SlashCmdList["BWCB_SHORTHAND"] = BWCB
-		setglobal("SLASH_BWCB_SHORTHAND1", "/"..L["bwcb"])
-		SlashCmdList["BWLCB_SHORTHAND"] = BWLCB
-		setglobal("SLASH_BWLCB_SHORTHAND1", "/"..L["bwlcb"])
-	end
 end
 

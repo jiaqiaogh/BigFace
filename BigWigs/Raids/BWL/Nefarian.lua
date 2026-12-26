@@ -4,7 +4,7 @@
 ----------------------------------
 
 local module, L = BigWigs:ModuleDeclaration("Nefarian", "Blackwing Lair")
-local victor = AceLibrary("Babble-Boss-2.2")["Lord Victor Nefarius"]
+local victor = BigWigsNative.Boss["Lord Victor Nefarius"]
 
 ----------------------------
 --      Localization      --

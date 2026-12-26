@@ -299,7 +299,7 @@ function module:Adrenaline(name)
 		-- bar and message
 		if self.db.profile.adrenaline then
 			self:Bar(string.format(L["adrenaline_bar"], name), timer.adrenaline, icon.adrenaline, true, "White")
-			self:SetCandyBarOnClick("BigWigsBar "..string.format(L["adrenaline_bar"], name), function(name, button, extra) TargetByName(extra, true) end, name)
+			self:SetTimerOnClick("BigWigsBar "..string.format(L["adrenaline_bar"], name), function(name, button, extra) TargetByName(extra, true) end, name)
 			if name == UnitName("player") then
 				self:Message(L["adrenaline_message_you"], "Attention", true, "Beware")
 				self:WarningSign(icon.adrenaline, timer.adrenaline)

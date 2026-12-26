@@ -4,7 +4,7 @@ assert(BigWigs, "BigWigs not found!")
 --      Are you local?      --
 ------------------------------
 
-local L = AceLibrary("AceLocale-2.2"):new("BigWigsRaidWarn")
+local L = BigWigsNative.Locale:new("BigWigsRaidWarn")
 local sentWhispers = nil
 
 ----------------------------
@@ -160,7 +160,7 @@ L:RegisterTranslations("frFR", function() return {
 --      Module Declaration      --
 ----------------------------------
 
-BigWigsRaidWarn = BigWigs:NewModule(L["RaidWarning"], "AceHook-2.1")
+BigWigsRaidWarn = BigWigs:NewModule(L["RaidWarning"])
 BigWigsRaidWarn.defaultDB = {
 	whisper = false,
 	broadcast = false,
@@ -168,8 +168,8 @@ BigWigsRaidWarn.defaultDB = {
 	showwhispers = true,
 	sendsay = true,
 }
-BigWigsRaidWarn.consoleCmd = L["raidwarn"]
-BigWigsRaidWarn.consoleOptions = {
+BigWigsRaidWarn.menuKey = L["raidwarn"]
+BigWigsRaidWarn.menuOptions = {
 	type = "group",
 	name = L["RaidWarning"],
 	desc = L["Options for RaidWarning."],

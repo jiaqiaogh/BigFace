@@ -4,7 +4,7 @@
 ----------------------------------
 
 local module, L = BigWigs:ModuleDeclaration("Instructor Razuvious", "Naxxramas")
-local understudy = AceLibrary("Babble-Boss-2.2")["Deathknight Understudy"]
+local understudy = BigWigsNative.Boss["Deathknight Understudy"]
 
 
 ----------------------------

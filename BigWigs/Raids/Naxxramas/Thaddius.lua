@@ -4,8 +4,8 @@
 ----------------------------------
 
 local module, L = BigWigs:ModuleDeclaration("Thaddius", "Naxxramas")
-local feugen = AceLibrary("Babble-Boss-2.2")["Feugen"]
-local stalagg = AceLibrary("Babble-Boss-2.2")["Stalagg"]
+local feugen = BigWigsNative.Boss["Feugen"]
+local stalagg = BigWigsNative.Boss["Stalagg"]
 
 ----------------------------
 --      Localization      --

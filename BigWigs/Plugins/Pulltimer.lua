@@ -7,10 +7,6 @@ improved by Dorann (https://github.com/xorann)
 
 Allows you to start a pull timer.
 
-Usage:
-/pull 				starts a 6s pull timer
-/pull <duration>	starts a custom pull timer. "/pull 7" starts a 7s pull timer.
-
 --]]
 
 
@@ -18,7 +14,7 @@ Usage:
 --      Are you local?
 -----------------------------------------------------------------------
 
-local L = AceLibrary("AceLocale-2.2"):new("BigWigsPulltimer")
+local L = BigWigsNative.Locale:new("BigWigsPulltimer")
 
 local timer = {
 	pulltimer = 0,
@@ -50,7 +46,6 @@ L:RegisterTranslations("zhCN", function() return {
 	pull0_message = "开怪!",
 	
 	["Pull"] = "开怪",
-	["pull"] = "pull",
 	["You have to be the raid leader or an assistant"] = "你必须是团队队长或有A",
 	
 	["Enable"] = "启用",
@@ -61,13 +56,13 @@ L:RegisterTranslations("zhCN", function() return {
 --      Module Declaration
 -----------------------------------------------------------------------
 
-BigWigsPulltimer = BigWigs:NewModule(L["Pull Timer"], "AceConsole-2.0")
+BigWigsPulltimer = BigWigs:NewModule(L["Pull Timer"])
 BigWigsPulltimer.revision = 20001
 BigWigsPulltimer.defaultDB = {
 	enable = true,
 }
-BigWigsPulltimer.consoleCmd = L["pulltimer"]
-BigWigsPulltimer.consoleOptions = {
+BigWigsPulltimer.menuKey = L["pulltimer"]
+BigWigsPulltimer.menuOptions = {
 	type = "group",
 	name = L["Pull Timer"],
 	desc = L["Options for Pull Timer"],
@@ -86,43 +81,17 @@ BigWigsPulltimer.consoleOptions = {
 -----------------------------------------------------------------------
 --      Initialization
 -----------------------------------------------------------------------
--- For easy use in macros.
-local function BWPT(seconds)
-	if tonumber(seconds) then
-		seconds = tonumber(seconds)
-	else
-		seconds = 0
-	end
-	BigWigsPulltimer:BigWigs_PullCommand(seconds)
-end
-
-function BigWigsPulltimer:OnRegister()
-	--[[self:RegisterChatCommand({ L["slashpull_cmd"] }, {
-		type = "group",
-		args = {
-			pull = {
-				type = "text", name = L["slashpull2_cmd"],
-				desc = L["slashpull2_desc"],
-				set = function(v) self:BigWigs_PullCommand(v) end,
-				get = false,
-				usage = L["<duration>"],
-			},
-		},
-	})]]
-	
-end
-
+BigWigsPulltimer.menuOptions.args.start = {
+ type="text", name="开怪倒计时", usage="输入 1 至 63 秒，0 切换默认倒计时",
+ get=false, set=function(v) if tonumber(v) then BigWigsPulltimer:RequestPull(tonumber(v)) end end
+}
+BigWigsPulltimer.menuOptions.args.stop = {
+ type="execute", name="停止开怪倒计时", func=function() BigWigsPulltimer:RequestPull(nil) end
+}
 function BigWigsPulltimer:OnEnable()
 	self:RegisterEvent("BigWigs_Pulltimer")
-	self:RegisterEvent("BigWigs_PullCommand")
 	self:RegisterEvent("BigWigs_RecvSync")
 	self:ThrottleSync(0.5, syncName.pulltimer)
-	
-	
-	if SlashCmdList then
-		SlashCmdList["BWPT_SHORTHAND"] = BWPT
-		setglobal("SLASH_BWPT_SHORTHAND1", "/"..L["pull"])
-	end
 end
 
 function BigWigsPulltimer:OnSetup()
@@ -152,7 +121,7 @@ end
 --      Utility
 -----------------------------------------------------------------------
 
-function BigWigsPulltimer:BigWigs_PullCommand(msg)
+function BigWigsPulltimer:RequestPull(msg)
 	if (IsRaidLeader() or IsRaidOfficer()) then
 		if tonumber(msg) then
 			timer.pulltimer = tonumber(msg)

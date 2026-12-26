@@ -307,7 +307,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:Message(L["voidbolt_bar"], "Important")
 	elseif sync == syncName.dead then
 		if self.db.profile.bosskill then
-			self:Message(string.format(AceLibrary("AceLocale-2.2"):new("BigWigs")["%s has been defeated"], self.translatedName), "Bosskill", nil, "Victory")
+			self:Message(string.format(BigWigsNative.Locale:new("BigWigs")["%s has been defeated"], self.translatedName), "Bosskill", nil, "Victory")
 		end
 		self:RemoveIcon()
 		self.core:ToggleModuleActive(self, false)

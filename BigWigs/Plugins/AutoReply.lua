@@ -10,7 +10,7 @@
 ------------------------------
 --      Are you local?      --
 ------------------------------
-local L = AceLibrary("AceLocale-2.2"):new("BigWigsAutoReply")
+local L = BigWigsNative.Locale:new("BigWigsAutoReply")
 local cache = {
     replied = {
         -- this is a list of players which we've already informed once to prevent spam
@@ -57,16 +57,16 @@ L:RegisterTranslations("zhCN", function() return {
 --      Module Declaration      --
 ----------------------------------
 
-BigWigsAutoReply = BigWigs:NewModule("AutoReply", "AceHook-2.1")
+BigWigsAutoReply = BigWigs:NewModule("AutoReply")
 BigWigsAutoReply.external = true
  
  BigWigsAutoReply.defaultDB = {
     enabled = true,
  	hide = false,
  }
- BigWigsAutoReply.consoleCmd = L["autoreply"]
+ BigWigsAutoReply.menuKey = L["autoreply"]
  
- BigWigsAutoReply.consoleOptions = {
+ BigWigsAutoReply.menuOptions = {
  	type = "group",
  	name = L["AutoReply"],
  	desc = L["Replies whispers during an encounter."],

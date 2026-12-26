@@ -5,9 +5,9 @@
 
 local module, L = BigWigs:ModuleDeclaration("The Bug Family", "Ahn'Qiraj")
 
-local kri = AceLibrary("Babble-Boss-2.2")["Lord Kri"]
-local yauj = AceLibrary("Babble-Boss-2.2")["Princess Yauj"]
-local vem = AceLibrary("Babble-Boss-2.2")["Vem"]
+local kri = BigWigsNative.Boss["Lord Kri"]
+local yauj = BigWigsNative.Boss["Princess Yauj"]
+local vem = BigWigsNative.Boss["Vem"]
 
 ----------------------------
 --      Localization      --

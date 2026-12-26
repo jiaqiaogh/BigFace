@@ -1,12 +1,14 @@
 ﻿## Interface: 11200
-## Title: |CFF99FF99大脸插件:|R首领警报[2.0.0-2026.12.25.01]
+## Title: |CFF99FF99大脸插件:|R首领警报[2.0.0-2026.12.25.02]
 ## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\BigWigs" |CFF00BB00家雀制作(QQ:183855152)
 
-## OptionalDeps: Ace2, FuBar, FuBarPlugin-2.0, Babble-2.2, CandyBar, CompostLib, DewdropLib, PaintChipsLib, TabletLib, SurfaceLib, Surfaces, MikScrollingBattleText, sct, SpellStatusLib, SpellCacheLib, GratuityLib, Deformat, SpecialEventsEmbed
 ## SavedVariables: BigWigsDB, BigWigsFubarDB, BigWigsCommonAurasDB, BigWigsZombieFoodDB, BigWigsRespawnTimersDB, BigWigsContributeFlag
 ## SavedVariablesPerCharacter: BigWigsDBPerChar
 ## DefaultState: disabled
 
+Native.lua
+Names.lua
+Timers.lua
 LoadOnDemand.lua
 Core.lua
 Options.lua

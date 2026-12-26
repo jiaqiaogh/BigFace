@@ -4,7 +4,7 @@ assert( BigWigs, "BigWigs not found!")
 --      Are you local?      --
 ------------------------------
 
-local L = AceLibrary("AceLocale-2.2"):new("BigWigsKtm")
+local L = BigWigsNative.Locale:new("BigWigsKtm")
 
 ----------------------------
 --      Localization      --
@@ -28,8 +28,8 @@ BigWigsKtm.revision = 20001
 BigWigsKtm.defaultDB = {
 	enable = false,
 }
-BigWigsKtm.consoleCmd = L["bwktm"]
-BigWigsKtm.consoleOptions = {
+BigWigsKtm.menuKey = L["bwktm"]
+BigWigsKtm.menuOptions = {
 	type = "group",
 	name = L["KTM Options"],
 	desc = L["Options for KTM"],

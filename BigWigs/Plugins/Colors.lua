@@ -4,8 +4,8 @@ assert(BigWigs, "BigWigs not found!")
 --      Are you local?      --
 ------------------------------
 
-local L = AceLibrary("AceLocale-2.2"):new("BigWigsColors")
-local PaintChips = AceLibrary("PaintChips-2.0")
+local L = BigWigsNative.Locale:new("BigWigsColors")
+local PaintChips = BigWigsNative.Colors
 
 ----------------------------
 --      Localization      --
@@ -279,8 +279,8 @@ BigWigsColors.defaultDB = {
 	longbar = {"00ff00", "ffff00", "ff7f00", "ff0000"},
 	longnr = 4,
 }
-BigWigsColors.consoleCmd = L["Colors"]
-BigWigsColors.consoleOptions = {
+BigWigsColors.menuKey = L["Colors"]
+BigWigsColors.menuOptions = {
 	type = "group",
 	name = L["Colors"],
 	desc = L["Colors of messages and bars."],

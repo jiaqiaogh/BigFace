@@ -13,7 +13,7 @@ a situation where it would be needed to display more than one.
 --      Are you local?      --
 ------------------------------
 local name = "WarningSign"
-local L = AceLibrary("AceLocale-2.2"):new("BigWigs"..name)
+local L = BigWigsNative.Locale:new("BigWigs"..name)
 
 local c = {
 	-- currently displayed icon
@@ -78,8 +78,8 @@ BigWigsWarningSign.defaultDB = {
 	scale = 1.0,
 	alpha = 0.8,
 }
-BigWigsWarningSign.consoleCmd = L["WarningSign"]
-BigWigsWarningSign.consoleOptions = {
+BigWigsWarningSign.menuKey = L["WarningSign"]
+BigWigsWarningSign.menuOptions = {
 	type = "group",
 	name = L["Warning Sign"],
 	desc = L["Options for the Warning Sign."],

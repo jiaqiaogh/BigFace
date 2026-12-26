@@ -165,12 +165,12 @@ function module:Event(msg)
 		if detect == L["are"] then
 			self:Message(L["ms_warn_you"], "Core", true, "Beware")
 			self:Bar(string.format(L["ms_bar"], UnitName("player")), timer.mortalStrike, icon.mortalStrike, true, "Black")
-			self:SetCandyBarOnClick("BigWigsBar "..string.format(L["ms_bar"], UnitName("player")), function(name, button, extra) TargetByName(extra, true) end, UnitName("player"))
+			self:SetTimerOnClick("BigWigsBar "..string.format(L["ms_bar"], UnitName("player")), function(name, button, extra) TargetByName(extra, true) end, UnitName("player"))
 			self:WarningSign(icon.mortalStrike, timer.mortalStrike)
 		else
 			self:Message(string.format(L["ms_warn_other"], name), "Core", true, "Alarm")
 			self:Bar(string.format(L["ms_bar"], name), timer.mortalStrike, icon.mortalStrike, true, "Black")
-			self:SetCandyBarOnClick("BigWigsBar "..string.format(L["ms_bar"], name), function(name, button, extra) TargetByName(extra, true) end, name)
+			self:SetTimerOnClick("BigWigsBar "..string.format(L["ms_bar"], name), function(name, button, extra) TargetByName(extra, true) end, name)
 		end
 	elseif string.find(msg, L["bw_trigger"]) and self.db.profile.bw then
 		if GetTime() - lastBlastWave > 5 then

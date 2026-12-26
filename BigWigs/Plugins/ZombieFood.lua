@@ -11,7 +11,7 @@
 ------------------------------
 
 local name = "Zombie Food"
-local L = AceLibrary("AceLocale-2.2"):new("BigWigs"..name)
+local L = BigWigsNative.Locale:new("BigWigs"..name)
 
 local times = nil
 
@@ -36,8 +36,8 @@ BigWigsZombieFood.defaultDB = {
 	on = false,
 }
 
-BigWigsZombieFood.consoleCmd = L["zombiefood"]
-BigWigsZombieFood.consoleOptions = {
+BigWigsZombieFood.menuKey = L["zombiefood"]
+BigWigsZombieFood.menuOptions = {
 	type = "group",
 	name = L["Zombie Food"],
 	desc = L["Optionally broadcast the raid when someone gets Dazed."],
@@ -46,13 +46,13 @@ BigWigsZombieFood.consoleOptions = {
 			type = "toggle",
 			name = L["On"],
 			desc = L["Toggles the plugin on and off."],
-			get = function() return BigWigsZombieFood:IsEventRegistered("SpecialEvents_UnitDebuffGained") end,
+			get = function() return BigWigsZombieFood:IsEventRegistered("BigWigs_DebuffGained") end,
 			set = function(v)
 				BigWigsZombieFood.db.profile.on = v
 				if v then
-					BigWigsZombieFood:RegisterEvent("SpecialEvents_UnitDebuffGained")
+					BigWigsZombieFood:RegisterEvent("BigWigs_DebuffGained")
 				else
-					BigWigsZombieFood:UnregisterEvent("SpecialEvents_UnitDebuffGained")
+					BigWigsZombieFood:UnregisterEvent("BigWigs_DebuffGained")
 				end
 			end,
 		},
@@ -70,12 +70,12 @@ BigWigsZombieFood.external = true
 
 function BigWigsZombieFood:OnEnable()
 	if self.db.profile.on then
-		self:RegisterEvent("SpecialEvents_UnitDebuffGained")
+		self:RegisterEvent("BigWigs_DebuffGained")
 	end
 	times = {}
 end
 
-function BigWigsZombieFood:SpecialEvents_UnitDebuffGained(unitid, debuffName, applications, debuffType, texture)
+function BigWigsZombieFood:BigWigs_DebuffGained(unitid, debuffName, applications, debuffType, texture)
 	local modulesLoaded = false
 	for name, module in self.core:IterateModules() do
 		if module:IsBossModule() and self.core:IsModuleActive(module) then

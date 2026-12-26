@@ -5,7 +5,7 @@ assert( BigWigs, "BigWigs not found!")
 --      Are you local?
 -----------------------------------------------------------------------
 
-local L = AceLibrary("AceLocale-2.2"):new("BigWigsFrostBlast")
+local L = BigWigsNative.Locale:new("BigWigsFrostBlast")
 
 local anchor = nil
 local FrostblastTargets = {}
@@ -78,8 +78,8 @@ BigWigsFrostBlast.defaultDB = {
 }
 BigWigsFrostBlast.external = true
 
-BigWigsFrostBlast.consoleCmd = L["FrostBlast"]
-BigWigsFrostBlast.consoleOptions = {
+BigWigsFrostBlast.menuKey = L["FrostBlast"]
+BigWigsFrostBlast.menuOptions = {
 	type = "group",
 	name = L["Frost Blast"],
 	desc = L["Options for the Frost Blast frame."],
@@ -166,7 +166,7 @@ function BigWigsFrostBlast:OnRegister()
 end
 
 function BigWigsFrostBlast:OnEnable()
-	self:RegisterEvent("Ace2_AddonDisabled")
+	self:RegisterEvent("BigWigs_ModuleDisabled")
 end
 
 function BigWigsFrostBlast:OnDisable()
@@ -190,7 +190,7 @@ function BigWigsFrostBlast:Unlock()
 	end
 end
 
-function BigWigsFrostBlast:Ace2_AddonDisabled()
+function BigWigsFrostBlast:BigWigs_ModuleDisabled()
 	self:FBClose()
 end
 

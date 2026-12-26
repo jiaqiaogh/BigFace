@@ -5,12 +5,12 @@ assert( BigWigs, "BigWigs not found!")
 --      Are you local?      --
 ------------------------------
 
-local L = AceLibrary("AceLocale-2.2"):new("BigWigsBars")
-local paint = AceLibrary("PaintChips-2.0")
+local L = BigWigsNative.Locale:new("BigWigsBars")
+local paint = BigWigsNative.Colors
 local minscale, maxscale = 0.25, 2
-local candybar = AceLibrary("CandyBar-2.1")
+local timers = BigWigsNative.Timers
 
-local surface = AceLibrary("Surface-1.0")
+local surface = BigWigsNative.Textures
 
 local count = 1
 
@@ -167,7 +167,7 @@ BigWigsBars.defaultDB = {
 	reverse = nil,
 	intervalbar = true,
 }
-BigWigsBars.consoleCmd = L["bars"]
+BigWigsBars.menuKey = L["bars"]
 
 local function getOption(key)
 	if key == "anchor" then
@@ -187,18 +187,18 @@ local function setOption(key, value)
 		BigWigsBars.db.profile[key] = value
 	end
 	if key == "growup" and BigWigsBars.frames.anchor then
-		BigWigsBars:SetCandyBarGroupPoint("BigWigsGroup", value and "BOTTOM" or "TOP", BigWigsBars.frames.anchor, value and "TOP" or "BOTTOM", 0, 0)
-		BigWigsBars:SetCandyBarGroupGrowth("BigWigsGroup", value)
+		BigWigsBars:SetTimerGroupPoint("BigWigsGroup", value and "BOTTOM" or "TOP", BigWigsBars.frames.anchor, value and "TOP" or "BOTTOM", 0, 0)
+		BigWigsBars:SetTimerGroupGrowth("BigWigsGroup", value)
 	elseif key == "emphasizeGrowup" and BigWigsBars.frames.emphasizeAnchor then
-		BigWigsBars:SetCandyBarGroupPoint("BigWigsEmphasizedGroup", value and "BOTTOM" or "TOP", BigWigsBars.frames.emphasizeAnchor, value and "TOP" or "BOTTOM", 0, 0)
-		BigWigsBars:SetCandyBarGroupGrowth("BigWigsEmphasizedGroup", value)
+		BigWigsBars:SetTimerGroupPoint("BigWigsEmphasizedGroup", value and "BOTTOM" or "TOP", BigWigsBars.frames.emphasizeAnchor, value and "TOP" or "BOTTOM", 0, 0)
+		BigWigsBars:SetTimerGroupGrowth("BigWigsEmphasizedGroup", value)
 	end
 end
 local function shouldDisableEmphasizeOption()
 	return not BigWigsBars.db.profile.emphasize
 end
 
-BigWigsBars.consoleOptions = {
+BigWigsBars.menuOptions = {
 	type = "group",
 	name = L["Bars"],
 	desc = L["Options for the timer bars."],
@@ -238,8 +238,8 @@ BigWigsBars.consoleOptions = {
 			get = function() return BigWigsBars.db.profile.growup end,
 			set = function(v)
 				BigWigsBars.db.profile.growup = v
-				BigWigsBars:SetCandyBarGroupPoint("BigWigsGroup", v and "BOTTOM" or "TOP", BigWigsBars.frames.anchor, v and "TOP" or "BOTTOM", 0, 0)
-				BigWigsBars:SetCandyBarGroupGrowth("BigWigsGroup", v)
+				BigWigsBars:SetTimerGroupPoint("BigWigsGroup", v and "BOTTOM" or "TOP", BigWigsBars.frames.anchor, v and "TOP" or "BOTTOM", 0, 0)
+				BigWigsBars:SetTimerGroupGrowth("BigWigsGroup", v)
 			end,
 			message = L["Bars now grow %2$s"],
 			current = L["Bars now grow %2$s"],
@@ -301,8 +301,8 @@ BigWigsBars.consoleOptions = {
 					get = function() return BigWigsBars.db.profile.emphasizeGrowup end,
 					set = function(v)
 						BigWigsBars.db.profile.emphasizeGrowup = v
-						BigWigsBars:SetCandyBarGroupPoint(BigWigsBars.frames.emphasizeAnchor.candyBarGroupId, v and "BOTTOM" or "TOP", BigWigsBars.frames.emphasizeAnchor, v and "TOP" or "BOTTOM", 0, 0)
-						BigWigsBars:SetCandyBarGroupGrowth(BigWigsBars.frames.emphasizeAnchor.candyBarGroupId, v)
+						BigWigsBars:SetTimerGroupPoint(BigWigsBars.frames.emphasizeAnchor.timerGroupId, v and "BOTTOM" or "TOP", BigWigsBars.frames.emphasizeAnchor, v and "TOP" or "BOTTOM", 0, 0)
+						BigWigsBars:SetTimerGroupGrowth(BigWigsBars.frames.emphasizeAnchor.timerGroupId, v)
 					end,
 					disabled = shouldDisableEmphasizeOption,
 				},
@@ -350,19 +350,26 @@ BigWigsBars.consoleOptions = {
 ------------------------------
 
 function BigWigsBars:OnRegister()
-	self.consoleOptions.args.texture.validate = surface:List()
+	self.menuOptions.args.texture.validate = surface:List()
 	self:RegisterEvent("Surface_Registered", function()
-		self.consoleOptions.args.texture.validate = surface:List()
+		self.menuOptions.args.texture.validate = surface:List()
 	end)
 end
 
 function BigWigsBars:OnEnable()
 	if not surface:Fetch(self.db.profile.texture) then self.db.profile.texture = "BantoBar" end
-	self.frames = {}
-	self:SetupFrames()
-	self:SetupFrames(true)
+	if not self.frames then
+		self.frames = {}
+		self:SetupFrames()
+		self:SetupFrames(true)
+	elseif self.frames.emphasizeAnchor then
+		local anchor = self.frames.emphasizeAnchor
+		anchor.flashTimers, anchor.emphasizeTimers = new(), new()
+		anchor.moduleBars, anchor.movingBars = new(), new()
+	end
 	self:RegisterEvent("BigWigs_ShowAnchors")
 	self:RegisterEvent("BigWigs_HideAnchors")
+	self:RegisterEvent("BigWigs_ModuleDisabled")
 	self:RegisterEvent("BigWigs_StartBar")
 	self:RegisterEvent("BigWigs_StopBar")
 	self:RegisterEvent("BigWigs_StartCounterBar")
@@ -374,7 +381,7 @@ function BigWigsBars:OnEnable()
 	self:RegisterEvent("BigWigs_StartIntervalBar")
 	if not self:IsEventRegistered("Surface_Registered") then
 		self:RegisterEvent("Surface_Registered", function()
-			self.consoleOptions.args[L["Texture"]].validate = surface:List()
+			self.menuOptions.args.texture.validate = surface:List()
 		end)
 	end
 
@@ -387,6 +394,7 @@ function BigWigsBars:OnEnable()
 end
 
 function BigWigsBars:OnDisable()
+	for id in pairs(timers.bars) do self:UnregisterTimer(id) end
 	self:BigWigs_HideAnchors()
 
 	if self.frames.emphasizeAnchor then
@@ -424,7 +432,7 @@ function BigWigsBars:Disable(module)
 			if self.frames.emphasizeAnchor.movingBars[k] then
 				self.frames.emphasizeAnchor.movingBars[k] = del(self.frames.emphasizeAnchor.movingBars[k])
 			end
-			self:UnregisterCandyBar(k)
+			self:UnregisterTimer(k)
 			self.frames.emphasizeAnchor.moduleBars[module][k] = nil
 		end
 
@@ -439,8 +447,8 @@ function BigWigsBars:Disable(module)
 	end
 end
 
-function BigWigsBars:Ace2_AddonDisabled(module)
-	BigWigsBars:Disable(module)
+function BigWigsBars:BigWigs_ModuleDisabled(module)
+	if module:IsBossModule() then BigWigsBars:Disable(module) end
 end
 
 function BigWigsBars:BigWigs_ShowAnchors()
@@ -482,7 +490,7 @@ function BigWigsBars:BigWigs_StartBar(module, text, time, icon, otherc, c1, c2, 
 		bc, balpha, txtc = BigWigsColors.db.profile.bgc, BigWigsColors.db.profile.bga, BigWigsColors.db.profile.txtc
 	end
 
-	local groupId = self.frames.anchor.candyBarGroupId
+	local groupId = self.frames.anchor.timerGroupId
 	local scale = self.db.profile.scale or 1
 	if self.frames.emphasizeAnchor and self.db.profile.emphasize and (self.db.profile.emphasizeMove or self.db.profile.emphasizeFlash) then
 		-- If the bar is started at more than 15 seconds, it won't be emphasized
@@ -507,7 +515,7 @@ function BigWigsBars:BigWigs_StartBar(module, text, time, icon, otherc, c1, c2, 
 			-- Since it's 15 or less, just start it at the emphasized group
 			-- right away.
 			if self.db.profile.emphasizeMove then
-				groupId = self.frames.emphasizeAnchor.candyBarGroupId
+				groupId = self.frames.emphasizeAnchor.timerGroupId
 				if not self.frames.emphasizeAnchor then self:SetupFrames(true) end
 				scale = self.db.profile.emphasizeScale or 1
 			end
@@ -520,41 +528,41 @@ function BigWigsBars:BigWigs_StartBar(module, text, time, icon, otherc, c1, c2, 
 	-- When using the emphasize option, custom bar groups from the modules are
 	-- not used when the bar reaches 10 seconds left, but moved to the
 	-- emphasized group regardless of custom groups.
-	if groupId == self.frames.anchor.candyBarGroupId and type(module.GetBarGroupId) == "function" then
+	if groupId == self.frames.anchor.timerGroupId and type(module.GetBarGroupId) == "function" then
 		groupId = module:GetBarGroupId(text)
 	end
 
-	self:RegisterCandyBar(id, time, text, icon, c1, c2, c3, c4, c5, c6, c8, c9, c10)
-	self:RegisterCandyBarWithGroup(id, groupId)
-	self:SetCandyBarTexture(id, surface:Fetch(self.db.profile.texture))
+	self:RegisterTimer(id, time, text, icon, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10)
+	self:RegisterTimerWithGroup(id, groupId)
+	self:SetTimerTexture(id, surface:Fetch(self.db.profile.texture))
 
-	if bc then module:SetCandyBarBackgroundColor(id, bc, balpha) end
-	if txtc then module:SetCandyBarTextColor(id, txtc) end
+	if bc then module:SetTimerBackgroundColor(id, bc, balpha) end
+	if txtc then module:SetTimerTextColor(id, txtc) end
 
 	if type(self.db.profile.width) == "number" then
-		self:SetCandyBarWidth(id, self.db.profile.width)
+		self:SetTimerWidth(id, self.db.profile.width)
 	end
 	if type(self.db.profile.height) == "number" then
-		self:SetCandyBarHeight(id, self.db.profile.height)
+		self:SetTimerHeight(id, self.db.profile.height)
 	end
 
-	self:SetCandyBarFade(id, .5)
+	self:SetTimerFade(id, .5)
 	if self.db.profile.reverse then
-		self:SetCandyBarReversed(id, self.db.profile.reverse)
+		self:SetTimerReversed(id, self.db.profile.reverse)
 	end
 
-	self:SetCandyBarScale(id, scale)
+	self:SetTimerScale(id, scale)
 
-	self:StartCandyBar(id, true)
+	self:StartTimer(id, true)
 	tinsert(barCache,{text, module})
 	--[[
 	local function OnBarClick(id)
-	local exists, time, elapsed, running, paused = self:CandyBarStatus(id)
+	local exists, time, elapsed, running, paused = self:TimerStatus(id)
 	if exists then
 	BigWigs:TriggerEvent("BigWigs_Message", id .. " in " .. time .. "s", "Urgent", false, nil, true)
 	end
 	end
-	self:SetCandyBarOnClick(id, OnBarClick, id)
+	self:SetTimerOnClick(id, OnBarClick, id)
 	]]
 end
 
@@ -581,16 +589,16 @@ function BigWigsBars:BigWigs_StopBar(module, text)
 			self.frames.emphasizeAnchor.flashTimers[module][id] = nil
 		end
 
-		self:UnregisterCandyBar(id)
+		self:UnregisterTimer(id)
 		self.frames.emphasizeAnchor.moduleBars[module][id] = nil
 	end
 
-	module:UnregisterCandyBar("BigWigsBar "..text)
+	module:UnregisterTimer("BigWigsBar "..text)
 end
 
 function BigWigsBars:GetBarStatus(module, text)
 	local id = "BigWigsBar " .. text
-	local registered, time, elapsed, running = self:CandyBarStatus(id)
+	local registered, time, elapsed, running = self:TimerStatus(id)
 	return registered, time, elapsed, running
 end
 
@@ -601,8 +609,8 @@ function BigWigsBars:BigWigs_StartCounterBar(module, text, max, icon, bar, c1, c
 	if not text then return end
 	local id = "BigWigsBar "..text
 	BigWigsBars:BigWigs_StartBar(module, text, max, icon, bar, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10)
-	module:PauseCandyBar(id)
-	module:SetCandyBarTimeFormat(id, function(t) return string.format("%d", t) end)
+	module:PauseTimer(id)
+	module:SetTimerTimeFormat(id, function(t) return string.format("%d", t) end)
 	tinsert(counterBarCache,{text, module})
 end
 
@@ -614,10 +622,10 @@ end
 function BigWigsBars:BigWigs_SetCounterBar(module, text, value)
 	if (not text) or (value == nil) or (value < 0) then return end
 	local id = "BigWigsBar "..text
-	local bar = candybar.var.handlers[id]
+	local bar = timers.bars[id]
 	if not bar then return end
 	bar.elapsed = value
-	candybar:Update(id)
+	timers:Update(id)
 	if bar.time <= value then
 		BigWigsBars:BigWigs_StopBar(module, text)
 	end
@@ -636,8 +644,8 @@ function BigWigsBars:BigWigs_StartHPBar(module, text, max, bar, icon, c1, c2, c3
 	if not text then return end
 	local id = "BigWigsBar "..text
 	BigWigsBars:BigWigs_StartBar(module, text, max, bar, icon, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10)
-	module:PauseCandyBar(id)
-	module:SetCandyBarTimeFormat(id, function(t) local timetext if t == 100 then timetext = "100" elseif t == 0 then timetext = "0%%" else timetext = string.format("%d", t) end return timetext end)
+	module:PauseTimer(id)
+	module:SetTimerTimeFormat(id, function(t) local timetext if t == 100 then timetext = "100" elseif t == 0 then timetext = "0%%" else timetext = string.format("%d", t) end return timetext end)
 end
 
 function BigWigsBars:BigWigs_StopHPBar(module, text)
@@ -649,10 +657,10 @@ end
 function BigWigsBars:BigWigs_SetHPBar(module, text, value)
 	if (not text) or (value == nil) or (value < 0) then return end
 	local id = "BigWigsBar "..text
-	local bar = candybar.var.handlers[id]
+	local bar = timers.bars[id]
 	if not bar then return end
 	bar.elapsed = value
-	candybar:Update(id)
+	timers:Update(id)
 	if bar.time <= value then
 		BigWigsBars:BigWigs_StopBar(module, text)
 	end
@@ -661,7 +669,7 @@ end
 function BigWigsBars:BigWigs_StartIntervalBar(module, text, intervalMin, intervalMax, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10)
 	self:TriggerEvent("BigWigs_StartBar", self, text, intervalMin, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10)
 	if self.db.profile.intervalbar then
-		self:SetCandyBarFade("BigWigsBar "..text, intervalMax-intervalMin)
+		self:SetTimerFade("BigWigsBar "..text, intervalMax-intervalMin)
 	end
 end
 
@@ -697,10 +705,10 @@ local function tablelength(T)
 	return count
 end
 flashBarUp = function(id)
-	--self:SetCandyBarBackgroundColor(id, bg.r, bg.g, bg.b, bg.a)
+	--self:SetTimerBackgroundColor(id, bg.r, bg.g, bg.b, bg.a)
 	local r, g, b, a = unpack(flashColors[currentColor[id]])
-	--BigWigsBars:SetCandyBarBackgroundColor(id, unpack(flashColors[currentColor[id]]))
-	BigWigsBars:SetCandyBarBackgroundColorRGB(id, r, g, b, a)
+	--BigWigsBars:SetTimerBackgroundColor(id, unpack(flashColors[currentColor[id]]))
+	BigWigsBars:SetTimerBackgroundColorRGB(id, r, g, b, a)
 	--if currentColor[id] == #flashColors then
 	if currentColor[id] == tablelength(flashColors) then
 		BigWigsBars:ScheduleRepeatingEvent(id, flashBarDown, 0.1, id)
@@ -710,8 +718,8 @@ flashBarUp = function(id)
 end
 flashBarDown = function(id)
 	local r, g, b, a = unpack(flashColors[currentColor[id]])
-	--BigWigsBars:SetCandyBarBackgroundColor(id, unpack(flashColors[currentColor[id]]))
-	BigWigsBars:SetCandyBarBackgroundColorRGB(id, r, g, b, a)
+	--BigWigsBars:SetTimerBackgroundColor(id, unpack(flashColors[currentColor[id]]))
+	BigWigsBars:SetTimerBackgroundColorRGB(id, r, g, b, a)
 	if currentColor[id] == 1 then
 		BigWigsBars:ScheduleRepeatingEvent(id, flashBarUp, 0.1, id)
 		return
@@ -747,25 +755,25 @@ function BigWigsBars:UpdateBars()
 			count = count + 1
 			if stop < now then
 				self.frames.emphasizeAnchor.movingBars[bar] = del(self.frames.emphasizeAnchor.movingBars[bar])
-				self:RegisterCandyBarWithGroup(bar, self.frames.emphasizeAnchor.candyBarGroupId)
-				self:SetCandyBarScale(bar, self.db.profile.emphasizeScale or 1)
+				self:RegisterTimerWithGroup(bar, self.frames.emphasizeAnchor.timerGroupId)
+				self:SetTimerScale(bar, self.db.profile.emphasizeScale or 1)
 				return
 			end
 
-			local centerX, centerY = self:GetCandyBarCenter(bar)
+			local centerX, centerY = self:GetTimerCenter(bar)
 			if type(centerX) == "number" and type(centerY) == "number" then
-				local effscale = self:GetCandyBarEffectiveScale(bar)
+				local effscale = self:GetTimerEffectiveScale(bar)
 				local tempX, tempY = centerX*effscale, centerY*effscale
 
 				tempX = CosineInterpolate(tempX, opt.targetX, 1 - ((stop - now) / self.db.profile.duration) )
 				tempY = CosineInterpolate(tempY, opt.targetY, 1 - ((stop - now) / self.db.profile.duration) )
 				scale = (opt.stopScale - opt.startScale) * (1 - ((stop - now) / self.db.profile.duration))
 
-				self:SetCandyBarScale(bar, scale + opt.startScale)
-				effscale = self:GetCandyBarEffectiveScale(bar)
+				self:SetTimerScale(bar, scale + opt.startScale)
+				effscale = self:GetTimerEffectiveScale(bar)
 
-				local point, rframe, rpoint = self:GetCandyBarPoint(bar)
-				self:SetCandyBarPoint(bar, point, rframe, rpoint, tempX/effscale, tempY/effscale)
+				local point, rframe, rpoint = self:GetTimerPoint(bar)
+				self:SetTimerPoint(bar, point, rframe, rpoint, tempX/effscale, tempY/effscale)
 			end
 		end
 	end
@@ -776,7 +784,7 @@ function BigWigsBars:UpdateBars()
 end
 
 function BigWigsBars:EmphasizeBar(module, id)
-	local centerX, centerY = self:GetCandyBarCenter(id)
+	local centerX, centerY = self:GetTimerCenter(id)
 	if type(centerX) ~= "number" or type(centerY) ~= "number" then return end
 
 	if self.frames.emphasizeAnchor and self.frames.emphasizeAnchor.emphasizeTimers[module] then
@@ -789,15 +797,15 @@ function BigWigsBars:EmphasizeBar(module, id)
 		self:ScheduleRepeatingEvent("BigWigsBarMover", self.UpdateBars, 0, self)
 	end
 
-	self:UnregisterCandyBarWithGroup(id, self.frames.anchor.candyBarGroupId)
-	self:SetCandyBarPoint(id, "CENTER", "UIParent", "BOTTOMLEFT", centerX, centerY)
+	self:UnregisterTimerWithGroup(id, self.frames.anchor.timerGroupId)
+	self:SetTimerPoint(id, "CENTER", "UIParent", "BOTTOMLEFT", centerX, centerY)
 
-	local targetX, targetY = self:GetCandyBarNextBarPointInGroup(self.frames.emphasizeAnchor.candyBarGroupId)
+	local targetX, targetY = self:GetTimerNextBarPointInGroup(self.frames.emphasizeAnchor.timerGroupId)
 
 	local db = self.db.profile
 	local u = db.emphasizeGrowup
 
-	local _, offsetTop, offsetBottom = self:GetCandyBarOffsets(id)
+	local _, offsetTop, offsetBottom = self:GetTimerOffsets(id)
 	local offsetY = u and centerY - offsetBottom or centerY - offsetTop
 
 	local frameX = self.frames.emphasizeAnchor:GetCenter()
@@ -974,10 +982,10 @@ function BigWigsBars:SetupFrames(emphasize)
 		end
 
 		local value = self.db.profile.emphasizeGrowup
-		self.frames.emphasizeAnchor.candyBarGroupId = "BigWigsEmphasizedGroup"
-		self:RegisterCandyBarGroup(self.frames.emphasizeAnchor.candyBarGroupId)
-		self:SetCandyBarGroupPoint(self.frames.emphasizeAnchor.candyBarGroupId, value and "BOTTOM" or "TOP", self.frames.emphasizeAnchor, value and "TOP" or "BOTTOM", 0, 0)
-		self:SetCandyBarGroupGrowth(self.frames.emphasizeAnchor.candyBarGroupId, value)
+		self.frames.emphasizeAnchor.timerGroupId = "BigWigsEmphasizedGroup"
+		self:RegisterTimerGroup(self.frames.emphasizeAnchor.timerGroupId)
+		self:SetTimerGroupPoint(self.frames.emphasizeAnchor.timerGroupId, value and "BOTTOM" or "TOP", self.frames.emphasizeAnchor, value and "TOP" or "BOTTOM", 0, 0)
+		self:SetTimerGroupGrowth(self.frames.emphasizeAnchor.timerGroupId, value)
 
 		self.frames.emphasizeAnchor.flashTimers = new()
 		self.frames.emphasizeAnchor.emphasizeTimers = new()
@@ -997,10 +1005,10 @@ function BigWigsBars:SetupFrames(emphasize)
 		end
 
 		local value = self.db.profile.growup
-		self.frames.anchor.candyBarGroupId = "BigWigsGroup"
-		self:RegisterCandyBarGroup(self.frames.anchor.candyBarGroupId)
-		self:SetCandyBarGroupPoint(self.frames.anchor.candyBarGroupId, value and "BOTTOM" or "TOP", self.frames.anchor, value and "TOP" or "BOTTOM", 0, 0)
-		self:SetCandyBarGroupGrowth(self.frames.anchor.candyBarGroupId, value)
+		self.frames.anchor.timerGroupId = "BigWigsGroup"
+		self:RegisterTimerGroup(self.frames.anchor.timerGroupId)
+		self:SetTimerGroupPoint(self.frames.anchor.timerGroupId, value and "BOTTOM" or "TOP", self.frames.anchor, value and "TOP" or "BOTTOM", 0, 0)
+		self:SetTimerGroupGrowth(self.frames.anchor.timerGroupId, value)
 	end
 
 	self:RestorePosition()

@@ -26,7 +26,7 @@ local prefix = "|cf75DE52f[BigWigs]|r - ";
 ----------------------------
 --      Localization      --
 ----------------------------
-local L = AceLibrary("AceLocale-2.2"):new("BigWigsBossRecords")
+local L = BigWigsNative.Locale:new("BigWigsBossRecords")
 L:RegisterTranslations("zhCN", function() return {
     BOSS_ENGAGED    = "%s 相遇!大吉大利.今晚吃鸡! :)",
     BOSS_DOWN		= "%s 击败 %s!",
@@ -48,8 +48,8 @@ BigWigsBossRecords.revision = 20001
 BigWigsBossRecords.defaultDB = {
 	enable = true,
 }
-BigWigsBossRecords.consoleCmd = L["bwbr"]
-BigWigsBossRecords.consoleOptions = {
+BigWigsBossRecords.menuKey = L["bwbr"]
+BigWigsBossRecords.menuOptions = {
 	type = "group",
 	name = L["BossRecords"],
 	desc = L["Options for BossRecords"],

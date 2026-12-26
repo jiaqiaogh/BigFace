@@ -5,8 +5,7 @@ assert(BigWigs, "BigWigs not found!")
 --      Are you local?      --
 ------------------------------
 
-local L = AceLibrary("AceLocale-2.2"):new("BigWigsSound")
---~~ local dewdrop = DewdropLib:GetInstance("1.0")
+local L = BigWigsNative.Locale:new("BigWigsSound")
 
 local sounds = {
 	Long = "Interface\\AddOns\\BigWigs\\Sounds\\Long.mp3",
@@ -81,8 +80,8 @@ BigWigsSound.defaults = {
 	defaultonly = false,
 	sound = true,
 }
-BigWigsSound.consoleCmd = L["sounds"]
-BigWigsSound.consoleOptions = {
+BigWigsSound.menuKey = L["sounds"]
+BigWigsSound.menuOptions = {
 	type = "group",
 	name = L["Sounds"],
 	desc = L["Options for sounds."],

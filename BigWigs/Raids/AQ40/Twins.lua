@@ -9,10 +9,10 @@ local module, L = BigWigs:ModuleDeclaration("The Twin Emperors", "Ahn'Qiraj")
 --      Are you local?      --
 ------------------------------
 
-local veklor = AceLibrary("Babble-Boss-2.2")["Emperor Vek'lor"]
-local veknilash = AceLibrary("Babble-Boss-2.2")["Emperor Vek'nilash"]
-local boss = AceLibrary("Babble-Boss-2.2")["The Twin Emperors"]
-local L = AceLibrary("AceLocale-2.2"):new("BigWigs" .. boss)
+local veklor = BigWigsNative.Boss["Emperor Vek'lor"]
+local veknilash = BigWigsNative.Boss["Emperor Vek'nilash"]
+local boss = BigWigsNative.Boss["The Twin Emperors"]
+local L = BigWigsNative.Locale:new("BigWigs" .. boss)
 local twinstarted = nil
 
 ----------------------------
@@ -144,8 +144,8 @@ L:RegisterTranslations("deDE", function() return {
 
 -- module variables
 module.revision = 20008 -- To be overridden by the module!
-local veklor = AceLibrary("Babble-Boss-2.2")["Emperor Vek'lor"]
-local veknilash = AceLibrary("Babble-Boss-2.2")["Emperor Vek'nilash"]
+local veklor = BigWigsNative.Boss["Emperor Vek'lor"]
+local veknilash = BigWigsNative.Boss["Emperor Vek'nilash"]
 module.enabletrigger = {veklor, veknilash} -- string or table {boss, add1, add2}
 --module.wipemobs = { L["add_name"] } -- adds which will be considered in CheckForEngage
 module.toggleoptions = {"bug", "teleport", "enrage", "heal", "blizzard", "bosskill"}

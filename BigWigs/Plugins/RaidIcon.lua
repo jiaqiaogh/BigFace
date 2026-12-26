@@ -4,7 +4,7 @@ assert(BigWigs, "BigWigs not found!")
 --      Are you local?      --
 ------------------------------
 
-local L = AceLibrary("AceLocale-2.2"):new("BigWigsRaidIcon")
+local L = BigWigsNative.Locale:new("BigWigsRaidIcon")
 local lastplayer = nil
 
 ----------------------------
@@ -177,8 +177,8 @@ BigWigsRaidIcon.icontonumber = {
 	[L["cross"]] = 7,
 	[L["skull"]] = 8,
 }
-BigWigsRaidIcon.consoleCmd = L["raidicon"]
-BigWigsRaidIcon.consoleOptions = {
+BigWigsRaidIcon.menuKey = L["raidicon"]
+BigWigsRaidIcon.menuOptions = {
 	type = "group",
 	name = L["Raid Icons"],
 	desc = L["Options for Raid Icons."],

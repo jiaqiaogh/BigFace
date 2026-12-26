@@ -11,7 +11,7 @@ assert( BigWigs, "BigWigs not found!")
 ------------------------------
 
 local name = "World Buff Timers"
-local L = AceLibrary("AceLocale-2.2"):new("BigWigs"..name)
+local L = BigWigsNative.Locale:new("BigWigs"..name)
 
 ------------------------------
 --      Localization        --
@@ -48,8 +48,8 @@ BigWigsWorldBuffs.defaultDB = {
 	enabled = true,
 }
 
-BigWigsWorldBuffs.consoleCmd = L["worldbuffs"]
-BigWigsWorldBuffs.consoleOptions = {
+BigWigsWorldBuffs.menuKey = L["worldbuffs"]
+BigWigsWorldBuffs.menuOptions = {
 	type = "group",
 	name = L["World Buff Timers"],
 	desc = L["Gives timer bars to see when world buffs are going out."],

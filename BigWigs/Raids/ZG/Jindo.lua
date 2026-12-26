@@ -193,7 +193,7 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	elseif msg == L["healing_death"] then
 		self:RemoveBar(L["healing_bar"])
 		--[[elseif msg == L["jindo_death"] then
-		if self.db.profile.bosskill then self:Message(string.format(AceLibrary("AceLocale-2.2"):new("BigWigs")["%s has been defeated"], self:ToString()), "Bosskill", nil, "Victory") end
+		if self.db.profile.bosskill then self:Message(string.format(BigWigsNative.Locale:new("BigWigs")["%s has been defeated"], self:ToString()), "Bosskill", nil, "Victory") end
 		self:TriggerEvent("BigWigs_RemoveRaidIcon")
 		self.core:ToggleModuleActive(self, false)]]
 	end

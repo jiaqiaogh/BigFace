@@ -3,11 +3,11 @@
 --      Are you local?      --
 ------------------------------
 
-local BZ = AceLibrary("Babble-Zone-2.2")
-local BB = AceLibrary("Babble-Boss-2.2")
-local L = AceLibrary("AceLocale-2.2"):new("BigWigs")
+local BZ = BigWigsNative.Zone
+local BB = BigWigsNative.Boss
+local L = BigWigsNative.Locale:new("BigWigs")
 
-local surface = AceLibrary("Surface-1.0")
+local surface = BigWigsNative.Textures
 
 surface:Register("Armory", "Interface\\AddOns\\BigWigs\\Textures\\Armory")
 surface:Register("Otravi", "Interface\\AddOns\\BigWigs\\Textures\\otravi")
@@ -28,7 +28,7 @@ L:RegisterTranslations("zhCN", function() return {
 	["%s has been defeated"] = "%s 已被击败",     -- "<boss> has been defeated"
 	["%s have been defeated"] = "%s 已被击败",    -- "<bosses> have been defeated"
 
-	-- AceConsole strings
+	-- Menu strings
 	["boss"] = "boss",
 	["Bosses"] = "Boss模块",
 	["Options for boss modules."] = "Boss模块设置.",
@@ -62,7 +62,7 @@ L:RegisterTranslations("zhCN", function() return {
 	["Load All"] = "加载所有",
 	["Load all %s modules."] = "加载所有 %s 模块.",
 
-	-- AceConsole zone commands
+	-- Menu zone commands
 	["Zul'Gurub"] = "ZG",
 	["Molten Core"] = "MC",
 	["Blackwing Lair"] = "BWL",
@@ -92,7 +92,7 @@ L:RegisterTranslations("deDE", function() return {
 	["%s has been defeated"] = "%s wurde besiegt",     -- "<boss> has been defeated"
 	["%s have been defeated"] = "%s wurden besiegt",    -- "<bosses> have been defeated"
 
-	-- AceConsole strings
+	-- Menu strings
 	-- ["boss"] = true,
 	["Bosses"] = "Bosse",
 	["Options for boss modules."] = "Optionen für Boss Module.",
@@ -120,7 +120,7 @@ L:RegisterTranslations("deDE", function() return {
 	bosskill_name = "Boss besiegt",
 	bosskill_desc = "Melde, wenn ein Boss besiegt wurde.",
 
-	-- AceConsole zone commands
+	-- Menu zone commands
 	["Zul'Gurub"] = "ZG",
 	["Molten Core"] = "MC",
 	["Blackwing Lair"] = "BWL",
@@ -140,10 +140,9 @@ L:RegisterTranslations("deDE", function() return {
 --      Addon Declaration      --
 ---------------------------------
 
-BigWigs = AceLibrary("AceAddon-2.0"):new("AceEvent-2.0", "AceDebug-2.0", "AceModuleCore-2.0", "AceConsole-2.0", "AceDB-2.0", "AceHook-2.1")
-BigWigs:SetModuleMixins("AceDebug-2.0", "AceEvent-2.0", "CandyBar-2.1")
-BigWigs:RegisterDB("BigWigsDB", "BigWigsDBPerChar")
-BigWigs.cmdtable = {type = "group", handler = BigWigs, args = {
+BigWigs = BigWigsNative.Core
+BigWigs.version = "2.0.0-2026.12.25.02"
+BigWigs.menuTree = {type = "group", handler = BigWigs, args = {
 	[L["boss"]] = {
 		type = "group",
 		name = L["Bosses"],
@@ -166,7 +165,6 @@ BigWigs.cmdtable = {type = "group", handler = BigWigs, args = {
 		disabled = function() return not BigWigs:IsActive() end,
 	},
 }}
-BigWigs:RegisterChatCommand({"/bw", "/BigWigs"}, BigWigs.cmdtable)
 BigWigs.debugFrame = ChatFrame1
 BigWigs.revision = 20030
 
@@ -219,7 +217,7 @@ BigWigs.modulePrototype.bossSync = nil -- "Ouro"
 -- override
 BigWigs.modulePrototype.revision = 1 -- To be overridden by the module!
 BigWigs.modulePrototype.started = false
-BigWigs.modulePrototype.zonename = nil -- AceLibrary("Babble-Zone-2.2")["Ahn'Qiraj"]
+BigWigs.modulePrototype.zonename = nil -- BigWigsNative.Zone["Ahn'Qiraj"]
 BigWigs.modulePrototype.enabletrigger = nil -- boss
 BigWigs.modulePrototype.wipemobs = nil -- adds that will be considered in CheckForEngage
 BigWigs.modulePrototype.toggleoptions = nil -- {"sweep", "sandblast", "scarab", -1, "emerge", "submerge", -1, "berserk", "bosskill"}
@@ -244,15 +242,7 @@ function BigWigs.modulePrototype:OnInitialize()
 	-- Notify observers that we have loaded.
 	self:TriggerEvent("BigWigs_ModuleLoaded", self.name, self)
 
-	-- workaround to trigger OnSetup if enabled manually
-	self:RegisterEvent("Ace2_AddonEnabled")
 end
-function BigWigs.modulePrototype:Ace2_AddonEnabled(module)
-	if module and type(module) == "table" and module:ToString() == self:ToString() and self:IsBossModule() then
-		BigWigs:SetupModule(module:ToString())
-	end
-end
-
 
 -- override
 function BigWigs.modulePrototype:OnSetup()
@@ -636,7 +626,7 @@ function BigWigs:OnInitialize()
 	local rev = self.revision
 	for name, module in self:IterateModules() do
 		--self:RegisterModule(name,module)
-		rev = math.max(rev, module.revision)
+		rev = math.max(rev, module.revision or 0)
 	end
 	self.version = (self.version or "2.0").. " |cffff8888r"..rev.."|r"
 	--self:RegisterEvent("ADDON_LOADED")
@@ -649,22 +639,10 @@ end
 
 
 function BigWigs:OnEnable()
-	if AceLibrary("AceEvent-2.0"):IsFullyInitialized() then
-		self:AceEvent_FullyInitialized()
-	else
-		self:RegisterEvent("AceEvent_FullyInitialized")
-	end
-
-end
-
-function BigWigs:AceEvent_FullyInitialized()
+	self:RegisterEvent("CHAT_MSG_MONSTER_YELL")
 	if GetNumRaidMembers() > 0 or not self.loading then
-		-- Enable all disabled modules that are not boss modules.
-		for name, module in self:IterateModules() do
-			if type(module.IsBossModule) ~= "function" or not module:IsBossModule() then
-				self:ToggleModuleActive(module, true)
-			end
-		end
+		-- TOC order starts Comm before the other plugins register their throttles.
+		BigWigsNative:EnablePlugins()
 
 		if BigWigsLoD then
 			self:CreateLoDMenu()
@@ -678,7 +656,6 @@ function BigWigs:AceEvent_FullyInitialized()
 		self:RegisterEvent("BigWigs_RecvSync")
 		self:TriggerEvent("BigWigs_ThrottleSync", "RebootModule", 0)
 
-		--self:RegisterEvent("AceEvent_FullyInitialized", function() self:TriggerEvent("BigWigs_ThrottleSync", "BossEngaged", 5) end )
 
 	else
 		self:ToggleActive(false)
@@ -688,10 +665,11 @@ end
 
 
 function BigWigs:OnDisable()
-	-- Disable all modules
+	-- Disengage before the timer and display modules release their frames.
 	for name, module in self:IterateModules() do
-		self:ToggleModuleActive(module, false)
+		if module:IsBossModule() and module:IsActive() then self:DisableModule(name) end
 	end
+	BigWigsNative:DisablePlugins()
 
 	self:TriggerEvent("BigWigs_CoreDisabled")
 end
@@ -714,9 +692,9 @@ function BigWigs:ADDON_LOADED(addon)
 end
 
 function BigWigs:ModuleDeclaration(bossName, zoneName)
-	translatedName = AceLibrary("Babble-Boss-2.2")[bossName]
+	translatedName = BigWigsNative.Boss[bossName]
 	local module = BigWigs:NewModule(translatedName)
-	local L = AceLibrary("AceLocale-2.2"):new("BigWigs" .. translatedName)
+	local L = BigWigsNative.Locale:new("BigWigs" .. translatedName)
 	module.translatedName = translatedName
 
 	local name = string.gsub(bossName, "%s", "") -- untranslated, unique string
@@ -724,23 +702,23 @@ function BigWigs:ModuleDeclaration(bossName, zoneName)
 
 	--local name = string.gsub(bossName, "%s", "") -- untranslated, unique string
 	--local module = BigWigs:NewModule(name)
-	--local L = AceLibrary("AceLocale-2.2"):new("BigWigs" .. name)
-	--module.translatedName = AceLibrary("Babble-Boss-2.2")[bossName]
+	--local L = BigWigsNative.Locale:new("BigWigs" .. name)
+	--module.translatedName = BigWigsNative.Boss[bossName]
 
 	-- zone
 	local raidZones = {"Blackwing Lair", "Ruins of Ahn'Qiraj", "Ahn'Qiraj", "Molten Core", "Naxxramas", "Zul'Gurub"}
 	local isOutdoorraid = true
 	for i, value in ipairs(raidZones) do
 		if value == zoneName then
-			module.zonename = AceLibrary("Babble-Zone-2.2")[zoneName]
+			module.zonename = BigWigsNative.Zone[zoneName]
 			isOutdoorraid = false
 			break
 		end
 	end
 	if isOutdoorraid then
 		module.zonename = {
-			AceLibrary("AceLocale-2.2"):new("BigWigs")["Outdoor Raid Bosses Zone"],
-			AceLibrary("Babble-Zone-2.2")[zoneName]
+			BigWigsNative.Locale:new("BigWigs")["Outdoor Raid Bosses Zone"],
+			BigWigsNative.Zone[zoneName]
 		}
 	end
 
@@ -770,12 +748,12 @@ function BigWigs:RegisterModule(name, module)
 
 	if not module.db then module.db = self:AcquireDBNamespace(name) end
 
-	-- Set up AceConsole
+	-- Set up Menu
 	if module:IsBossModule() then
 		local cons
 		local revision = type(module.revision) == "number" and module.revision or -1
 		--self:Print(name .. " " .. module.bossSync .. " " .. module:ToString())
-		local L2 = AceLibrary("AceLocale-2.2"):new("BigWigs"..name)
+		local L2 = BigWigsNative.Locale:new("BigWigs"..name)
 		if module.toggleoptions then
 			local m = module
 			cons = {
@@ -789,7 +767,7 @@ function BigWigs:RegisterModule(name, module)
 						order = 1,
 						desc = L["Activate or deactivate this module."],
 						get = function() return m.core:IsModuleActive(m) end,
-						set = function() m.core:ToggleModuleActive(m) end,
+						set = function() if m:IsActive() then m.core:DisableModule(m.name) else m.core:EnableModule(m.name, true) end end,
 					},
 					[L["reboot"]] = {
 						type = "execute",
@@ -836,7 +814,7 @@ function BigWigs:RegisterModule(name, module)
 				else
 					local l = v == "bosskill" and L or L2
 					if l:HasTranslation(v.."_validate") then
-						cons.args[l[v.."_cmd"]] = {
+						cons.args[l:HasTranslation(v.."_cmd") and l[v.."_cmd"] or v] = {
 							type = "text",
 							order = v == "bosskill" and -1 or x,
 							name = l[v.."_name"],
@@ -846,7 +824,7 @@ function BigWigs:RegisterModule(name, module)
 							validate = l[v.."_validate"],
 						}
 					else
-						cons.args[l[v.."_cmd"]] = {
+						cons.args[l:HasTranslation(v.."_cmd") and l[v.."_cmd"] or v] = {
 							type = "toggle",
 							order = v == "bosskill" and -1 or x,
 							name = l[v.."_name"],
@@ -859,7 +837,7 @@ function BigWigs:RegisterModule(name, module)
 			end
 		end
 
-		if cons or module.consoleOptions then
+		if cons or module.menuOptions then
 			local zonename = type(module.zonename) == "table" and module.zonename[1] or module.zonename
 			local zone = zonename
 			if BZ:HasReverseTranslation(zonename) and L:HasTranslation(BZ:GetReverseTranslation(zonename)) then
@@ -867,8 +845,8 @@ function BigWigs:RegisterModule(name, module)
 			elseif L:HasTranslation(zonename) then
 				zone = L[zonename]
 			end
-			if not self.cmdtable.args[L["boss"]].args[zone] then
-				self.cmdtable.args[L["boss"]].args[zone] = {
+			if not self.menuTree.args[L["boss"]].args[zone] then
+				self.menuTree.args[L["boss"]].args[zone] = {
 					type = "group",
 					name = zonename,
 					desc = string.format(L["Options for bosses in %s."], zonename),
@@ -876,16 +854,16 @@ function BigWigs:RegisterModule(name, module)
 				}
 			end
 			if module.external then
-				self.cmdtable.args[L["extra"]].args[L2["cmd"]] = cons or module.consoleOptions
+				self.menuTree.args[L["extra"]].args[L2:HasTranslation("cmd") and L2["cmd"] or name] = cons or module.menuOptions
 			else
-				self.cmdtable.args[L["boss"]].args[zone].args[L2["cmd"]] = cons or module.consoleOptions
+				self.menuTree.args[L["boss"]].args[zone].args[L2:HasTranslation("cmd") and L2["cmd"] or name] = cons or module.menuOptions
 			end
 		end
-	elseif module.consoleOptions then
+	elseif module.menuOptions then
 		if module.external then
-			self.cmdtable.args[L["extra"]].args[module.consoleCmd or name] = cons or module.consoleOptions
+			self.menuTree.args[L["extra"]].args[module.menuKey or name] = cons or module.menuOptions
 		else
-			self.cmdtable.args[L["plugin"]].args[module.consoleCmd or name] = cons or module.consoleOptions
+			self.menuTree.args[L["plugin"]].args[module.menuKey or name] = cons or module.menuOptions
 		end
 	end
 
@@ -1120,8 +1098,8 @@ function BigWigs:AddLoDMenu( zonename )
 
 
 
-		if not self.cmdtable.args[L["boss"]].args[zone] then
-			self.cmdtable.args[L["boss"]].args[zone] = {
+		if not self.menuTree.args[L["boss"]].args[zone] then
+			self.menuTree.args[L["boss"]].args[zone] = {
 				type = "group",
 				name = zonename,
 				desc = string.format(L["Options for bosses in %s."], zonename),
@@ -1131,7 +1109,7 @@ function BigWigs:AddLoDMenu( zonename )
 		-- if zone == L["Other"] then
 		-- local zones = BigWigsLoD:GetZones()
 		-- zones = zones[L["Other"]]
-		-- self.cmdtable.args[L["boss"]].args[zone].args[L["Load"]] = {
+		-- self.menuTree.args[L["boss"]].args[zone].args[L["Load"]] = {
 		-- type = "execute",
 		-- name = L["Load All"],
 		-- desc = string.format( L["Load all %s modules."], zonename ),
@@ -1139,22 +1117,22 @@ function BigWigs:AddLoDMenu( zonename )
 		-- func = function()
 		-- for z, v in pairs( zones ) do
 		-- BigWigsLoD:LoadZone( z )
-		-- if self.cmdtable.args[L["boss"]].args[z] and self.cmdtable.args[L["boss"]].args[z].args[L["Load"]] then
-		-- self.cmdtable.args[L["boss"]].args[z].args[L["Load"]] = nil
+		-- if self.menuTree.args[L["boss"]].args[z] and self.menuTree.args[L["boss"]].args[z].args[L["Load"]] then
+		-- self.menuTree.args[L["boss"]].args[z].args[L["Load"]] = nil
 		-- end
 		-- end
-		-- self.cmdtable.args[L["boss"]].args[zone] = nil
+		-- self.menuTree.args[L["boss"]].args[zone] = nil
 		-- end
 		-- }
 		-- else
-		-- self.cmdtable.args[L["boss"]].args[zone].args[L["Load"]] = {
+		-- self.menuTree.args[L["boss"]].args[zone].args[L["Load"]] = {
 		-- type = "execute",
 		-- name = L["Load All"],
 		-- desc = string.format( L["Load all %s modules."], zonename ),
 		-- order = 1,
 		-- func = function()
 		-- BigWigsLoD:LoadZone( zonename )
-		-- self.cmdtable.args[L["boss"]].args[zone].args[L["Load"]] = nil
+		-- self.menuTree.args[L["boss"]].args[zone].args[L["Load"]] = nil
 		-- end
 		-- }
 		-- end

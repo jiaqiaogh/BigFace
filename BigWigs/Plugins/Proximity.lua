@@ -18,7 +18,7 @@ assert( BigWigs, "BigWigs not found!")
 --      Are you local?
 -----------------------------------------------------------------------
 
-local L = AceLibrary("AceLocale-2.2"):new("BigWigsProximity")
+local L = BigWigsNative.Locale:new("BigWigsProximity")
 
 local active = false
 local activeModule = nil -- The module we're currently tracking proximity for.
@@ -139,8 +139,8 @@ BigWigsProximity.defaultDB = {
 }
 --BigWigsProximity.external = true
 
-BigWigsProximity.consoleCmd = L["Proximity"]
-BigWigsProximity.consoleOptions = {
+BigWigsProximity.menuKey = L["Proximity"]
+BigWigsProximity.menuOptions = {
 	type = "group",
 	name = L["Proximity"],
 	desc = L["Options for the Proximity Display."],
@@ -230,7 +230,7 @@ function BigWigsProximity:OnRegister()
 end
 
 function BigWigsProximity:OnEnable()
-	self:RegisterEvent("Ace2_AddonDisabled")
+	self:RegisterEvent("BigWigs_ModuleDisabled")
 	self:RegisterEvent("BigWigs_ShowProximity")
 	self:RegisterEvent("BigWigs_HideProximity")
 	self:RegisterEvent("BigWigs_StartDebuffTrack")
@@ -274,7 +274,7 @@ function BigWigsProximity:BigWigs_HideProximity()
 	self:CloseProximity()
 end
 
-function BigWigsProximity:Ace2_AddonDisabled()
+function BigWigsProximity:BigWigs_ModuleDisabled()
 	self:BigWigs_HideProximity()
 end
 

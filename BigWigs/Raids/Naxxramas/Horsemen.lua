@@ -4,10 +4,10 @@
 ----------------------------------
 
 local module, L = BigWigs:ModuleDeclaration("The Four Horsemen", "Naxxramas")
-local thane = AceLibrary("Babble-Boss-2.2")["Thane Korth'azz"]
-local mograine = AceLibrary("Babble-Boss-2.2")["Highlord Mograine"]
-local zeliek = AceLibrary("Babble-Boss-2.2")["Sir Zeliek"]
-local blaumeux = AceLibrary("Babble-Boss-2.2")["Lady Blaumeux"]
+local thane = BigWigsNative.Boss["Thane Korth'azz"]
+local mograine = BigWigsNative.Boss["Highlord Mograine"]
+local zeliek = BigWigsNative.Boss["Sir Zeliek"]
+local blaumeux = BigWigsNative.Boss["Lady Blaumeux"]
 
 
 ----------------------------

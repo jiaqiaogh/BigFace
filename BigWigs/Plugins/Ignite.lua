@@ -11,8 +11,8 @@ assert( BigWigs, "BigWigs not found!")
 --      Are you local?
 -----------------------------------------------------------------------
 
-local L = AceLibrary("AceLocale-2.2"):new("BigWigsIgnite")
-local LC = AceLibrary("AceLocale-2.2"):new("BigWigs")
+local L = BigWigsNative.Locale:new("BigWigsIgnite")
+local LC = BigWigsNative.Locale:new("BigWigs")
 
 local frame = nil
 
@@ -125,8 +125,8 @@ BigWigsIgnite.threatString = ""
 BigWigsIgnite.seconds = nil
 BigWigsIgnite.target = nil
 
-BigWigsIgnite.consoleCmd = L["Ignite"]
-BigWigsIgnite.consoleOptions = {
+BigWigsIgnite.menuKey = L["Ignite"]
+BigWigsIgnite.menuOptions = {
 	type = "group",
 	name = L["Ignite"],
 	desc = L["Options for the ignite Display."],

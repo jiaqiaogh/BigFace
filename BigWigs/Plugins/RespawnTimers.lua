@@ -3,7 +3,7 @@
 ----------------------------------
 
 local name = "Respawn Timers"
-local L = AceLibrary("AceLocale-2.2"):new("BigWigs"..name)
+local L = BigWigsNative.Locale:new("BigWigs"..name)
 
 -- packNumber is basically just a counter for the mob types, so that when one
 -- mob of a type dies, its counter is increased by 1 so that we have some way of
@@ -143,8 +143,8 @@ BigWigsRespawnTimers.defaultDB = {
 	messages = false,
 }
 
-BigWigsRespawnTimers.consoleCmd = L["respawntimers"]
-BigWigsRespawnTimers.consoleOptions = {
+BigWigsRespawnTimers.menuKey = L["respawntimers"]
+BigWigsRespawnTimers.menuOptions = {
 	type = "group",
 	name = L["Respawn Timers"],
 	desc = L["Respawn timer bars and warnings for trash mobs."],
@@ -235,7 +235,7 @@ function BigWigsRespawnTimers:StartRespawnTimer(message, timer, icon, throttle)
 		if not icon then icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01" end
 		local text = string.format(L["Respawn: %s %d"], message, nextPack)
 		self:TriggerEvent("BigWigs_StartBar", self, text, timer, icon)
-		self:SetCandyBarOnClick("BigWigsBar "..text, function()
+		self:SetTimerOnClick("BigWigsBar "..text, function()
 			if IsControlKeyDown() then
 				self:TriggerEvent("BigWigs_StopBar", self, text)
 				self:CancelScheduledEvent("bwrt"..nextPack.."10secwarn")

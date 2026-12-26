@@ -9,7 +9,7 @@ assert( BigWigs, "BigWigs not found!")
 ------------------------------
 --      Are you local?      --
 ------------------------------
-local L = AceLibrary("AceLocale-2.2"):new("BigWigsFarclip")
+local L = BigWigsNative.Locale:new("BigWigsFarclip")
 local minFarclip = 177
 ----------------------------
 --      Localization      --
@@ -44,9 +44,9 @@ BigWigsFarclip.defaultDB = {
 	defaultFarclip = 777,
 	defaultSpellEffectLevel = 2,
 }
-BigWigsFarclip.consoleCmd = L["farclip"]
+BigWigsFarclip.menuKey = L["farclip"]
 
-BigWigsFarclip.consoleOptions = {
+BigWigsFarclip.menuOptions = {
 	type = "group",
 	name = L["Farclip"],
 	desc = L["Adjusts your Terrain Distance and Spell Detail Level inside Naxxramas to prevent freezes, fps drops and invisible textures for certain boss abilities."],
@@ -112,7 +112,7 @@ function BigWigsFarclip:ZONE_CHANGED_NEW_AREA()
 	self:DebugMessage(1)
 	if self.db.profile.active then
 		self:DebugMessage(2)
-		if AceLibrary("Babble-Zone-2.2")["Naxxramas"] == GetRealZoneText() then
+		if BigWigsNative.Zone["Naxxramas"] == GetRealZoneText() then
 			--self.db.profile.defaultFarclip = GetCVar("farclip")
 			SetCVar("farclip", minFarclip) -- http://wowwiki.wikia.com/wiki/CVar_farclip
 		else

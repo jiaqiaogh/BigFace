@@ -3,8 +3,8 @@
 ----------------------------------
 
 local module, L = BigWigs:ModuleDeclaration("Venom Stalker", "Naxxramas")
-local venomstalker = AceLibrary("Babble-Boss-2.2")["Venom Stalker"]
-local necrostalker = AceLibrary("Babble-Boss-2.2")["Necro Stalker"]
+local venomstalker = BigWigsNative.Boss["Venom Stalker"]
+local necrostalker = BigWigsNative.Boss["Necro Stalker"]
 
 ----------------------------
 --      Localization      --

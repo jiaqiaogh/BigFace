@@ -197,7 +197,7 @@ function module:CHAT_MSG_MONSTER_YELL(msg)
 	if string.find(msg, L["kill_trigger"]) then
 		BigWigs:Debug("yell kill trigger")
 		--if self.db.profile.bosskill then
-		--	self:Message(string.format(AceLibrary("AceLocale-2.2"):new("BigWigs")["%s has been defeated"], self:ToString()), "Bosskill", nil, "Victory")
+		--	self:Message(string.format(BigWigsNative.Locale:new("BigWigs")["%s has been defeated"], self:ToString()), "Bosskill", nil, "Victory")
 		--end
 		--self:TriggerEvent("BigWigs_RemoveRaidIcon")
 		--self.core:ToggleModuleActive(self, false)

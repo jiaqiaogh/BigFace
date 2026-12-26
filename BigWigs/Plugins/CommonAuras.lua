@@ -12,10 +12,10 @@
 ------------------------------
 
 local name = "Common Auras"
-local L = AceLibrary("AceLocale-2.2"):new("BigWigs"..name)
-local BS = AceLibrary("Babble-Spell-2.2")
+local L = BigWigsNative.Locale:new("BigWigs"..name)
+local BS = BigWigsNative.Spell
 
-local spellStatus = nil
+
 local lastTank = nil
 
 -- Use for detecting instant cast target (Fear Ward)
@@ -109,7 +109,7 @@ L:RegisterTranslations("frFR", function() return {
 --      Module              --
 ------------------------------
 
-BigWigsCommonAuras = BigWigs:NewModule(name, "AceHook-2.1")
+BigWigsCommonAuras = BigWigs:NewModule(name)
 BigWigsCommonAuras.synctoken = myname
 BigWigsCommonAuras.defaultDB = {
 	fearward = true,
@@ -122,8 +122,8 @@ BigWigsCommonAuras.defaultDB = {
 	broadcast = false,
 }
 
-BigWigsCommonAuras.consoleCmd = L["commonauras"]
-BigWigsCommonAuras.consoleOptions = {
+BigWigsCommonAuras.menuKey = L["commonauras"]
+BigWigsCommonAuras.menuOptions = {
 	type = "group",
 	name = L["Common Auras"],
 	desc = L["Gives timer bars and raid messages about common buffs and debuffs."],
@@ -197,23 +197,18 @@ function BigWigsCommonAuras:OnEnable()
 	local _, class = UnitClass("player")
 	local _, race = UnitRace("player")
 
-	if class == "WARRIOR" or class == "DRUID" then
-		self:RegisterEvent("SpellStatus_SpellCastInstant")
-		self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_BUFFS")
-	elseif class == "PRIEST" and race == "Dwarf" then
-		self:RegisterEvent("SpellStatus_SpellCastInstant")
-		--[[self:Hook("CastSpell")
-		self:Hook("CastSpellByName")
-		self:Hook("SpellTargetUnit")
-		self:Hook("SpellStopTargeting")
-		self:Hook("TargetUnit")
-		self:Hook("UseAction")
-		self:HookScript(WorldFrame,"OnMouseDown","BigWigsCommonAurasOnMouseDown")]]
-	elseif class == "MAGE" then
-		if not spellStatus then spellStatus = AceLibrary("SpellStatus-1.0") end
-		self:RegisterEvent("SpellStatus_SpellCastCastingFinish")
-		self:RegisterEvent("SpellStatus_SpellCastFailure")
-	end
+    if class=="WARRIOR" or class=="DRUID" or (class=="PRIEST" and race=="Dwarf") then
+        self:Hook("CastSpell")
+        self:Hook("CastSpellByName")
+        self:Hook("UseAction")
+        self:Hook("SpellTargetUnit")
+        self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_BUFFS")
+    elseif class=="MAGE" then
+        self:RegisterEvent("SPELLCAST_START")
+    end
+    self:RegisterEvent("SPELLCAST_STOP")
+    self:RegisterEvent("SPELLCAST_FAILED","CastFailed")
+    self:RegisterEvent("SPELLCAST_INTERRUPTED","CastFailed")
 
 	self:RegisterEvent("BigWigs_RecvSync")
 
@@ -243,28 +238,28 @@ function BigWigsCommonAuras:BigWigs_RecvSync( sync, rest, nick )
 		local spell = BS["Shield Wall"]
 		self:TriggerEvent("BigWigs_Message", string.format(L["used_cast"], nick, spell), "Yellow", not self.db.profile.broadcast, false)
 		self:TriggerEvent("BigWigs_StartBar", self, string.format(L["used_bar"], spell, nick), swTime, BS:GetSpellIcon(spell), "Yellow")
-		self:SetCandyBarOnClick("BigWigsBar "..string.format(L["used_bar"], spell, nick), function(name, button, extra) TargetByName(extra, true) end, nick )
+		self:SetTimerOnClick("BigWigsBar "..string.format(L["used_bar"], spell, nick), function(name, button, extra) TargetByName(extra, true) end, nick )
 	elseif self.db.profile.laststand and sync == "BWCALS" then
 		local spell = BS["Last Stand"]
 		self:TriggerEvent("BigWigs_Message", string.format(L["used_cast"], nick, spell), "Yellow", not self.db.profile.broadcast, false)
 		self:TriggerEvent("BigWigs_StartBar", self, string.format(L["used_bar"], spell, nick), 20, BS:GetSpellIcon(spell), "Yellow")
-		self:SetCandyBarOnClick("BigWigsBar "..string.format(L["used_bar"], spell, nick), function(name, button, extra) TargetByName(extra, true) end, nick )
+		self:SetTimerOnClick("BigWigsBar "..string.format(L["used_bar"], spell, nick), function(name, button, extra) TargetByName(extra, true) end, nick )
 	elseif self.db.profile.lifegivinggem and sync == "BWCALG" then
 		local spell = BS["Gift of Life"]
 		self:TriggerEvent("BigWigs_Message", string.format(L["used_cast"], nick, BS["Lifegiving Gem"]), "Yellow", not self.db.profile.broadcast, false)
 		self:TriggerEvent("BigWigs_StartBar", self, string.format(L["used_bar"], BS["Lifegiving Gem"], nick), 20, BS:GetSpellIcon(spell), "Yellow")
-		self:SetCandyBarOnClick("BigWigsBar "..string.format(L["used_bar"], BS["Lifegiving Gem"], nick), function(name, button, extra) TargetByName(extra, true) end, nick )
+		self:SetTimerOnClick("BigWigsBar "..string.format(L["used_bar"], BS["Lifegiving Gem"], nick), function(name, button, extra) TargetByName(extra, true) end, nick )
 	elseif self.db.profile.challengingshout and sync == "BWCACS" then
 		local spell = BS["Challenging Shout"]
 		self:TriggerEvent("BigWigs_Message", string.format(L["used_cast"], nick, spell), "Yellow", not self.db.profile.broadcast, false)
 		self:TriggerEvent("BigWigs_StartBar", self, string.format(L["used_bar"], spell, nick), 6, BS:GetSpellIcon(spell), "Yellow")
-		self:SetCandyBarOnClick("BigWigsBar "..string.format(L["used_bar"], spell, nick), function(name, button, extra) TargetByName(extra, true) end, nick )
+		self:SetTimerOnClick("BigWigsBar "..string.format(L["used_bar"], spell, nick), function(name, button, extra) TargetByName(extra, true) end, nick )
 		lastTank = nick
 	elseif self.db.profile.challengingroar and sync == "BWCACR" then
 		local spell = BS["Challenging Roar"]
 		self:TriggerEvent("BigWigs_Message", string.format(L["used_cast"], nick, spell), "Yellow", not self.db.profile.broadcast, false)
 		self:TriggerEvent("BigWigs_StartBar", self, string.format(L["used_bar"], spell, nick), 6, BS:GetSpellIcon(spell), "Yellow")
-		self:SetCandyBarOnClick("BigWigsBar "..string.format(L["used_bar"], spell, nick), function(name, button, extra) TargetByName(extra, true) end, nick )
+		self:SetTimerOnClick("BigWigsBar "..string.format(L["used_bar"], spell, nick), function(name, button, extra) TargetByName(extra, true) end, nick )
 		lastTank = nick
 	elseif self.db.profile.portal and sync == "BWCAP" and rest then
 		rest = BS:HasTranslation(rest) and BS:GetTranslation(rest) or rest
@@ -272,12 +267,12 @@ function BigWigsCommonAuras:BigWigs_RecvSync( sync, rest, nick )
 		if zone then
 			self:TriggerEvent("BigWigs_Message", string.format(L["portal_cast"], nick, zone), "Blue", not self.db.profile.broadcast, false)
 			self:TriggerEvent("BigWigs_StartBar", self, rest, 60, BS:GetSpellIcon(rest), "Blue")
-			--self:SetCandyBarOnClick("BigWigsBar "..string.format(L["portal_cast"], spell, nick), function(name, button, extra) TargetByName(extra, true) end, nick )
+			--self:SetTimerOnClick("BigWigsBar "..string.format(L["portal_cast"], spell, nick), function(name, button, extra) TargetByName(extra, true) end, nick )
 		end
 	end
 end
 
-function BigWigsCommonAuras:SpellStatus_SpellCastInstant(sId, sName, sRank, sFullName, sCastTime)
+function BigWigsCommonAuras:InstantCast(sName)
 	if sName == BS["Fear Ward"] then
 		local targetName = nil
 		if spellTarget then
@@ -318,100 +313,64 @@ function BigWigsCommonAuras:CHAT_MSG_SPELL_PERIODIC_SELF_BUFFS(msg)
 	end
 end
 
-function BigWigsCommonAuras:SpellStatus_SpellCastCastingFinish(sId, sName, sRank, sFullName, sCastTime)
-	if not string.find(sName, L["Portal"]) then return end
-	local name = BS:HasReverseTranslation(sName) and BS:GetReverseTranslation(sName) or sName
-	self:ScheduleEvent("bwcaspellcast", self.SpellCast, 0.3, self, name)
+-- 1.12 does not pass the instant spell name to SPELLCAST_STOP.
+-- Record only the spells used by this module, then wait for cast confirmation.
+local watched={}
+for _,key in ipairs({"Fear Ward","Shield Wall","Last Stand","Challenging Shout","Challenging Roar"}) do
+    watched[BS[key]]=true
 end
-
-function BigWigsCommonAuras:SpellStatus_SpellCastFailure(sId, sName, sRank, sFullName, isActiveSpell, UIEM_Message, CMSFLP_SpellName, CMSFLP_Message)
-	-- do nothing if we are casting a spell but the error doesn't consern that spell, thanks Iceroth.
-	if (spellStatus:IsCastingOrChanneling() and not spellStatus:IsActiveSpell(sId, sName)) then
-		return
-	end
-	if self:IsEventScheduled("bwcaspellcast") then
-		self:CancelScheduledEvent("bwcaspellcast")
-	end
+local function remember(name,onSelf)
+    spellCasting=nil
+    spellTarget=nil
+    if not name then return end
+    name=string.gsub(name,"%s*%b()$","")
+    if not watched[name] then return end
+    spellCasting=name
+    if onSelf then spellTarget=UnitName("player") end
 end
-
-function BigWigsCommonAuras:SpellCast(sName)
-	self:TriggerEvent("BigWigs_SendSync", "BWCAP "..sName)
+function BigWigsCommonAuras:CastSpell(id,book,onSelf)
+    remember(GetSpellName(id,book),onSelf)
+    return self.hooks.CastSpell(id,book,onSelf)
 end
-
-
-------------------------------
---      Hooks               --
-------------------------------
---[[
-function BigWigsCommonAuras:UseAction(a1, a2, a3)
-self.hooks["UseAction"](a1, a2, a3)
-if GetActionText(a1) then return end
-if SpellIsTargeting() then return
-elseif a3 then
-spellTarget = UnitName("player")
-elseif UnitExists("target") then
-spellTarget = UnitName("target")
+function BigWigsCommonAuras:CastSpellByName(name,onSelf)
+    remember(name,onSelf)
+    return self.hooks.CastSpellByName(name,onSelf)
 end
+local actionTip
+function BigWigsCommonAuras:UseAction(slot,checkCursor,onSelf)
+    if not actionTip then actionTip=CreateFrame("GameTooltip","BigWigsActionScan",UIParent,"GameTooltipTemplate") end
+    actionTip:SetOwner(UIParent,"ANCHOR_NONE")
+    actionTip:ClearLines()
+    actionTip:SetAction(slot)
+    remember(BigWigsActionScanTextLeft1:GetText(),onSelf)
+    actionTip:Hide()
+    return self.hooks.UseAction(slot,checkCursor,onSelf)
 end
-
-function BigWigsCommonAuras:BigWigsCommonAurasOnMouseDown()
-if UnitName("mouseover") then
-spellTarget = UnitName("mouseover")
-elseif GameTooltipTextLeft1:IsVisible() then
-local _, _, name = string.find(GameTooltipTextLeft1:GetText(), "^Corpse of (.+)$")
-if name then
-spellTarget = name
+function BigWigsCommonAuras:SpellTargetUnit(unit)
+    if spellCasting then spellTarget=UnitName(unit) end
+    return self.hooks.SpellTargetUnit(unit)
 end
+function BigWigsCommonAuras:SPELLCAST_START(name)
+    spellCasting=name
 end
-self.hooks[WorldFrame]["OnMouseDown"]()
+function BigWigsCommonAuras:SPELLCAST_STOP()
+    local name=spellCasting
+    spellCasting=nil
+    if not name then return end
+    if watched[name] then self:InstantCast(name)
+    elseif string.find(name,L["Portal"]) then
+        self:ScheduleEvent("bwcaspellcast",self.SpellCast,.3,self,BS:GetReverseTranslation(name))
+    end
+    spellTarget=nil
 end
-
-function BigWigsCommonAuras:CastSpell(spellId, spellbookTabNum)
-self.hooks["CastSpell"](spellId, spellbookTabNum)
-if UnitExists("target") then
-spellTarget = UnitName("target")
+function BigWigsCommonAuras:CastFailed()
+    spellCasting=nil
+    spellTarget=nil
+    self:CancelScheduledEvent("bwcaspellcast")
 end
-spellCasting = true
+function BigWigsCommonAuras:SpellCast(name)
+    self:TriggerEvent("BigWigs_SendSync","BWCAP "..name)
 end
-
-function BigWigsCommonAuras:CastSpellByName(a1, a2)
-self.hooks["CastSpellByName"](a1, a2)
-if a1 then
-spellCasting = true
-if not SpellIsTargeting() then
-spellTarget = UnitName("target")
-end
-end
-end
-
-function BigWigsCommonAuras:SpellTargetUnit(a1)
-local shallTargetUnit
-if SpellIsTargeting() then
-shallTargetUnit = true
-end
-self.hooks["SpellTargetUnit"](a1)
-if shallTargetUnit and spellCasting and not SpellIsTargeting() then
-spellTarget = UnitName(a1)
-end
-end
-
-
-function BigWigsCommonAuras:SpellStopTargeting()
-self.hooks["SpellStopTargeting"]()
-spellCasting = nil
-spellTarget = nil
-end
-
-function BigWigsCommonAuras:TargetUnit(a1)
-self.hooks["TargetUnit"](a1)
-if spellCasting and UnitExists(a1) then
-spellTarget = UnitName(a1)
-end
-end]]
-
-------------------------------
---      Macro               --
-------------------------------
 
 function BWCATargetLastTank()
 	if not lastTank then return end

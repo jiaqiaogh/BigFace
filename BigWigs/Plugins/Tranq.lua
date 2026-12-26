@@ -5,7 +5,7 @@ assert(BigWigs, "BigWigs not found!")
 --      Localization      --
 ----------------------------
 
-local L = AceLibrary("AceLocale-2.2"):new("BigWigsTranq")
+local L = BigWigsNative.Locale:new("BigWigsTranq")
 
 L:RegisterTranslations("enUS", function() return {
 	CHAT_MSG_SPELL_SELF_BUFF = "You fail to dispel (.+)'s Frenzy.",
@@ -87,8 +87,8 @@ BigWigsTranq.defaults = {
 	bars = true,
 }
 BigWigsTranq.external = true
-BigWigsTranq.consoleCmd = L["Tranq"]
-BigWigsTranq.consoleOptions = {
+BigWigsTranq.menuKey = L["Tranq"]
+BigWigsTranq.menuOptions = {
 	type = "group",
 	name = L["Tranq"],
 	desc = L["Options for the tranq module."],
@@ -156,7 +156,7 @@ end
 
 function BigWigsTranq:BigWigs_TranqFail(unitname)
 	if self.db.profile.bars then
-		self:SetCandyBarColor(string.format(L["Tranq - %s"], unitname), "Red")
+		self:SetTimerColor(string.format(L["Tranq - %s"], unitname), "Red")
 		self:TriggerEvent("BigWigs_Message", format(L["%s's Tranq failed!"], unitname), "Important", nil, "Alarm")
 	end
 end

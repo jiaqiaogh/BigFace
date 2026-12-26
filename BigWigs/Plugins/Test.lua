@@ -3,7 +3,7 @@
 --      Are you local?      --
 ------------------------------
 
-local L = AceLibrary("AceLocale-2.2"):new("BigWigsTest")
+local L = BigWigsNative.Locale:new("BigWigsTest")
 
 ----------------------------
 --      Localization      --
@@ -58,8 +58,8 @@ L:RegisterTranslations("deDE", function() return {
 BigWigsTest = BigWigs:NewModule(L["Test"])
 BigWigsTest.revision = 20003
 
-BigWigsTest.consoleCmd = L["test"]
-BigWigsTest.consoleOptions = {
+BigWigsTest.menuKey = L["test"]
+BigWigsTest.menuOptions = {
 	type = "group",
 	name = L["Test"],
 	desc = L["Options for testing."],

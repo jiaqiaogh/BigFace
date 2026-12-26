@@ -14,9 +14,9 @@
 ------------------------------
 
 local myname = "教官拉苏维奥斯助手"
-local L = AceLibrary("AceLocale-2.2"):new("BigWigs"..myname)
-local boss = AceLibrary("Babble-Boss-2.2")["Instructor Razuvious"]
-local understudy = AceLibrary("Babble-Boss-2.2")["Deathknight Understudy"]
+local L = BigWigsNative.Locale:new("BigWigs"..myname)
+local boss = BigWigsNative.Boss["Instructor Razuvious"]
+local understudy = BigWigsNative.Boss["Deathknight Understudy"]
 
 local times = nil
 
@@ -208,7 +208,7 @@ L:RegisterTranslations("deDE", function() return {
 
 BigWigsRazuviousAssistant = BigWigs:NewModule(myname)
 BigWigsRazuviousAssistant.synctoken = myname
-BigWigsRazuviousAssistant.zonename = AceLibrary("Babble-Zone-2.2")["Naxxramas"]
+BigWigsRazuviousAssistant.zonename = BigWigsNative.Zone["Naxxramas"]
 BigWigsRazuviousAssistant.enabletrigger = { boss }
 BigWigsRazuviousAssistant.toggleoptions = { "broadcast", "debuff", "taunt" }
 BigWigsRazuviousAssistant.revision = tonumber(string.sub("$Revision: 17256 $", 12, -3))
@@ -221,7 +221,7 @@ BigWigsRazuviousAssistant.external = true
 function BigWigsRazuviousAssistant:OnEnable()
 	times = {}
 
-	self:RegisterEvent("SpecialEvents_UnitDebuffGained")
+	self:RegisterEvent("BigWigs_DebuffGained")
 
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE")
 	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH")
@@ -268,7 +268,7 @@ function BigWigsRazuviousAssistant:CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE(msg)
 	end
 end
 
-function BigWigsRazuviousAssistant:SpecialEvents_UnitDebuffGained(unitid, debuffName, applications, debuffType, texture)
+function BigWigsRazuviousAssistant:BigWigs_DebuffGained(unitid, debuffName, applications, debuffType, texture)
 	if self.db.profile.debuff and debuffName == L["mindexhaustion"] and UnitName(unitid) == understudy then
 		local iconName, iconIndex = self:GetRaidIconName(unitid)
 

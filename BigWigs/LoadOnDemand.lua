@@ -2,8 +2,8 @@
 --      Are you local?      --
 ------------------------------
 
-local LC = AceLibrary("AceLocale-2.2"):new("BigWigs")
-local BZ = AceLibrary("Babble-Zone-2.2")
+local LC = BigWigsNative.Locale:new("BigWigs")
+local BZ = BigWigsNative.Zone
 
 local withcore = {}
 local inzone = {}
@@ -31,7 +31,7 @@ end
 --    Addon Declaration     --
 ------------------------------
 
-BigWigsLoD = AceLibrary("AceAddon-2.0"):new("AceEvent-2.0")
+BigWigsLoD = BigWigsNative.Loader
 
 ------------------------------
 --      Initialization      --
@@ -50,11 +50,7 @@ function BigWigsLoD:OnEnable()
 	self:RegisterEvent("BigWigs_JoinedGroup")
 	self:RegisterEvent("BigWigs_LeftGroup")
 
-	if AceLibrary("AceEvent-2.0"):IsFullyInitialized() then
-		self:ZONE_CHANGED_NEW_AREA()
-	else
-		self:RegisterEvent("AceEvent_FullyInitialized", "ZONE_CHANGED_NEW_AREA")
-	end
+	self:ZONE_CHANGED_NEW_AREA()
 end
 
 ------------------------------

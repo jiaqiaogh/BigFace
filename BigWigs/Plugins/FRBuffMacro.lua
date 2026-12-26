@@ -49,5 +49,4 @@ local function BuffFireResist()
 	end
 end
 
-SLASH_FRBUFF1 = "/frbuff"
-SlashCmdList["FRBUFF"] = BuffFireResist
+BigWigs.menuTree.args.fireResist = { type="execute", name="施放抵抗火焰", func=BuffFireResist }

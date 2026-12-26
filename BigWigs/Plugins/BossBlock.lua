@@ -3,7 +3,7 @@
 --      Localization      --
 ----------------------------
 
-local L = AceLibrary("AceLocale-2.2"):new("BigWigsBossBlock")
+local L = BigWigsNative.Locale:new("BigWigsBossBlock")
 
 L:RegisterTranslations("enUS", function() return {
 	["BossBlock"] = true,
@@ -253,7 +253,7 @@ local blockstrings = {
 --      Module Declaration      --
 ----------------------------------
 
-BigWigsBossBlock = BigWigs:NewModule("BossBlock", "AceHook-2.1")
+BigWigsBossBlock = BigWigs:NewModule("BossBlock")
 BigWigsBossBlock.defaultDB = {
 	hideraidwarnchat = true,
 	hideraidwarn = true,
@@ -261,8 +261,8 @@ BigWigsBossBlock.defaultDB = {
 	hideraidchat = true,
 	hidetells = true,
 }
-BigWigsBossBlock.consoleCmd = "block"
-BigWigsBossBlock.consoleOptions = {
+BigWigsBossBlock.menuKey = "block"
+BigWigsBossBlock.menuOptions = {
 	type = "group",
 	name = L["BossBlock"],
 	desc = L["Suppress bossmod chat from other players."],

@@ -178,8 +178,8 @@ L:RegisterTranslations("deDE", function() return {
 
 -- module variables
 module.revision = 20014 -- To be overridden by the module!
-local eyeofcthun = AceLibrary("Babble-Boss-2.2")["Eye of C'Thun"]
-local cthun = AceLibrary("Babble-Boss-2.2")["C'Thun"]
+local eyeofcthun = BigWigsNative.Boss["Eye of C'Thun"]
+local cthun = BigWigsNative.Boss["C'Thun"]
 module.enabletrigger = {eyeofcthun, cthun} -- string or table {boss, add1, add2}
 --module.wipemobs = { L["add_name"] } -- adds which will be considered in CheckForEngage
 module.toggleoptions = {"rape", -1, "tentacle", "glare", "group", -1, "giant", "acid", "weakened", "sound", -1, "bosskill"}
@@ -251,8 +251,8 @@ local doCheckForWipe = false
 local eyeTarget = nil
 
 --Tablet (Proximity, Stomach, FleshTentacleHP). Basically CThunAssist baked into this mod.
-local tablet = AceLibrary("Tablet-2.0")
-local paintchips = AceLibrary("PaintChips-2.0")
+local panels = BigWigsNative.Panels
+local paintchips = BigWigsNative.Colors
 local roster = nil
 local lastplayed = 0
 local playername = nil
@@ -312,7 +312,7 @@ function module:OnEngage()
 	self:CThunStart()
 	
 	--tablet
-	if not roster then roster = AceLibrary("RosterLib-2.0") end
+	if not roster then roster = BigWigsNative.Raid end
 	self:ShowTablet()
 end
 
@@ -649,10 +649,10 @@ end
 ------------------------------
 
 function module:OnTooltipUpdate()
-	if not tablet:IsRegistered("BigWigsCthunAssist") then return end
+	if not panels:IsRegistered("BigWigsCthunAssist") then return end
 	
 	-- build tablet
-	local cat_proximity = tablet:AddCategory(
+	local cat_proximity = panels:AddCategory(
 		'columns', 1,
 		'text', L["text_tooClose"],
 		'justify', "CENTER",
@@ -662,19 +662,19 @@ function module:OnTooltipUpdate()
 	local cat_tentacleHeader
 	local cat_tentacle
 	if phase2started then
-		cat_stomach = tablet:AddCategory(
+		cat_stomach = panels:AddCategory(
 			'columns', 1,
 			'text', L["text_inStomach"],
 			'justify', "CENTER",
 			'child_justify', "CENTER"
 		)
-		cat_tentacleHeader = tablet:AddCategory(
+		cat_tentacleHeader = panels:AddCategory(
 			'columns', 1,
 			'text', L["text_stomachTentacles"],
 			'justify', "CENTER",
 			'showWithoutChildren', true
 		)
-		cat_tentacle = tablet:AddCategory(
+		cat_tentacle = panels:AddCategory(
 			'columns', isWeakened and 1 or 2,
 			'child_justify', "CENTER",
 			'hideBlankLine', true
@@ -770,11 +770,11 @@ function module:OnTooltipUpdate()
 end
 
 function module:ShowTablet()
-	if not tablet:IsRegistered("BigWigsCthunAssist") then
-		tablet:Register("BigWigsCthunAssist",
+	if not panels:IsRegistered("BigWigsCthunAssist") then
+		panels:Register("BigWigsCthunAssist",
 			"children",
 				function()
-					tablet:SetTitle(L["Big Wigs Cthun Assist"])
+					panels:SetTitle(L["Big Wigs Cthun Assist"])
 					self:OnTooltipUpdate()
 				end,
 			"clickable", true,
@@ -785,16 +785,16 @@ function module:ShowTablet()
 	end
 	
 	if not self:IsEventScheduled("bwcthunassistupdate") then
-		self:ScheduleRepeatingEvent("bwcthunassistupdate", function() tablet:Refresh("BigWigsCthunAssist") end, .1)
+		self:ScheduleRepeatingEvent("bwcthunassistupdate", function() panels:Refresh("BigWigsCthunAssist") end, .1)
 	end
 	
-	if tablet:IsAttached("BigWigsCthunAssist") then
-		tablet:Detach("BigWigsCthunAssist")
+	if panels:IsAttached("BigWigsCthunAssist") then
+		panels:Detach("BigWigsCthunAssist")
 	end
 end
 
 function module:HideTablet()
-	if not tablet:IsRegistered("BigWigsCthunAssist") then return end
+	if not panels:IsRegistered("BigWigsCthunAssist") then return end
 	self:CancelScheduledEvent("bwcthunassistupdate")
-	tablet:Attach("BigWigsCthunAssist")
+	panels:Attach("BigWigsCthunAssist")
 end

@@ -5,7 +5,7 @@
 ----------------------------------
 
 local module, L = BigWigs:ModuleDeclaration("General Rajaxx", "Ruins of Ahn'Qiraj")
-local andorov = AceLibrary("Babble-Boss-2.2")["Lieutenant General Andorov"]
+local andorov = BigWigsNative.Boss["Lieutenant General Andorov"]
 
 
 ----------------------------

@@ -16,7 +16,7 @@
 --      Are you local?      --
 ------------------------------
 
-local L = AceLibrary("AceLocale-2.2"):new("BigWigsAFKick")
+local L = BigWigsNative.Locale:new("BigWigsAFKick")
 local lastAFKickRequest = nil
 
 
@@ -55,7 +55,7 @@ end)
 BigWigsAFKick = BigWigs:NewModule("AFKick")
 BigWigsAFKick.external = true
 
-BigWigsAFKick.consoleOptions = {
+BigWigsAFKick.menuOptions = {
 	type = "group",
 	name = L["AFKick"],
 	desc = L["Allows you to logout other players that are AFK. The player has 20s to react and cancel the request."],

@@ -1,10 +1,10 @@
 assert(BigWigs, "BigWigs not found!")
 
 local BWL = nil
-local BZ = AceLibrary("Babble-Zone-2.2")
-local L = AceLibrary("AceLocale-2.2"):new("BigWigsVersionQuery")
-local tablet = AceLibrary("Tablet-2.0")
-local dewdrop = AceLibrary("Dewdrop-2.0")
+local BZ = BigWigsNative.Zone
+local L = BigWigsNative.Locale:new("BigWigsVersionQuery")
+local panels = BigWigsNative.Panels
+local nativeMenu = BigWigsNative.Menu
 
 local COLOR_GREEN = "00ff00"
 local COLOR_RED = "ff0000"
@@ -100,8 +100,8 @@ BigWigsVersionQuery = BigWigs:NewModule("Version Query")
 BigWigsVersionQuery.defaultDB = {
 	popup = true,
 }
-BigWigsVersionQuery.consoleCmd = L["versionquery"]
-BigWigsVersionQuery.consoleOptions = {
+BigWigsVersionQuery.menuKey = L["versionquery"]
+BigWigsVersionQuery.menuOptions = {
 	type = "group",
 	name = L["Version Query"],
 	desc = L["Commands for querying the raid for Big Wigs versions."],
@@ -161,7 +161,7 @@ function BigWigsVersionQuery:OnEnable()
 	self.OutOfDateShown = false
 	isInitialQuery = true -- reset after /console reloadui
 
-	BWL = AceLibrary("AceLocale-2.2"):new("BigWigs")
+	BWL = BigWigsNative.Locale:new("BigWigs")
 
 	self:RegisterEvent("BigWigs_RecvSync")
 	self:TriggerEvent("BigWigs_ThrottleSync", "BWVQ", 0)
@@ -195,42 +195,42 @@ end
 ------------------------------
 
 function BigWigsVersionQuery:UpdateTablet()
-	if not tablet:IsRegistered("BigWigs_VersionQuery") then
-		tablet:Register("BigWigs_VersionQuery",
-			"children", function() tablet:SetTitle(L["Big Wigs Version Query"])
+	if not panels:IsRegistered("BigWigs_VersionQuery") then
+		panels:Register("BigWigs_VersionQuery",
+			"children", function() panels:SetTitle(L["Big Wigs Version Query"])
 				self:OnTooltipUpdate() end,
 			"clickable", true,
 			"showTitleWhenDetached", true,
 			"showHintWhenDetached", true,
 			"cantAttach", true,
 			"menu", function()
-				dewdrop:AddLine(
+				nativeMenu:AddLine(
 					"text", L["BigWigs"],
 					"tooltipTitle", L["BigWigs"],
 					"tooltipText", L["Runs a version query on the BigWigs core."],
 					"func", function() self:QueryVersion("BigWigs") end)
-				dewdrop:AddLine(
+				nativeMenu:AddLine(
 					"text", L["Current zone"],
 					"tooltipTitle", L["Current zone"],
 					"tooltipText", L["Runs a version query on your current zone."],
 					"func", function() self:QueryVersion() end)
-				dewdrop:AddLine(
+				nativeMenu:AddLine(
 					"text", L["Notify old versions"],
 					"tooltipTitle", L["Notify old versions"],
 					"tooltipText", L["List people with old versions to raid chat."],
 					"func", function() self:NotifyOldVersions() end)
-				dewdrop:AddLine(
+				nativeMenu:AddLine(
 					"text", L["Close window"],
 					"tooltipTitle", L["Close window"],
 					"tooltipText", L["Closes the version query window."],
-					"func", function() tablet:Attach("BigWigs_VersionQuery"); dewdrop:Close() end)
+					"func", function() panels:Attach("BigWigs_VersionQuery"); nativeMenu:Close() end)
 			end
 		)
 	end
-	if tablet:IsAttached("BigWigs_VersionQuery") then
-		tablet:Detach("BigWigs_VersionQuery")
+	if panels:IsAttached("BigWigs_VersionQuery") then
+		panels:Detach("BigWigs_VersionQuery")
 	else
-		tablet:Refresh("BigWigs_VersionQuery")
+		panels:Refresh("BigWigs_VersionQuery")
 	end
 end
 
@@ -306,19 +306,19 @@ function BigWigsVersionQuery:NotifyOldVersions()
 end
 
 function BigWigsVersionQuery:OnTooltipUpdate()
-	local zoneCat = tablet:AddCategory(
+	local zoneCat = panels:AddCategory(
 		"columns", 1,
 		"text", L["Zone"],
 		"child_justify1", "LEFT"
 	)
 	zoneCat:AddLine("text", self.currentZone)
-	local playerscat = tablet:AddCategory(
+	local playerscat = panels:AddCategory(
 		"columns", 1,
 		"text", L["Nr Replies"],
 		"child_justify1", "LEFT"
 	)
 	playerscat:AddLine("text", self.responses)
-	local cat = tablet:AddCategory(
+	local cat = panels:AddCategory(
 		"columns", 2,
 		"text", L["Player"],
 		"text2", L["Version"],
@@ -344,7 +344,7 @@ function BigWigsVersionQuery:OnTooltipUpdate()
 		end
 	end
 
-	tablet:SetHint(L["Green versions are newer than yours, red are older, and white are the same."])
+	panels:SetHint(L["Green versions are newer than yours, red are older, and white are the same."])
 end
 
 function BigWigsVersionQuery:QueryVersionAndShowWindow(zone)
@@ -360,7 +360,7 @@ function BigWigsVersionQuery:QueryVersion(zone)
 	-- If this is a shorthand zone, convert it to enUS full.
 	-- Also, if this is a shorthand, we can't really know if the user is enUS or not.
 
-	if not BWL then BWL = AceLibrary("AceLocale-2.2"):new("BigWigs") end
+	if not BWL then BWL = BigWigsNative.Locale:new("BigWigs") end
 	if BWL ~= nil and zone ~= nil and type(zone) == "string" and BWL:HasReverseTranslation(zone) then
 		zone = BWL:GetReverseTranslation(zone)
 		-- If there is a translation for this to GetLocale(), get it, so we can

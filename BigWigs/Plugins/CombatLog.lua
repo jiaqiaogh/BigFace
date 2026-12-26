@@ -6,7 +6,7 @@ assert( BigWigs, "BigWigs not found!")
 --      Are you local?      --
 ------------------------------
 
-local L = AceLibrary("AceLocale-2.2"):new("BigWigsCombatLog")
+local L = BigWigsNative.Locale:new("BigWigsCombatLog")
 
 
 ----------------------------
@@ -43,9 +43,9 @@ BigWigsCombatLog.defaultDB = {
 	filterLog = {},
 	active = false,
 }
-BigWigsCombatLog.consoleCmd = L["combatlog"]
+BigWigsCombatLog.menuKey = L["combatlog"]
 
-BigWigsCombatLog.consoleOptions = {
+BigWigsCombatLog.menuOptions = {
 	type = "group",
 	name = L["CombatLog"],
 	desc = L["Plugin options"],

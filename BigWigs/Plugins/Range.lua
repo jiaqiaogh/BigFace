@@ -5,7 +5,7 @@ assert(BigWigs, "BigWigs not found!")
 --      Are you local?      --
 ------------------------------
 
-local L = AceLibrary("AceLocale-2.2"):new("BigWigsRange")
+local L = BigWigsNative.Locale:new("BigWigsRange")
 
 
 ----------------------------
@@ -161,8 +161,8 @@ L:RegisterTranslations("frFR", function() return {
 ----------------------------------
 
 BigWigsRange = BigWigs:NewModule(L["Range"])
-BigWigsRange.consoleCmd = L["range"]
-BigWigsRange.consoleOptions = {
+BigWigsRange.menuKey = L["range"]
+BigWigsRange.menuOptions = {
 	type = "group",
 	name = L["Range"],
 	desc = L["Options for the combat log's range."],

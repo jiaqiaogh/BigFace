@@ -173,7 +173,7 @@ L:RegisterTranslations("deDE", function() return {
 ---------------------------------
 
 -- module variables
-local controller = AceLibrary("Babble-Boss-2.2")["Grethok the Controller"]
+local controller = BigWigsNative.Boss["Grethok the Controller"]
 module.revision = 20007 -- To be overridden by the module!
 module.enabletrigger = {module.translatedName, controller} -- string or table {boss, add1, add2}
 --module.wipemobs = { L["add_name"] } -- adds which will be considered in CheckForEngage
@@ -342,11 +342,11 @@ function module:Events(msg)
 		if msg == L["mindcontrolyou_trigger"] then
 			self:Message(L["mindcontrol_message_you"], "Important")
 			self:Bar(string.format(L["mindcontrol_bar"], UnitName("player")), timer.mc, "Spell_Shadow_ShadowWordDominate", true, "black")
-			self:SetCandyBarOnClick("BigWigsBar "..string.format(L["mindcontrol_bar"], UnitName("player")), function(name, button, extra) TargetByName(extra, true) end, UnitName("player"))
+			self:SetTimerOnClick("BigWigsBar "..string.format(L["mindcontrol_bar"], UnitName("player")), function(name, button, extra) TargetByName(extra, true) end, UnitName("player"))
 		elseif mcother then
 			self:Message(string.format(L["mindcontrol_message"], mcother), "Important")
 			self:Bar(string.format(L["mindcontrol_bar"], mcother), timer.mc, "Spell_Shadow_ShadowWordDominate", true, "black")
-			self:SetCandyBarOnClick("BigWigsBar "..string.format(L["mindcontrol_bar"], mcother), function(name, button, extra) TargetByName(extra, true) end, mcother)
+			self:SetTimerOnClick("BigWigsBar "..string.format(L["mindcontrol_bar"], mcother), function(name, button, extra) TargetByName(extra, true) end, mcother)
 		elseif string.find(msg, L["mindcontrolyouend_trigger"]) then
 			self:RemoveBar(string.format(L["mindcontrol_bar"], UnitName("player")))
 		elseif mcotherend then
@@ -358,11 +358,11 @@ function module:Events(msg)
 		if msg == L["polymorphyou_trigger"] then
 			self:Message(L["polymorph_message_you"], "Important")
 			self:Bar(string.format(L["polymorph_bar"], UnitName("player")), timer.polymorph, "Spell_Nature_Brilliance", true, "cyan")
-			self:SetCandyBarOnClick("BigWigsBar "..string.format(L["polymorph_bar"], UnitName("player")), function(name, button, extra) TargetByName(extra, true) end, UnitName("player"))
+			self:SetTimerOnClick("BigWigsBar "..string.format(L["polymorph_bar"], UnitName("player")), function(name, button, extra) TargetByName(extra, true) end, UnitName("player"))
 		elseif polyother then
 			self:Message(string.format(L["polymorph_message"], polyother), "Important")
 			self:Bar(string.format(L["polymorph_bar"], polyother), timer.polymorph, "Spell_Nature_Brilliance", true, "cyan")
-			self:SetCandyBarOnClick("BigWigsBar "..string.format(L["polymorph_bar"], polyother), function(name, button, extra) TargetByName(extra, true) end, polyother)
+			self:SetTimerOnClick("BigWigsBar "..string.format(L["polymorph_bar"], polyother), function(name, button, extra) TargetByName(extra, true) end, polyother)
 		elseif msg == L["polymorphyouend_trigger"] then
 			self:RemoveBar(string.format(L["polymorph_bar"], UnitName("player")))
 		elseif polyotherend then
@@ -453,7 +453,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 				self:RemoveBar(string.format(L["orb_bar"], self.previousorb))
 			end
 			self:Bar(string.format(L["orb_bar"], rest), timer.orb, icon.orb, true, "white")
-			self:SetCandyBarOnClick("BigWigsBar "..string.format(L["orb_bar"], rest), function(name, button, extra) TargetByName(extra, true) end, rest)
+			self:SetTimerOnClick("BigWigsBar "..string.format(L["orb_bar"], rest), function(name, button, extra) TargetByName(extra, true) end, rest)
 		end
 		self:ScheduleEvent("orbcontrol_check", self.OrbControlCheck, 0.5, self)
 		self.previousorb = rest

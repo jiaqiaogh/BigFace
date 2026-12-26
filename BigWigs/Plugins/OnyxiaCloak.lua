@@ -9,7 +9,7 @@ assert( BigWigs, "BigWigs not found!")
 ------------------------------
 --      Are you local?      --
 ------------------------------
-local L = AceLibrary("AceLocale-2.2"):new("BigWigsOnyxiaCloak")
+local L = BigWigsNative.Locale:new("BigWigsOnyxiaCloak")
 
 ----------------------------
 --      Localization      --
@@ -52,9 +52,9 @@ BigWigsOnyxiaCloak.defaultDB = {
     active = true,
 	defaultCloak = nil,
 }
-BigWigsOnyxiaCloak.consoleCmd = L["onyxiaCloak"]
+BigWigsOnyxiaCloak.menuKey = L["onyxiaCloak"]
 
-BigWigsOnyxiaCloak.consoleOptions = {
+BigWigsOnyxiaCloak.menuOptions = {
 	type = "group",
 	name = L["Onyxia Scale Cloak"],
  	desc = L["Equips Onyxia Scale Cloak when you enter Nefarians Lair and switches back when you leave the area again."],
@@ -200,7 +200,7 @@ end
 function BigWigsOnyxiaCloak:ZONE_CHANGED_INDOORS()
 	BigWigs:DebugMessage("ZONE_CHANGED_INDOORS [" .. GetSubZoneText() .. "]")
 	if self.db.profile.active then
-        --if AceLibrary("Babble-Zone-2.2")["Nefarians Lair"] == GetSubZoneText() then -- some wierd bug??
+        --if BigWigsNative.Zone["Nefarians Lair"] == GetSubZoneText() then -- some wierd bug??
  		if (GetLocale() == "enUS" and string.find(GetSubZoneText(), "Nefarian.*Lair")) 
  			or (L["Nefarians Lair"] == GetSubZoneText())
  		then

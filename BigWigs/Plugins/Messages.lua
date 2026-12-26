@@ -5,8 +5,8 @@ assert(BigWigs, "BigWigs not found!")
 --      Are you local?      --
 ------------------------------
 
-local L = AceLibrary("AceLocale-2.2"):new("BigWigsMessages")
-local paint = AceLibrary("PaintChips-2.0")
+local L = BigWigsNative.Locale:new("BigWigsMessages")
+local paint = BigWigsNative.Colors
 
 ----------------------------
 --      Localization      --
@@ -116,8 +116,8 @@ BigWigsMessages.defaultDB = {
 	usecolors = true,
 	scale = 1.0,
 }
-BigWigsMessages.consoleCmd = L["msg"]
-BigWigsMessages.consoleOptions = {
+BigWigsMessages.menuKey = L["msg"]
+BigWigsMessages.menuOptions = {
 	type = "group",
 	name = L["Messages"],
 	desc = L["Options for the message frame."],
@@ -171,15 +171,15 @@ BigWigsMessages.consoleOptions = {
 ------------------------------
 
 if MikSBT then
-	table.insert(BigWigsMessages.consoleOptions.args[L["display"]].validate, L["Mik's Scrolling Battle Text"])
+	table.insert(BigWigsMessages.menuOptions.args[L["display"]].validate, L["Mik's Scrolling Battle Text"])
 end
 
 if SCT_Display_Message or ( SCT and SCT.DisplayMessage ) then
-	table.insert(BigWigsMessages.consoleOptions.args[L["display"]].validate, L["Scrolling Combat Text"])
+	table.insert(BigWigsMessages.menuOptions.args[L["display"]].validate, L["Scrolling Combat Text"])
 end
 
 if CombatText_AddMessage then
-	table.insert(BigWigsMessages.consoleOptions.args[L["display"]].validate, L["Floating Combat Text"])
+	table.insert(BigWigsMessages.menuOptions.args[L["display"]].validate, L["Floating Combat Text"])
 end
 
 ------------------------------
