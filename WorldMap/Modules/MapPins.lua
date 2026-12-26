@@ -69,17 +69,22 @@ local function teleport(record)
     MultiBarRightButton12:Click()
 end
 local function create(i)
-    local p=CreateFrame('Button','WorldMapPin'..i,WorldMapButton)
+    -- Keep the hit surface above the map detail and mouse layers at any map scale.
+    local p=CreateFrame('Button','WorldMapPin'..i,WorldMapFrame)
+    p:EnableMouse(true)
+    if p.SetHitRectInsets then p:SetHitRectInsets(0,0,0,0) end
     p:SetWidth(24) p:SetHeight(64)
     p:RegisterForClicks('LeftButtonUp','RightButtonUp')
     local t=p:CreateTexture(nil,'ARTWORK')
     t:SetTexture('Interface\\TutorialFrame\\TutorialFrameAlert')
     t:SetTexCoord(0,0.5,0,1)
-    t:SetWidth(24) t:SetHeight(64) t:SetPoint('CENTER',p,'CENTER',0,0)
+    t:SetAllPoints(p)
     local function press(down)
         local offset=down and 1 or 0
         local shade=down and 0.75 or 1
-        t:ClearAllPoints() t:SetPoint('CENTER',p,'CENTER',offset,-offset)
+        t:ClearAllPoints()
+        t:SetPoint('TOPLEFT',p,'TOPLEFT',offset,-offset)
+        t:SetPoint('BOTTOMRIGHT',p,'BOTTOMRIGHT',offset,-offset)
         t:SetVertexColor(shade,shade,shade)
     end
     p:SetScript('OnMouseDown',function()
@@ -128,7 +133,8 @@ refresh=function()
         local p=pins[i]
         if not p then p=create(i) pins[i]=p end
         if p.record~=r then pendingClicks[p]=nil end
-        p.record=r p:SetFrameLevel(WorldMapButton:GetFrameLevel()+5)
+        p.record=r
+        p:SetFrameLevel(math.max(WorldMapButton:GetFrameLevel(),f:GetFrameLevel(),WorldMapFrame:GetFrameLevel())+20)
         p:ClearAllPoints() p:SetPoint('CENTER',f,'TOPLEFT',r.x*f:GetWidth(),-r.y*f:GetHeight()) p:Show()
     end
     for i=table.getn(list)+1,table.getn(pins) do pins[i]:Hide() pins[i].record=nil end

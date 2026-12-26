@@ -170,24 +170,33 @@ end)
 
 -- Chain chat filters and restore the original handler on disable.
 function methods:Hook(target,key,method)
-    if type(target)=="string" then method=key key=target target=_G end
+    local global=type(target)=="string"
+    if global then method=key key=target
+    elseif not target then return end
     if type(method)~="string" then method=key end
     self.hooks=self.hooks or {}
     local hooks=self.hooks
-    if target~=_G then hooks[target]=hooks[target] or {} hooks=hooks[target] end
-    if hooks[key] or type(target[key])~="function" then return end
-    local previous=target[key]
+    if not global then hooks[target]=hooks[target] or {} hooks=hooks[target] end
+    local function current()
+        if global then return getglobal(key) end
+        return target[key]
+    end
+    local function install(fn)
+        if global then setglobal(key,fn) else target[key]=fn end
+    end
+    local previous=current()
+    if hooks[key] or type(previous)~="function" then return end
     hooks[key]=previous
     local attached=true
     local function wrapper(...)
         if attached and self.active then return self[method](self,unpack(arg)) end
         return previous(unpack(arg))
     end
-    target[key]=wrapper
+    install(wrapper)
     self.restores=self.restores or {}
     table.insert(self.restores,function()
         attached=false
-        if target[key]==wrapper then target[key]=previous end
+        if current()==wrapper then install(previous) end
         hooks[key]=nil
     end)
 end

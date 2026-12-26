@@ -111,11 +111,11 @@ function BigWigsOptions:OnClick()
 end
 
 
--- One native menu page at a time. The client has a fixed button and nesting limit.
+-- Native frames keep each parent menu open while the pointer crosses to a child.
 local N=BigWigsNative
 local menu=N.Menu
-local dropdown,button,anchor,editor
-local stack={}
+local shield,button,editor
+local panelsByLevel={}
 local function read(v)
     if type(v)=="function" then return v() end
     return v
@@ -191,41 +191,110 @@ local function pick(o)
     p:Show()
 end
 local draw
-local function show()
-    CloseDropDownMenus()
-    UIDropDownMenu_Initialize(dropdown,draw,"MENU")
-    ToggleDropDownMenu(1,nil,dropdown,anchor,0,0)
+local function hideFrom(level)
+    for i=level,table.getn(panelsByLevel) do
+        local p=panelsByLevel[i]
+        p:Hide()
+        p.source=nil
+    end
 end
-local function push(group)
-    table.insert(stack,{group=group,page=1})
-    show()
+function menu:Close()
+    GameTooltip:Hide()
+    hideFrom(1)
+    shield:Hide()
+end
+local function getPanel(level)
+    if panelsByLevel[level] then return panelsByLevel[level] end
+    local p=CreateFrame("Frame",nil,shield)
+    p:SetFrameLevel(shield:GetFrameLevel()+level*3)
+    p:EnableMouse(true)
+    p:SetBackdrop({bgFile="Interface\\Tooltips\\UI-Tooltip-Background",
+        edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=14,
+        insets={left=3,right=3,top=3,bottom=3}})
+    p:SetBackdropColor(.04,.04,.06,.97)
+    p.rows={}
+    p.level=level
+    panelsByLevel[level]=p
+    return p
+end
+local function expand(b)
+    local p=b.panel
+    if b.disabled or not b.child then return end
+    local child=panelsByLevel[p.level+1]
+    if child and child:IsShown() and child.source==b then return end
+    GameTooltip:Hide()
+    draw(p.level+1,b.child,1,b)
+end
+local function makeRow(p,index)
+    local b=CreateFrame("Button",nil,p)
+    b.panel=p
+    b:SetHeight(21)
+    b:SetPoint("TOPLEFT",p,"TOPLEFT",6,-7-(index-1)*21)
+    b:SetPoint("TOPRIGHT",p,"TOPRIGHT",-6,-7-(index-1)*21)
+    b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+    b.label=b:CreateFontString(nil,"OVERLAY","GameFontHighlight")
+    b.label:SetPoint("LEFT",b,"LEFT",19,0)
+    b.check=b:CreateTexture(nil,"OVERLAY")
+    b.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+    b.check:SetWidth(20)
+    b.check:SetHeight(20)
+    b.check:SetPoint("LEFT",b,"LEFT",0,0)
+    b.arrow=b:CreateFontString(nil,"OVERLAY","GameFontNormal")
+    b.arrow:SetPoint("RIGHT",b,"RIGHT",-3,0)
+    b:SetScript("OnEnter",function()
+        if b.child and not b.disabled then
+            local nextPanel=panelsByLevel[p.level+1]
+            if nextPanel and nextPanel:IsShown() then
+                b.switchAt=GetTime()+.22
+            else expand(b) end
+        elseif b.desc and not (panelsByLevel[p.level+1] and panelsByLevel[p.level+1]:IsShown()) then
+            GameTooltip:SetOwner(b,"ANCHOR_RIGHT")
+            GameTooltip:SetText(b.text)
+            GameTooltip:AddLine(b.desc,1,.82,0,1)
+            GameTooltip:Show()
+        end
+    end)
+    b:SetScript("OnLeave",function() b.switchAt=nil GameTooltip:Hide() end)
+    b:SetScript("OnClick",function()
+        if b.disabled then return end
+        if b.child then expand(b)
+        elseif b.page then draw(p.level,p.group,b.page,p.source)
+        elseif b.action then
+            local fn=b.action
+            menu:Close()
+            fn()
+        end
+    end)
+    p.rows[index]=b
+    return b
+end
+local function add(p,text,fn,checked,disabled,desc,title,child,page)
+    p.count=p.count+1
+    local b=p.rows[p.count] or makeRow(p,p.count)
+    b.text,b.action,b.disabled,b.desc,b.child,b.page=text,fn,disabled,desc,child,page
+    b.switchAt=nil
+    b.label:SetText(text)
+    if title then b.label:SetTextColor(1,.82,0)
+    elseif disabled then b.label:SetTextColor(.5,.5,.5)
+    else b.label:SetTextColor(1,1,1) end
+    if checked then b.check:Show() else b.check:Hide() end
+    b.arrow:SetText(child and ">" or "")
+    p.width=math.max(p.width,b.label:GetStringWidth()+58)
+    b:Show()
 end
 local function order(o)
     local n=o.order or 1000
     if n<0 then return 10000+n end
     return n
 end
-local function add(text,fn,checked,disabled,desc,title)
-    local info=UIDropDownMenu_CreateInfo and UIDropDownMenu_CreateInfo() or {}
-    info.text=text
-    info.func=fn
-    info.checked=checked
-    info.notCheckable=checked==nil
-    info.disabled=disabled
-    info.isTitle=title
-    info.tooltipTitle=text
-    info.tooltipText=desc
-    UIDropDownMenu_AddButton(info,1)
-end
 local function choose(o,value)
     return function() o.set(value) end
 end
-local function row(o,key)
+local function row(p,o,key)
     local text=read(o.name) or key
-    local action,checked
+    local action,checked,child
     if o.type=="group" then
-        text=text.."  >"
-        action=function() push(o) end
+        child=o
     elseif o.type=="toggle" then
         checked=read(o.get) or false
         action=function() o.set(not read(o.get)) end
@@ -238,24 +307,23 @@ local function row(o,key)
         text=string.format("|cff%02x%02x%02x",math.floor(r*255),math.floor(g*255),math.floor(b*255))..text.."|r"
         action=function() pick(o) end
     elseif o.type=="text" and type(o.validate)=="table" then
-        text=text.."  >"
-        action=function()
-            local choices={}
-            for i,v in pairs(o.validate) do
-                local value=v
-                choices[i]={name=v,type="toggle",order=tonumber(i),get=function() return read(o.get)==value end,set=choose(o,value)}
-            end
-            push({name=o.name,args=choices})
+        local choices={}
+        for i,v in pairs(o.validate) do
+            local value=v
+            choices[i]={name=v,type="toggle",order=tonumber(i),get=function() return read(o.get)==value end,set=choose(o,value)}
         end
+        child={name=o.name,args=choices}
     elseif o.type=="range" or o.type=="text" then
         if o.get then text=text.."  "..tostring(read(o.get)) end
         action=function() edit(o) end
     end
-    add(text,action,checked,read(o.disabled),read(o.desc),o.type=="header")
+    add(p,text,action,checked,read(o.disabled),read(o.desc),o.type=="header",child)
 end
-draw=function()
-    local current=stack[table.getn(stack)]
-    if not current then return end
+draw=function(level,group,page,source)
+    hideFrom(level+1)
+    local current=getPanel(level)
+    current.group,current.source,current.count,current.width=group,source,0,165
+    current:Show()
     local list={}
     for k,o in pairs(current.group.args) do
         if not read(o.hidden) and (o.type~="header" or (o.name and o.name~=" ")) then
@@ -267,19 +335,38 @@ draw=function()
         if x==y then return tostring(a.key)<tostring(b.key) end
         return x<y
     end)
-    add(current.group.name or "首领警报",nil,nil,true,nil,true)
-    if stack[2] then add("< 返回",function() table.remove(stack) show() end) end
-    local first=1+(current.page-1)*12
-    for i=first,math.min(first+11,table.getn(list)) do row(list[i].option,list[i].key) end
-    if first>1 then add("上一页",function() current.page=current.page-1 show() end) end
-    if first+11<table.getn(list) then add("下一页",function() current.page=current.page+1 show() end) end
+    add(current,group.name or "首领警报",nil,nil,true,nil,true)
+    local first=1+(page-1)*12
+    for i=first,math.min(first+11,table.getn(list)) do row(current,list[i].option,list[i].key) end
+    if first>1 then add(current,"上一页",nil,nil,nil,nil,nil,nil,page-1) end
+    if first+11<table.getn(list) then add(current,"下一页",nil,nil,nil,nil,nil,nil,page+1) end
+    for i=current.count+1,table.getn(current.rows) do current.rows[i]:Hide() end
+    local width,height=current.width,14+current.count*21
+    current:SetWidth(width)
+    current:SetHeight(height)
+    local sw,sh=UIParent:GetWidth(),UIParent:GetHeight()
+    local x,y=shield.x,shield.y
+    if source then
+        local parent=source.panel
+        y=source:GetTop()+7
+        x=parent:GetRight()-5
+        if x+width>sw or (parent.leftward and parent:GetLeft()+5>=width) then
+            x=parent:GetLeft()-width+5
+        end
+        current.leftward=x<parent:GetLeft()
+    else current.leftward=x>sw/2 end
+    current:ClearAllPoints()
+    current:SetPoint("TOPLEFT",UIParent,"BOTTOMLEFT",math.max(0,math.min(x,sw-width)),math.max(height,math.min(y,sh)))
 end
 function menu:Open(owner,group)
-    stack={}
-    anchor=owner
-    push(group)
+    CloseDropDownMenus()
+    self:Close()
+    local x,y=GetCursorPosition()
+    local scale=UIParent:GetEffectiveScale()
+    shield.x,shield.y=x/scale,y/scale
+    shield:Show()
+    draw(1,group,1)
 end
-function menu:Close() CloseDropDownMenus() end
 function menu:AddLine(...)
     local data={}
     for i=1,arg.n,2 do data[arg[i]]=arg[i+1] end
@@ -290,7 +377,26 @@ function BigWigsOptions:UpdateTooltip()
     button:SetNormalTexture("Interface\\AddOns\\BigWigs\\Icons\\core-"..(BigWigs:IsActive() and "enabled" or "disabled"))
 end
 function BigWigsOptions:Initialize()
-    dropdown=CreateFrame("Frame","BigWigsNativeDropDown",UIParent,"UIDropDownMenuTemplate")
+    shield=CreateFrame("Frame","BigWigsNativeDropDown",UIParent)
+    shield:SetAllPoints(UIParent)
+    shield:SetFrameStrata("FULLSCREEN_DIALOG")
+    shield:EnableMouse(true)
+    shield:Hide()
+    shield:SetScript("OnMouseDown",function() menu:Close() end)
+    shield:SetScript("OnUpdate",function()
+        for _,p in ipairs(panelsByLevel) do
+            if p:IsShown() then
+                for i=1,p.count do
+                    local b=p.rows[i]
+                    if b.switchAt and GetTime()>=b.switchAt then
+                        b.switchAt=nil
+                        if MouseIsOver(b) then expand(b) end
+                    end
+                end
+            end
+        end
+    end)
+    table.insert(UISpecialFrames,"BigWigsNativeDropDown")
     button=CreateFrame("Button","BigWigsMinimapButton",Minimap)
     self.minimapFrame=button
     button:SetWidth(32)
