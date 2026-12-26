@@ -70,7 +70,7 @@ function AtlasPins_Refresh(zone)
  if key~=zone then editor:Hide() end
  key=zone pending={} drag=nil lastTime=nil
  local list=MapMaster_GetAtlasZone(key)
- for i,r in ipairs(list) do local p=pins[i] or create(i) pins[i]=p p.record=r p.icon:SetTexCoord(0,1,0,1) if r.fixed then p.icon:SetTexture('Interface\\TutorialFrame\\TutorialFrame-QuestionMark') else p.icon:SetTexture('Interface\\TutorialFrame\\TutorialFrameAlert') p.icon:SetTexCoord(0,.5,0,1) end place(p) p:Show() end
+ for i,r in ipairs(list) do local p=pins[i] or create(i) pins[i]=p p.record=r p.icon:SetTexCoord(0,1,0,1) if r.fixed then p.icon:SetTexture('Interface\\TutorialFrame\\TutorialFrame-QuestionMark') else p.icon:SetTexture('Interface\\TaxiFrame\\UI-Taxi-Icon-Highlight') end place(p) p:Show() end
  for i=table.getn(list)+1,table.getn(pins) do pins[i]:Hide() pins[i].record=nil end
 end
 
