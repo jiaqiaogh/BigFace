@@ -1,0 +1,43 @@
+## Interface: 11200
+## Title: |CFF99FF99大脸插件:|R地图大师[1.0-2026.12.25.01]
+## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\MapMaster" |CFF00BB00家雀制作(QQ:183855152)
+
+## SavedVariables: MapMasterDB, MozzFullWorldMap, AtlasLootOptions, AtlasLootVersion, AtlasLootSavedTooltips
+## SavedVariablesPerCharacter: AtlasOptions
+## OptionalDeps: BigFace
+
+Data.lua
+Teleport.lua
+
+WorldMap\WorldMap.lua
+WorldMap\Modules\blips.lua
+WorldMap\Modules\MapPins.lua
+WorldMap\Modules\ZoneInfo.lua
+WorldMap\Modules\MozzFullWorldMap.xml
+
+Atlas\Locale\Atlas-zhCN.lua
+Atlas\Atlas.lua
+Atlas\AtlasPins.lua
+Atlas\Atlas.xml
+Atlas\AtlasButton.lua
+Atlas\AtlasButton.xml
+Atlas\AtlasOptions.lua
+Atlas\AtlasOptions.xml
+
+Atlas\Loot\Constants\Constants.xml
+Atlas\Loot\Bossnames\BossNames.xml
+Atlas\Loot\Sets\Sets.xml
+Atlas\Loot\Reputation\Rep.xml
+Atlas\Loot\Tooltips\Tooltips.xml
+Atlas\Loot\PvP\PvP.xml
+Atlas\Loot\Instances\Instances.xml
+Atlas\Loot\Addons\Addons.xml
+Atlas\Loot\WorldBosses\WorldBosses.xml
+Atlas\Loot\DefaultFrame\AtlasLootDefaultFrameData.xml
+Atlas\Loot\Core\AtlasLoot.xml
+Atlas\Loot\DefaultFrame\AtlaslootDefaultFrame.xml
+
+Minimap.lua
+Menu.lua
+BossTeleport.lua
+MapMaster.lua
