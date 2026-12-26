@@ -6,10 +6,17 @@ local function itemScore(link)
     return ShaguScore:ItemScore(link)
 end
 function EquipCompare_InvalidateBagScores() cache={} if schedule then schedule() end end
-local function usable(bag,slot)
+local function usable(bag,slot,link,method,a,c)
     tip:SetOwner(UIParent,"ANCHOR_NONE")
     tip:ClearLines()
-    tip:SetBagItem(bag,slot)
+    if bag~=nil then tip:SetBagItem(bag,slot)
+    elseif method and tip[method] then
+        if c~=nil then tip[method](tip,a,c) elseif a~=nil then tip[method](tip,a) else tip[method](tip) end
+    else
+        local _,_,item=string.find(link,"(item:%d+:%d+:%d+:%d+)")
+        if not item then tip:Hide() return false end
+        tip:SetHyperlink(item)
+    end
     local ok=true
     for i=2,tip:NumLines() do
         for _,side in ipairs({"Left","Right"}) do
@@ -27,12 +34,12 @@ end
 local function equipped(id)
     return itemScore(GetInventoryItemLink("player",id))
 end
-local function compare(bag,slot,link)
+local function compare(bag,slot,link,method,a,c)
     local score,kind=itemScore(link)
     if not score or not kind or kind=="INVTYPE_BODY" or kind=="INVTYPE_TABARD" then return end
     local label=getglobal(kind)
     local id=label and EquipCompare_ItemTypes[label]
-    if not id or id==0 or not usable(bag,slot) then return end
+    if not id or id==0 or not usable(bag,slot,link,method,a,c) then return end
     local current,oldKind=equipped(id)
     if current==nil then return end
     if kind=="INVTYPE_FINGER" or kind=="INVTYPE_TRINKET" then
@@ -49,16 +56,16 @@ local function compare(bag,slot,link)
     end
     if score>current then return 1 elseif score<current then return -1 else return 0 end
 end
-local function paint(button,bag,slot)
+local function paint(button,bag,slot,link,method,a,c)
     if not button then return end
     local mark=marks[button]
-    local link=GetContainerItemLink(bag,slot)
+    if bag~=nil then link=GetContainerItemLink(bag,slot) end
     local delta
     if link then
-        local key=bag..":"..slot
+        local key=bag~=nil and (bag..":"..slot) or button
         local record=cache[key]
         if not record or record.link~=link then
-            record={link=link,delta=compare(bag,slot,link)}
+            record={link=link,delta=compare(bag,slot,link,method,a,c)}
             cache[key]=record
         end
         delta=record.delta
@@ -86,6 +93,87 @@ local function paint(button,bag,slot)
     end
     mark:Show()
 end
+local function visible(name)
+    local frame=getglobal(name)
+    return frame and frame:IsVisible()
+end
+local function linked(name,api,a,c,method)
+    local button=getglobal(name)
+    if not button or not button:IsVisible() then return end
+    local link
+    if api then
+        if c~=nil then link=api(a,c) elseif a~=nil then link=api(a) else link=api() end
+    end
+    paint(button,nil,nil,link,method,a,c)
+end
+local function refreshOther()
+    if visible("BankFrame") then
+        for slot=1,24 do paint(getglobal("BankFrameItem"..slot),-1,slot) end
+    end
+    if OneBank and OneBank.frame and OneBank.frame:IsVisible() and OneBank.frame.bags then
+        for bag,slots in pairs(OneBank.frame.bags) do
+            if type(bag)=="number" and type(slots)=="table" then
+                for slot=1,slots.size or 0 do paint(slots[slot],bag,slot) end
+            end
+        end
+    end
+    if visible("SendMailFrame") then
+        if MailAttachment1 then
+            for i=1,21 do
+                local button=getglobal("MailAttachment"..i)
+                if button then
+                    local item=button.item
+                    if item then paint(button,item[1],item[2]) else paint(button) end
+                end
+            end
+        else linked("SendMailPackageButton",GetSendMailItemLink,nil,nil,"SetSendMailItem") end
+    end
+    if visible("OpenMailFrame") then
+        linked("OpenMailPackageButton",GetInboxItemLink,OpenMailFrame.openMailID or 1,nil,"SetInboxItem")
+    end
+    if visible("InboxFrame") then
+        for i=1,INBOXITEMS_TO_DISPLAY or 7 do
+            local button=getglobal("MailItem"..i.."Button")
+            if button then linked(button:GetName(),GetInboxItemLink,button.index or ((InboxFrame.pageNum or 1)-1)*(INBOXITEMS_TO_DISPLAY or 7)+i,nil,"SetInboxItem") end
+        end
+    end
+    if visible("TradeFrame") then
+        for i=1,7 do
+            linked("TradePlayerItem"..i.."ItemButton",GetTradePlayerItemLink,i,nil,"SetTradePlayerItem")
+            linked("TradeRecipientItem"..i.."ItemButton",GetTradeTargetItemLink,i,nil,"SetTradeTargetItem")
+        end
+    end
+    if visible("AuctionFrame") then
+        for _,v in ipairs({{"Browse","list",NUM_BROWSE_TO_DISPLAY or 8},{"Bid","bidder",NUM_BIDS_TO_DISPLAY or 8},{"Auctions","owner",NUM_AUCTIONS_TO_DISPLAY or 8}}) do
+            local scroll=getglobal(v[1].."ScrollFrame")
+            local offset=scroll and FauxScrollFrame_GetOffset(scroll) or 0
+            for i=1,v[3] do linked(v[1].."Button"..i.."Item",GetAuctionItemLink,v[2],i+offset,"SetAuctionItem") end
+        end
+        linked("AuctionsItemButton",GetAuctionSellItemLink,nil,nil,"SetAuctionSellItem")
+    end
+    if visible("MerchantFrame") then
+        local page=MerchantFrame.page or 1
+        for i=1,MERCHANT_ITEMS_PER_PAGE or 10 do
+            if MerchantFrame.selectedTab==2 then linked("MerchantItem"..i.."ItemButton",GetBuybackItemLink,i,nil,"SetBuybackItem")
+            else linked("MerchantItem"..i.."ItemButton",GetMerchantItemLink,(page-1)*(MERCHANT_ITEMS_PER_PAGE or 10)+i,nil,"SetMerchantItem") end
+        end
+        linked("MerchantBuyBackItemItemButton",GetBuybackItemLink,1,nil,"SetBuybackItem")
+    end
+    if visible("LootFrame") then
+        for i=1,LOOTFRAME_NUMBUTTONS or 4 do
+            local button=getglobal("LootButton"..i)
+            if button then linked(button:GetName(),GetLootSlotLink,button.slot or ((LootFrame.page or 1)-1)*(LOOTFRAME_NUMBUTTONS or 4)+i,nil,"SetLootItem") end
+        end
+    end
+    if visible("QuestFrame") then
+        for i=1,6 do
+            local button=getglobal("QuestInfoItem"..i)
+            if button and button.type then linked(button:GetName(),GetQuestItemLink,button.type,button:GetID(),"SetQuestItem") end
+            linked("QuestRewardItem"..i,GetQuestItemLink,"reward",i,"SetQuestItem")
+            linked("QuestDetailItem"..i,GetQuestItemLink,"choice",i,"SetQuestItem")
+        end
+    end
+end
 local function refresh()
     if not EquipCompare_Enabled then
         for button,mark in pairs(marks) do mark:Hide(); painted[button]=nil end
@@ -95,7 +183,7 @@ local function refresh()
         local frame=getglobal("ContainerFrame"..i)
         if frame and frame:IsVisible() then
             local bag=frame:GetID()
-            if bag>=0 and bag<=4 then
+            if (bag>=0 and bag<=4) or visible("BankFrame") then
                 for slot=1,GetContainerNumSlots(bag) do
                     local button=getglobal(frame:GetName().."Item"..slot)
                     if button then paint(button,bag,button:GetID()) end
@@ -110,6 +198,7 @@ local function refresh()
             end
         end
     end
+    refreshOther()
 end
 local watcher=CreateFrame("Frame")
 watcher:Hide()
@@ -125,9 +214,24 @@ local function hookShow(frame)
         schedule()
     end)
 end
+local hookedUpdates={}
 local function install()
     for i=1,NUM_CONTAINER_FRAMES or 12 do hookShow(getglobal("ContainerFrame"..i)) end
     if OneBag then hookShow(OneBag.frame) end
+    if OneBank then hookShow(OneBank.frame) end
+    for _,name in ipairs({"BankFrame","MailFrame","InboxFrame","OpenMailFrame","SendMailFrame","TradeFrame","AuctionFrame","AuctionFrameBrowse","AuctionFrameBid","AuctionFrameAuctions","MerchantFrame","LootFrame","QuestFrame","QuestFrameDetailPanel","QuestFrameRewardPanel"}) do hookShow(getglobal(name)) end
+    for _,name in ipairs({"SendMailFrame_Update","InboxFrame_Update","OpenMail_Update","TradeFrame_Update","TradeFrame_UpdatePlayerItem","TradeFrame_UpdateTargetItem","AuctionFrameBrowse_Update","AuctionFrameBid_Update","AuctionFrameAuctions_Update","AuctionFrameAuctions_UpdateAuctionItem","MerchantFrame_Update","MerchantFrame_UpdateMerchantInfo","MerchantFrame_UpdateBuybackInfo","LootFrame_Update","QuestFrameItems_Update","QuestInfo_Display"}) do
+        local original=getglobal(name)
+        if type(original)=="function" and hookedUpdates[name]~=original then
+            local wrapper=function(a,b,c,d,e,f,g,h)
+                local r1,r2,r3,r4=original(a,b,c,d,e,f,g,h)
+                schedule()
+                return r1,r2,r3,r4
+            end
+            hookedUpdates[name]=wrapper
+            setglobal(name,wrapper)
+        end
+    end
 end
 local original=ContainerFrame_Update
 if original then
@@ -136,7 +240,7 @@ if original then
         schedule()
     end
 end
-for _,name in ipairs({"PLAYER_LOGIN","PLAYER_ENTERING_WORLD","ADDON_LOADED","BAG_UPDATE","UNIT_INVENTORY_CHANGED","PLAYER_LEVEL_UP","SKILL_LINES_CHANGED"}) do watcher:RegisterEvent(name) end
+for _,name in ipairs({"PLAYER_LOGIN","PLAYER_ENTERING_WORLD","ADDON_LOADED","BAG_UPDATE","UNIT_INVENTORY_CHANGED","PLAYER_LEVEL_UP","SKILL_LINES_CHANGED","BANKFRAME_OPENED","BANKFRAME_CLOSED","PLAYERBANKSLOTS_CHANGED","MAIL_SHOW","MAIL_INBOX_UPDATE","MAIL_SEND_INFO_UPDATE","TRADE_SHOW","TRADE_PLAYER_ITEM_CHANGED","TRADE_TARGET_ITEM_CHANGED","AUCTION_HOUSE_SHOW","AUCTION_ITEM_LIST_UPDATE","AUCTION_BIDDER_LIST_UPDATE","AUCTION_OWNED_LIST_UPDATE","NEW_AUCTION_UPDATE","MERCHANT_SHOW","MERCHANT_UPDATE","LOOT_OPENED","LOOT_SLOT_CLEARED","QUEST_DETAIL","QUEST_PROGRESS","QUEST_COMPLETE"}) do watcher:RegisterEvent(name) end
 watcher:SetScript("OnEvent",function()
     if event=="PLAYER_LOGIN" or event=="PLAYER_ENTERING_WORLD" or event=="ADDON_LOADED" then install() end
     if event=="UNIT_INVENTORY_CHANGED" and arg1=="player" or event=="PLAYER_LEVEL_UP" or event=="SKILL_LINES_CHANGED" or event=="PLAYER_ENTERING_WORLD" then cache={} end
