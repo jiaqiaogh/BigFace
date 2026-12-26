@@ -17,6 +17,11 @@ loader:SetScript("OnEvent",function()
     local function changePanel(v)
         STATCOMPARE_Toggle(v==1 or v==true)
     end
+    if db.attributeScore==nil then db.attributeScore=true end
+    local function changeScore(v)
+        db.attributeScore=(v==1 or v==true)
+        ShaguScore:RefreshScores()
+    end
     local panelEnabled=StatCompare_enable==1
     local texture="Interface\\Icons\\INV_Chest_Chain_04"
     if ModManagement_RegisterMod and ModManagement_RegisterCheckBox and BigFace_SetModVariable and BigFace_Config then
@@ -28,14 +33,22 @@ loader:SetScript("OnEvent",function()
         BigFace_SetModVariable("EquipCompare","statDifference",db.statDifference and 1 or 0)
         ModManagement_RegisterCheckBox("EquipCompare","显示装备统计面板",nil,"statPanel",panelEnabled and 1 or 0,changePanel)
         BigFace_SetModVariable("EquipCompare","statPanel",panelEnabled and 1 or 0)
+        ModManagement_RegisterCheckBox("EquipCompare","职业属性评分",nil,"attributeScore",db.attributeScore and 1 or 0,changeScore)
+        BigFace_SetModVariable("EquipCompare","attributeScore",db.attributeScore and 1 or 0)
+        ModManagement_RegisterButton("EquipCompare","切换评分定位",function() ShaguScore:CycleRole(); GameTooltip:SetOwner(UIParent,"ANCHOR_CURSOR"); GameTooltip:SetText("评分定位："..ShaguScore:RoleName()); GameTooltip:Show() end)
     else
         local icon=LittleFeature_CreateMapButton("EquipCompare",texture,"装备对比")
         LittleFeature_EnableMapPosition(icon,db,225)
-        local checks={enabled=EquipCompare_Enabled and true or false,statDifference=db.statDifference,statPanel=panelEnabled}
-        local box,option=LittleFeature_CreateMenu("EquipCompare",icon,"装备对比",checks,145)
+        local checks={enabled=EquipCompare_Enabled and true or false,statDifference=db.statDifference,statPanel=panelEnabled,attributeScore=db.attributeScore}
+        local box,option=LittleFeature_CreateMenu("EquipCompare",icon,"装备对比",checks,205)
         option("enabled","自动比较装备",-43,function(v) change(v) end)
         option("statDifference","显示属性差值",-73,changeDifference)
         option("statPanel","显示装备统计面板",-103,changePanel)
+        option("attributeScore","职业属性评分",-133,changeScore)
+        local role=CreateFrame("Button",nil,box,"UIPanelButtonTemplate")
+        role:SetWidth(240); role:SetHeight(24); role:SetPoint("TOPLEFT",box,"TOPLEFT",18,-166)
+        role:SetText("评分定位："..ShaguScore:RoleName())
+        role:SetScript("OnClick",function() ShaguScore:CycleRole(); role:SetText("评分定位："..ShaguScore:RoleName()) end)
         icon:SetScript("OnClick",function()
             GameTooltip:Hide()
             if box:IsShown() then box:Hide() else box:Show() end

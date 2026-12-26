@@ -20,7 +20,7 @@ ShaguScore:SetScript("OnShow", function()
     if not itemRarity then return end
     local r,g,b = GetItemQualityColor(itemRarity)
 
-    local score = ShaguScore:Calculate(itemSlot, itemRarity, itemLevel)
+    local score = ShaguScore:ItemScore(itemLink)
     if score and score > 0 then
       GameTooltip:AddLine("装备评分: " .. score, r, g, b)
       GameTooltip:Show()
@@ -117,7 +117,7 @@ function ShaguScore:ScanUnit(target)
       if itemRarity and itemSlot then
         r,g,b = GetItemQualityColor(itemRarity)
         ar = ar + r ; ag = ag + g ; ab = ab + b
-        cscore = ShaguScore:Calculate(itemSlot, itemRarity, itemLevel)
+        cscore = ShaguScore:ItemScore(itemLink,target) or 0
       end
 
       score = score + cscore
@@ -250,3 +250,84 @@ end
 
 -- database
 ShaguScore.Database = {}
+
+-- Experimental class-weighted score; reuse the existing StatScanner parser.
+local profiles={
+ WARRIOR={{"输出","physical",1,.8,.3,0,0},{"防御","tank",.6,.8,1,0,0}},
+ PALADIN={{"惩戒","physical",1,.6,.4,.5,.1},{"防护","tank",.5,.5,1,.7,.1},{"神圣","heal",0,0,.3,1,.2}},
+ HUNTER={{"输出","physical",0,1,.3,.5,.1}},
+ ROGUE={{"输出","physical",.6,1,.3,0,0}},
+ PRIEST={{"治疗","heal",0,0,.3,.8,1},{"暗影","caster",0,0,.4,1,.4}},
+ SHAMAN={{"增强","physical",1,.7,.4,.6,.1},{"元素","caster",0,0,.4,1,.2},{"恢复","heal",0,0,.3,1,.4}},
+ MAGE={{"输出","caster",0,0,.4,1,.3}},
+ WARLOCK={{"输出","caster",0,0,.8,1,.2}},
+ DRUID={{"野性猫","physical",1,1,.3,.1,0},{"野性熊","tank",.6,.8,1,.1,0},{"平衡","caster",0,0,.4,1,.3},{"恢复","heal",0,0,.3,.8,1}}
+}
+local weights={
+ physical={ATTACKPOWER=.5,CRIT=25,TOHIT=30,ARMOR=.01,ENARMOR=.01},
+ caster={DMG=1.5,SPELLCRIT=25,SPELLTOHIT=35,MANAREG=3,ARMOR=.01,ENARMOR=.01},
+ heal={HEAL=1,SPELLCRIT=15,MANAREG=5,ARMOR=.01,ENARMOR=.01},
+ tank={ATTACKPOWER=.2,CRIT=10,TOHIT=20,ARMOR=.15,ENARMOR=.15,DEFENSE=3,DODGE=25,PARRY=25,TOBLOCK=15,BLOCK=1}
+}
+local scoreTip
+local function profile(unit)
+ local _,class=UnitClass(unit or "player")
+ local list=profiles[class]
+ if not list then return end
+ local db=EquipCompareSettings or {}
+ local index=(not unit or unit=="player") and (db.scoreRole or 1) or 1
+ return list[index] or list[1],class,list
+end
+function ShaguScore:RoleName()
+ local p=profile("player")
+ return p and p[1] or ""
+end
+function ShaguScore:CycleRole()
+ local p,class,list=profile("player")
+ if not list then return end
+ EquipCompareSettings=EquipCompareSettings or {}
+ EquipCompareSettings.scoreRole=math.mod(EquipCompareSettings.scoreRole or 1,table.getn(list))+1
+ self:RefreshScores()
+end
+function ShaguScore:RefreshScores()
+ if EquipCompare_InvalidateBagScores then EquipCompare_InvalidateBagScores() end
+ local score,r,g,b=self:ScanUnit("player")
+ if self.CharacterFrame and self.CharacterFrame.text then
+  self.CharacterFrame.text:SetText(score and ("装备评分: "..score) or "")
+  if score then self.CharacterFrame.text:SetTextColor(r,g,b) end
+ end
+end
+function ShaguScore:ItemScore(link,unit)
+ if not link then return 0 end
+ local _,_,id=string.find(link,"item:(%d+)")
+ local _,_,item=string.find(link,"(item:%d+:%d+:%d+:%d+)")
+ if not id then return end
+ local _,_,rarity,_,_,_,_,slot=GetItemInfo(item or tonumber(id))
+ if not rarity or not slot then return end
+ if not (EquipCompareSettings and EquipCompareSettings.attributeScore) then
+  local level=self.Database[tonumber(id)]
+  if not level or level<=0 then return end
+  return self:Calculate(slot,rarity,level),slot
+ end
+ local p,class=profile(unit)
+ if not p or not StatScanner_ScanLine then return end
+ if not scoreTip then scoreTip=CreateFrame("GameTooltip","EquipCompareAttributeScoreScan",UIParent,"GameTooltipTemplate") end
+ scoreTip:SetOwner(UIParent,"ANCHOR_NONE")
+ scoreTip:ClearLines()
+ scoreTip:SetHyperlink(item or ("item:"..id..":0:0:0"))
+ local oldBonuses,oldSet,oldCount,oldSets,oldProperties=StatScanner_bonuses,StatScanner_currentset,StatScanner_currentsetcount,StatScanner_sets,StatScanner_setsproperty
+ StatScanner_bonuses={}; StatScanner_currentset=""; StatScanner_currentsetcount=""; StatScanner_sets={}; StatScanner_setsproperty={}
+ for i=2,scoreTip:NumLines() do
+  local line=getglobal("EquipCompareAttributeScoreScanTextLeft"..i)
+  local value=line and line:GetText()
+  if value then StatScanner_ScanLine(value,0) end
+ end
+ local stats=StatScanner_bonuses
+ StatScanner_bonuses,StatScanner_currentset,StatScanner_currentsetcount,StatScanner_sets,StatScanner_setsproperty=oldBonuses,oldSet,oldCount,oldSets,oldProperties
+ scoreTip:Hide()
+ local total=0
+ for i,key in ipairs({"STR","AGI","STA","INT","SPI"}) do total=total+(tonumber(stats[key]) or 0)*p[i+2] end
+ for key,w in pairs(weights[p[2]]) do total=total+(tonumber(stats[key]) or 0)*w end
+ if class=="HUNTER" then total=total+(tonumber(stats.RANGEDATTACKPOWER) or 0)*.5+(tonumber(stats.RANGEDCRIT) or 0)*25 end
+ return self:round(total,1),slot
+end

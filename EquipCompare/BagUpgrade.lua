@@ -2,14 +2,9 @@
 local marks,cache={},{}
 local tip=CreateFrame("GameTooltip","EquipCompareBagUpgradeScan",UIParent,"GameTooltipTemplate")
 local function itemScore(link)
-    if not link then return 0 end
-    local _,_,id=string.find(link,"item:(%d+)")
-    if not id then return end
-    local _,_,quality,_,_,_,_,slot=GetItemInfo(tonumber(id))
-    local level=ShaguScore.Database[tonumber(id)]
-    if not quality or not slot or not level or level<=0 then return end
-    return ShaguScore:Calculate(slot,quality,level),slot
+    return ShaguScore:ItemScore(link)
 end
+function EquipCompare_InvalidateBagScores() cache={} end
 local function usable(bag,slot)
     tip:SetOwner(UIParent,"ANCHOR_NONE")
     tip:ClearLines()
