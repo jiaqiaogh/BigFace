@@ -80,7 +80,7 @@ local function create(i)
         t:SetVertexColor(shade,shade,shade)
     end
     p:SetScript('OnMouseDown',function()
-        if arg1~='LeftButton' or not p.record then return end
+        if arg1~='LeftButton' or not p.record or IsControlKeyDown() then return end
         press(true) p.suppressClick=nil
         local x,y=GetCursorPosition()
         local cx,cy=position()
@@ -96,19 +96,16 @@ local function create(i)
     p:SetScript('OnClick',function()
         local r=p.record
         if not r then return end
-        if arg1=='RightButton' then
+        if p.suppressClick then p.suppressClick=nil return end
+        if arg1=='RightButton' then open(r) return end
+        if IsControlKeyDown() then
             pendingClicks[p]=nil
             local list=db()[r.zone] or {}
             for j,v in ipairs(list) do if v==r then table.remove(list,j) break end end
             if focus==r then editor:Hide() end
             GameTooltip:Hide() refresh() if MapMaster_RefreshTeleportList then MapMaster_RefreshTeleportList() end return
         end
-        if p.suppressClick then p.suppressClick=nil return end
-        local now=GetTime()
-        local pending=pendingClicks[p]
-        if pending and pending.record==r and now-pending.time<=0.35 then
-            pendingClicks[p]=nil open(r)
-        else pendingClicks[p]={record=r,time=now} end
+        teleport(r)
     end)
     p:SetScript('OnEnter',function()
         if not p.record then return end
@@ -147,13 +144,7 @@ watcher:SetScript('OnUpdate',function()
             end
         end
     end
-    local now=GetTime()
-    for p,pending in pairs(pendingClicks) do
-        if p.record~=pending.record or not p:IsVisible() or pending.record.zone~=zone() then pendingClicks[p]=nil
-        elseif (not drag or drag.pin~=p) and now-pending.time>0.35 then
-            pendingClicks[p]=nil teleport(pending.record)
-        end
-    end
+
 end)
 watcher:SetScript('OnHide',function() drag=nil pendingClicks={} lastTime=nil editor:Hide() end)
 function WorldMapButton_OnClick(mouseButton,button)
