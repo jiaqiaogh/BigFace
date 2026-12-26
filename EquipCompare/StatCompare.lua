@@ -73,10 +73,10 @@ function EquipCompare_ShowStatDifference(candidate, equipped, second)
     end
     if table.getn(changes)==0 then return end
     -- Append to the existing comparison frame, rebuilt on every comparison.
-    if equipped:NumLines()>=23 then return end
+    if equipped:NumLines()>=63 then return end
     equipped:AddLine("装备属性变化",1,0.82,0)
     for i=1,table.getn(changes) do
-        if equipped:NumLines()>=24 then break end
+        if equipped:NumLines()>=64 then break end
         local c=changes[i]
         local label=c[1].." "..string.format("%+d",c[2])..c[3]
         if c[2]>0 then equipped:AddLine(label,0,1,0) else equipped:AddLine(label,1,0.2,0.2) end
