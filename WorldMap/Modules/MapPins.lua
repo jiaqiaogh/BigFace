@@ -3,8 +3,27 @@ local orig = {click=WorldMapButton_OnClick, update=WorldMapFrame_Update}
 local pins, pendingClicks = {}, {}
 local focus, drag, lastTime, lastX, lastY, lastZone
 local function zone() return GetMapInfo() or 'World' end
+local defaults={
+    {"艾尔文森林","-8992.53","-78.4254","86.18961",x=0.4896430973029653,y=0.4942671383897592,zone='Elwynn',saved=true},
+    {"暴风城门口","-9108.931","400.5551","92.60121",x=0.3372958066896024,y=0.5524617734849867,zone='Elwynn',saved=true},
+    {"闪金镇","-9461.46","64.05331","55.90521",x=0.425297635614999,y=0.7426591928254086,zone='Elwynn',saved=true},
+    {"水晶湖","-9461.58","-155.204","59.13951",x=0.5246544397168412,y=0.7085940712118607,zone='Elwynn',saved=true},
+    {"林边空地","-9461.58","-155.204","59.13951",x=0.2956606038777045,y=0.8604679890806605,zone='Elwynn',saved=true},
+    {"斯通菲尔德农场","-9856.37","358.9031","56.45601",x=0.3486509581650062,y=0.9144046244624178,zone='Elwynn',saved=true},
+    {"法戈第矿洞","-9813.86","119.6861","3.687691",x=0.4111037183081132,y=0.8831781913618849,zone='Elwynn',saved=true},
+}
 local function db()
     WorldMapPinsDB=WorldMapPinsDB or {}
+    if not WorldMapPinsDB.ElwynnDefaultImported then
+        local list=WorldMapPinsDB.Elwynn or {}
+        WorldMapPinsDB.Elwynn=list
+        for _,r in ipairs(defaults) do
+            local found=false
+            for _,v in ipairs(list) do if v[1]==r[1] then found=true break end end
+            if not found then table.insert(list,r) end
+        end
+        WorldMapPinsDB.ElwynnDefaultImported=true
+    end
     return WorldMapPinsDB
 end
 local function position()

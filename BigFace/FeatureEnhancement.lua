@@ -2991,6 +2991,17 @@ local function linked(name,api,a,b)
     end
 end
 local function refreshOther()
+    if OneView and OneView.frame and OneView.frame:IsVisible() and OneView.frame.bags then
+        for bag=-1,10 do
+            local slots=OneView.frame.bags[bag]
+            if slots then
+                for slot=1,slots.size or 0 do
+                    local button=slots[slot]
+                    if button then paint(button,button.itemQuality) end
+                end
+            end
+        end
+    end
     if visible("InspectFrame") then
         for _,name in ipairs(equipment) do
             local id=GetInventorySlotInfo(name)
@@ -3144,7 +3155,20 @@ local function hookUpdate(name)
     hookedFunctions[name]=wrapper
     setglobal(name,wrapper)
 end
+local oneViewHook
 local function installHooks()
+    if OneView then
+        local original=OneView.FillBags
+        if original and oneViewHook~=original then
+            local wrapper=function(self)
+                original(self)
+                schedule()
+            end
+            oneViewHook=wrapper
+            OneView.FillBags=wrapper
+        end
+    end
+    if OneView then hookFrame(OneView.frame,"OnShow") end
     for _,name in ipairs({"CharacterFrame","PaperDollFrame","InspectFrame","InspectPaperDollFrame","TradeFrame","AuctionFrame","AuctionFrameBrowse","AuctionFrameBid","AuctionFrameAuctions","MerchantFrame","MerchantFrameTab1","MerchantFrameTab2","MailFrame","InboxFrame","OpenMailFrame","SendMailFrame","LootFrame","QuestFrame","QuestFrameDetailPanel","QuestFrameRewardPanel","BankFrame"}) do
         hookFrame(getglobal(name),"OnShow")
     end

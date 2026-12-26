@@ -107,6 +107,17 @@ local function linked(name,api,a,c,method)
     paint(button,nil,nil,link,method,a,c)
 end
 local function refreshOther()
+    if OneView and OneView.frame and OneView.frame:IsVisible() and OneView.frame.bags then
+        for bag=-1,10 do
+            local slots=OneView.frame.bags[bag]
+            if slots then
+                for slot=1,slots.size or 0 do
+                    local button=slots[slot]
+                    if button then local link=button.itemId and tostring(button.itemId); if link and not string.find(link,"item:",1,true) then if string.find(link,":",1,true) then link="item:"..link else link="item:"..link..":0:0:0" end end; paint(button,nil,nil,link) end
+                end
+            end
+        end
+    end
     if visible("BankFrame") then
         for slot=1,24 do paint(getglobal("BankFrameItem"..slot),-1,slot) end
     end
@@ -215,7 +226,20 @@ local function hookShow(frame)
     end)
 end
 local hookedUpdates={}
+local oneViewHook
 local function install()
+    if OneView then
+        local original=OneView.FillBags
+        if original and oneViewHook~=original then
+            local wrapper=function(self)
+                original(self)
+                schedule()
+            end
+            oneViewHook=wrapper
+            OneView.FillBags=wrapper
+        end
+    end
+    if OneView then hookShow(OneView.frame) end
     for i=1,NUM_CONTAINER_FRAMES or 12 do hookShow(getglobal("ContainerFrame"..i)) end
     if OneBag then hookShow(OneBag.frame) end
     if OneBank then hookShow(OneBank.frame) end
