@@ -28,6 +28,43 @@ function MapMaster_BindCoordinateInput(box)
  end)
 end
 
+-- Shared XYZ paste box for both map editors.
+function MapMaster_CreateCoordinatePaste(editor,fields,name,y)
+ local label=editor:CreateFontString(nil,"OVERLAY","GameFontNormal")
+ label:SetPoint("TOPLEFT",editor,"TOPLEFT",18,y)
+ label:SetText("粘贴")
+ local box=CreateFrame("EditBox",name,editor,"InputBoxTemplate")
+ box:SetWidth(155) box:SetHeight(23)
+ box:SetPoint("LEFT",label,"RIGHT",12,0)
+ box:SetAutoFocus(false) box:SetMaxLetters(128)
+ box:SetScript("OnEscapePressed",function() editor:Hide() end)
+ box:SetScript("OnTextChanged",function()
+  local value=string.gsub(box:GetText() or "","，",",")
+  local _,_,x,y,z=string.find(value,"^%s*(%-?%d+%.?%d*)%s*,%s*(%-?%d+%.?%d*)%s*,%s*(%-?%d+%.?%d*)%s*$")
+  if not x or not tonumber(x) or not tonumber(y) or not tonumber(z) then return end
+  fields[2]:SetText(MapMaster_FormatCoordinate(x))
+  fields[3]:SetText(MapMaster_FormatCoordinate(y))
+  fields[4]:SetText(MapMaster_FormatCoordinate(z))
+ end)
+ return box
+end
+
+function MapMaster_GetMarkerMapName(atlasZone)
+ if atlasZone then
+  for _,source in ipairs({AtlasEK or {},AtlasKalimdor or {},AtlasBG or {},AtlasFP or {},AtlasDL or {},AtlasRE or {}}) do
+   if source[atlasZone] then return source[atlasZone].ZoneName or "" end
+  end
+  return ""
+ end
+ local c,z=GetCurrentMapContinent(),GetCurrentMapZone()
+ if c and c>0 and z and z>0 then
+  local zones={GetMapZones(c)}
+  return zones[z] or ""
+ end
+ if c and c>0 then local continents={GetMapContinents()} return continents[c] or "" end
+ return ""
+end
+
 -- Shared teleport execution used by WorldMap, Atlas and BossTeleport.
 function MapMaster_Teleport(record)
  local x,y,z=record[2],record[3],record[4]
