@@ -51,7 +51,7 @@ local function compare(bag,slot,link)
     end
     if score>current then return 1 elseif score<current then return -1 else return 0 end
 end
-local function paint(button,bag,slot)
+function EquipCompare_UpdateBagUpgrade(button,bag,slot)
     if not button then return end
     local mark=marks[button]
     local link=GetContainerItemLink(bag,slot)
@@ -81,36 +81,3 @@ local function paint(button,bag,slot)
     end
     mark:Show()
 end
-local function refresh()
-    for _,mark in pairs(marks) do mark:Hide() end
-    for i=1,NUM_CONTAINER_FRAMES or 12 do
-        local frame=getglobal("ContainerFrame"..i)
-        if frame and frame:IsVisible() then
-            local bag=frame:GetID()
-            if bag>=0 and bag<=4 then
-                for slot=1,GetContainerNumSlots(bag) do
-                    local button=getglobal(frame:GetName().."Item"..slot)
-                    if button then paint(button,bag,button:GetID()) end
-                end
-            end
-        end
-    end
-    if OneBag and OneBag.frame and OneBag.frame.bags then
-        for bag,slots in pairs(OneBag.frame.bags) do
-            if type(bag)=="number" and slots then
-                for slot=1,slots.size or GetContainerNumSlots(bag) do paint(slots[slot],bag,slot) end
-            end
-        end
-    end
-end
-local watcher=CreateFrame("Frame","EquipCompareBagUpgradeWatcher",UIParent)
-watcher:Show()
-for _,name in ipairs({"PLAYER_ENTERING_WORLD","BAG_UPDATE","UNIT_INVENTORY_CHANGED"}) do watcher:RegisterEvent(name) end
-watcher:SetScript("OnEvent",function() cache={} refresh() end)
-local elapsed=0
-watcher:SetScript("OnUpdate",function()
-    elapsed=elapsed+(arg1 or 0)
-    if elapsed<0.25 then return end
-    elapsed=0
-    refresh()
-end)

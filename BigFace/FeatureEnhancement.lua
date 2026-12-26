@@ -2968,7 +2968,12 @@ local function quality(link)
     end
 end
 local function bagButton(button,bag,slot)
-    if button then paint(button,quality(GetContainerItemLink(bag,slot))) end
+    if button then
+        paint(button,quality(GetContainerItemLink(bag,slot)))
+        if bag>=0 and bag<=4 and EquipCompare_UpdateBagUpgrade then
+            EquipCompare_UpdateBagUpgrade(button,bag,slot)
+        end
+    end
 end
 local equipment={"HeadSlot","NeckSlot","ShoulderSlot","BackSlot","ChestSlot","ShirtSlot","TabardSlot","WristSlot","HandsSlot","WaistSlot","LegsSlot","FeetSlot","Finger0Slot","Finger1Slot","Trinket0Slot","Trinket1Slot","MainHandSlot","SecondaryHandSlot","RangedSlot"}
 -- Fizzle-style quality glow shared by visible item slots.
