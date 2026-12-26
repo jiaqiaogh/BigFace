@@ -156,6 +156,7 @@ end
 
 -- called after module is enabled and after each wipe
 function module:OnSetup()
+	self:TriggerEvent("BigWigs_ThaddiusReset")
 	self.started = nil
 	self.enrageStarted = nil
 	self.addsdead = 0
@@ -186,6 +187,8 @@ end
 
 -- called after boss is disengaged (wipe(retreat) or victory)
 function module:OnDisengage()
+	self:UnregisterEvent("PLAYER_AURAS_CHANGED")
+	self:TriggerEvent("BigWigs_ThaddiusReset")
 end
 
 
@@ -255,6 +258,7 @@ function module:PLAYER_AURAS_CHANGED(msg)
 end
 
 function module:NewPolarity(chargetype)
+	self:TriggerEvent("BigWigs_ThaddiusCharge", chargetype)
 	if self.db.profile.charge then
 		if self.previousCharge and self.previousCharge == chargetype then
 			self:Message(L["nochange"], "Urgent", true, "Long")

@@ -141,7 +141,7 @@ L:RegisterTranslations("deDE", function() return {
 ---------------------------------
 
 BigWigs = BigWigsNative.Core
-BigWigs.version = "2.0.0-2026.12.25.02"
+BigWigs.version = "2.0.0-2026.12.25.03"
 BigWigs.menuTree = {type = "group", handler = BigWigs, args = {
 	[L["boss"]] = {
 		type = "group",
