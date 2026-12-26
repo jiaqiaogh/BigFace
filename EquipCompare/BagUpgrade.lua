@@ -62,6 +62,7 @@ local function paint(button,bag,slot)
         local layer=CreateFrame("Frame",nil,button)
         layer:SetAllPoints(button)
         layer:SetFrameLevel(button:GetFrameLevel()+5)
+        layer:Show()
         mark=layer:CreateTexture(nil,"OVERLAY")
         mark:SetPoint("BOTTOMRIGHT",button,"BOTTOMRIGHT",-1,1)
         marks[button]=mark
@@ -96,18 +97,19 @@ local function refresh()
     end
     if OneBag and OneBag.frame and OneBag.frame.bags then
         for bag,slots in pairs(OneBag.frame.bags) do
-            if type(bag)=="number" and type(slots)=="table" then
-                for slot=1,slots.size or 0 do paint(slots[slot],bag,slot) end
+            if type(bag)=="number" and slots then
+                for slot=1,slots.size or GetContainerNumSlots(bag) do paint(slots[slot],bag,slot) end
             end
         end
     end
 end
-local watcher=CreateFrame("Frame")
+local watcher=CreateFrame("Frame","EquipCompareBagUpgradeWatcher",UIParent)
+watcher:Show()
 for _,name in ipairs({"PLAYER_ENTERING_WORLD","BAG_UPDATE","UNIT_INVENTORY_CHANGED"}) do watcher:RegisterEvent(name) end
-watcher:SetScript("OnEvent",function() cache={} end)
+watcher:SetScript("OnEvent",function() cache={} refresh() end)
 local elapsed=0
 watcher:SetScript("OnUpdate",function()
-    elapsed=elapsed+arg1
+    elapsed=elapsed+(arg1 or 0)
     if elapsed<0.25 then return end
     elapsed=0
     refresh()

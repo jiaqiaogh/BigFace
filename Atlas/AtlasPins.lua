@@ -131,6 +131,10 @@ local function updateListIcon(b)
  local ready=false
  for _,r in ipairs(b.records or {}) do if hasCoordinates(r) then ready=true break end end
  b:SetNormalTexture("Interface\\TaxiFrame\\UI-Taxi-Icon-"..(ready and "Highlight" or "Gray"))
+ local icon=b:GetNormalTexture()
+ icon:ClearAllPoints() icon:SetPoint("CENTER",b,"CENTER",0,0)
+ local size=ready and 24 or 16
+ icon:SetWidth(size) icon:SetHeight(size)
 end
 function AtlasPins_UpdateListIcons()
  for _,b in pairs(listButtons) do updateListIcon(b) end
