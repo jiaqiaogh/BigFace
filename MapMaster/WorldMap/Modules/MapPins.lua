@@ -56,6 +56,7 @@ local function button(name,text,x,fn)
     b:SetText(text) b:SetScript('OnClick',fn)
 end
 button('WorldMapPinSave','保存',-48,save)
+MapMaster_BindMarkerEnter(fields,pasteBox,WorldMapPinSave)
 button('WorldMapPinCancel','取消',48,function() editor:Hide() end)
 editor:SetScript('OnHide',function() focus=nil end) editor:Hide()
 local teleport=MapMaster_Teleport
