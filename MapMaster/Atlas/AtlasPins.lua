@@ -2,6 +2,7 @@
 local data=MapMaster_AtlasData
 local surface,key,focus,editor,fields,pasteBox
 local pins,pending={},{}
+local currentRecords={}
 local drag,lastTime,lastX,lastY,lastKey
 local function db()
  return MapMasterDB.atlas
@@ -26,7 +27,7 @@ function AtlasPins_HighlightRecords(records)
  for _,p in ipairs(pins) do
   local active=false
   for _,r in ipairs(records or {}) do if p.record==r then active=true break end end
-  if active then p.icon:SetVertexColor(1,1,0) else p.icon:SetVertexColor(1,1,1) end
+  p.icon:SetVertexColor(MapMaster_CoordinateColor(p.record,currentRecords,active))
  end
 end
 local function create(i)
@@ -37,7 +38,7 @@ local function create(i)
  p:SetScript('OnEnter',function() if p.record then GameTooltip:SetOwner(p,'ANCHOR_RIGHT') GameTooltip:SetText(p.record[1]) GameTooltip:Show() end end)
  p:SetScript('OnLeave',function() GameTooltip:Hide() end)
  p:SetScript('OnMouseDown',function() if arg1=='LeftButton' and not IsControlKeyDown() then local x,y=position() drag={pin=p,x=x,y=y,dx=p.record.x-x,dy=p.record.y-y} p.suppress=nil t:SetVertexColor(.75,.75,.75) end end)
- p:SetScript('OnMouseUp',function() t:SetVertexColor(1,1,1) if drag and drag.pin==p then p.suppress=drag.moved drag=nil end end)
+ p:SetScript('OnMouseUp',function() t:SetVertexColor(MapMaster_CoordinateColor(p.record,currentRecords)) if drag and drag.pin==p then p.suppress=drag.moved drag=nil end end)
  p:SetScript('OnClick',function()
   if p.suppress then p.suppress=nil return end
   local r=p.record if not r then return end
@@ -82,15 +83,16 @@ function AtlasPins_Refresh(zone)
  key=zone pending={} drag=nil lastTime=nil
  AtlasPins_HighlightRecords(nil)
  local list=MapMaster_GetAtlasZone(key)
+ currentRecords=list
  for i,r in ipairs(list) do local p=pins[i] or create(i) pins[i]=p p.record=r p.icon:SetTexCoord(0,1,0,1) if r.fixed then p.icon:SetTexture('Interface\\TutorialFrame\\TutorialFrame-QuestionMark') else p.icon:SetTexture('Interface\\TaxiFrame\\UI-Taxi-Icon-Highlight') end place(p) p:Show() end
  for i=table.getn(list)+1,table.getn(pins) do pins[i]:Hide() pins[i].record=nil end
+ AtlasPins_HighlightRecords(nil)
+ if AtlasPins_UpdateListIcons then AtlasPins_UpdateListIcons() end
 end
 
 -- List shortcuts use the same fixed records as the map pins.
 local listButtons={}
-local function hasCoordinates(r)
- return tonumber(r[2]) and tonumber(r[3]) and tonumber(r[4])
-end
+local hasCoordinates=MapMaster_HasCoordinates
 local function updateListIcon(b)
  local ready=false
  for _,r in ipairs(b.records or {}) do if hasCoordinates(r) then ready=true break end end
@@ -99,6 +101,11 @@ local function updateListIcon(b)
  icon:ClearAllPoints() icon:SetPoint("CENTER",b,"CENTER",0,0)
  local size=ready and 24 or 16
  icon:SetWidth(size) icon:SetHeight(size)
+ local r=b.records and b.records[1]
+ for _,v in ipairs(b.records or {}) do
+  if hasCoordinates(v) then r=v local red,green,blue=MapMaster_CoordinateColor(v,currentRecords) if red==0 and green==1 then break end end
+ end
+ icon:SetVertexColor(MapMaster_CoordinateColor(r,currentRecords))
 end
 function AtlasPins_UpdateListIcons()
  for _,b in pairs(listButtons) do updateListIcon(b) end
@@ -136,7 +143,7 @@ function AtlasPins_RefreshList(zone,rows)
     b:SetNormalTexture("Interface\\TaxiFrame\\UI-Taxi-Icon-Highlight")
     b:RegisterForClicks("LeftButtonUp","RightButtonUp")
     b:SetScript("OnMouseDown",function() this:GetNormalTexture():SetVertexColor(.75,.75,.75) end)
-    b:SetScript("OnMouseUp",function() this:GetNormalTexture():SetVertexColor(1,1,1) end)
+    b:SetScript("OnMouseUp",function() updateListIcon(this) end)
     b:SetScript("OnEnter",function() AtlasPins_HighlightRecords(this.records) end)
     b:SetScript("OnLeave",function() AtlasPins_HighlightRecords(nil) end)
     b:SetScript("OnHide",function() AtlasPins_HighlightRecords(nil) end)
