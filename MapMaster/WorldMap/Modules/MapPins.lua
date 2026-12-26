@@ -14,7 +14,7 @@ local function position()
     return (x/s-f:GetLeft())/f:GetWidth(),(f:GetTop()-y/s)/f:GetHeight()
 end
 local editor=CreateFrame('Frame','WorldMapPinEditor',WorldMapFrame)
-editor:SetWidth(250) editor:SetHeight(190)
+editor:SetWidth(250) editor:SetHeight(219)
 editor:SetFrameStrata('TOOLTIP') editor:EnableMouse(true)
 editor:SetBackdrop({bgFile='Interface\\DialogFrame\\UI-DialogBox-Background',edgeFile='Interface\\DialogFrame\\UI-DialogBox-Border',tile=true,tileSize=32,edgeSize=24,insets={left=6,right=6,top=6,bottom=6}})
 local title=editor:CreateFontString(nil,'OVERLAY','GameFontNormal')
@@ -22,7 +22,7 @@ title:SetPoint('TOP',editor,'TOP',0,-15) title:SetText('地图标记')
 local fields={}
 for i,label in ipairs({'名称','坐标1','坐标2','坐标3'}) do
     local t=editor:CreateFontString(nil,'OVERLAY','GameFontNormal')
-    t:SetPoint('TOPLEFT',editor,'TOPLEFT',18,-35-(i-1)*29) t:SetText(label)
+    t:SetPoint('TOPLEFT',editor,'TOPLEFT',18,-35-(i-1)*29-(i>1 and 29 or 0)) t:SetText(label)
     local e=CreateFrame('EditBox','WorldMapPinField'..i,editor,'InputBoxTemplate')
     e:SetWidth(155) e:SetHeight(23) e:SetPoint('LEFT',t,'RIGHT',12,0)
     e:SetAutoFocus(false) e:SetMaxLetters(128)
@@ -30,11 +30,14 @@ for i,label in ipairs({'名称','坐标1','坐标2','坐标3'}) do
     if i>1 then MapMaster_BindCoordinateInput(e) end
     fields[i]=e
 end
+local pasteBox=MapMaster_CreateCoordinatePaste(editor,fields,'WorldMapPinPaste',-64)
 local refresh
 local function open(p)
     focus=p
     editor:ClearAllPoints() editor:SetPoint('CENTER',WorldMapFrame,'CENTER',0,0)
+    pasteBox:SetText('')
     for i=1,4 do fields[i]:SetText(p[i] or '') end
+    if not p.saved and not p[1] then fields[1]:SetText(MapMaster_GetMarkerMapName()) end
     editor:Show() fields[1]:SetFocus()
 end
 local function save()
