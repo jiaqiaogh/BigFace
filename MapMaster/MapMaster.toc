@@ -1,5 +1,5 @@
 ## Interface: 11200
-## Title: |CFF99FF99大脸插件:|R地图大师[1.0-2026.12.25.16]
+## Title: |CFF99FF99大脸插件:|R地图大师[1.0-2026.12.25.17]
 ## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\MapMaster" |CFF00BB00家雀制作(QQ:183855152)
 
 ## SavedVariables: MapMasterDB, MozzFullWorldMap, AtlasLootOptions, AtlasLootVersion, AtlasLootSavedTooltips
