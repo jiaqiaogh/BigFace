@@ -168,9 +168,14 @@ function EquipCompare_ShowCompare()
 		tip:SetInventoryItem("player", slot);
 		local link = GetInventoryItemLink("player", slot);
 		if link and ShaguScore and ShaguScore.ItemScore then
-			local score = ShaguScore:ItemScore(link, "player");
-			local _, _, rarity = GetItemInfo(link);
-			if score and score > 0 and rarity then
+			local _, _, itemLink = string.find(link, "(item:%d+:%d+:%d+:%d+)");
+			local score, rarity;
+			if itemLink then
+				score = ShaguScore:ItemScore(itemLink, "player");
+				local _, _, quality = GetItemInfo(itemLink);
+				rarity = quality;
+			end
+			if score ~= nil and rarity then
 				local r, g, b = GetItemQualityColor(rarity);
 				tip:AddLine("装备评分: " .. score, r, g, b);
 				tip:Show();
