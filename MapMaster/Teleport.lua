@@ -7,6 +7,27 @@ function MapMaster_FormatCoordinate(value)
  return value..string.rep("0",7-string.len(value)).."1"
 end
 
+-- Shared live formatting for pasted coordinates; normal typing remains editable.
+function MapMaster_BindCoordinateInput(box)
+ local previous=box:GetText() or ""
+ local busy=false
+ box:SetScript("OnTextChanged",function()
+  local value=box:GetText() or ""
+  if busy then previous=value return end
+  local pasted=IsControlKeyDown() and value~=previous
+  local multi=string.len(value)-string.len(previous)>1
+  previous=value
+  if not pasted and not multi then return end
+  local formatted=MapMaster_FormatCoordinate(value)
+  if formatted~=value then
+   busy=true
+   box:SetText(formatted)
+   busy=false
+   previous=formatted
+  end
+ end)
+end
+
 -- Shared teleport execution used by WorldMap, Atlas and BossTeleport.
 function MapMaster_Teleport(record)
  local x,y,z=record[2],record[3],record[4]
