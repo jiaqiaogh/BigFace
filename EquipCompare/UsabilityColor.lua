@@ -1,6 +1,12 @@
 -- Static equipment tint, independent of other tooltip backdrop hooks.
 local states = {}
-function EquipCompare_GetUsability(tip)
+local function update(tip)
+    if not tip then return end
+    local state = states[tip]
+    if not tip:IsVisible() then
+        if state then state.texture:Hide() end
+        return
+    end
     local equipment, blocked = false, false
     local equipped = tip == ComparisonTooltip1 or tip == ComparisonTooltip2
     for i=2,tip:NumLines() do
@@ -24,16 +30,6 @@ function EquipCompare_GetUsability(tip)
             end
         end
     end
-    return equipment, blocked
-end
-local function update(tip)
-    if not tip then return end
-    local state = states[tip]
-    if not tip:IsVisible() then
-        if state then state.texture:Hide() end
-        return
-    end
-    local equipment, blocked = EquipCompare_GetUsability(tip)
     if not equipment then
         if state then state.texture:Hide() end
         return
