@@ -18,6 +18,10 @@ function BigFaceChangelog_af()
 end
 
 BigFaceChangelog_ah();
+BigFaceChangelog_at("2026.12.27.04");
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:修复装备对比提示框文字重叠的问题。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>2:大脸设置界面更新QQ群号。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>3:装备对比提示框增加屏幕边界限制。</P>";
 BigFaceChangelog_at("2026.12.27.03");
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:黑石塔副本地图默认选择上层。</P>";
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>2:黑石塔、厄运之槌新增区域快捷切换按钮。</P>";
