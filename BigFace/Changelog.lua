@@ -18,6 +18,8 @@ function BigFaceChangelog_af()
 end
 
 BigFaceChangelog_ah();
+BigFaceChangelog_at("2026.12.27.02");
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:厄运之槌副本地图默认选择北区，支持手动切换其他区域。</P>";
 BigFaceChangelog_at("2026.12.27.01 更新如下传送坐标点");
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:铁炉堡－平民区</P>";
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>2:铁炉堡－秘法区</P>";
