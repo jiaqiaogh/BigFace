@@ -62,10 +62,6 @@ function EUF_HpMpXp_OnEvent(event)
 end;
 
 function EUF_HpMpXp_Init()
-    if PlayerFrameTexture then
-        PlayerFrameTexture:SetTexture("Interface\\TargetingFrame\\UI-TargetingFrame-Elite")
-        PlayerFrameTexture:SetTexCoord(1, 0, 0, 1)
-    end
 	PetFrame:SetPoint("TOPLEFT","PlayerFrame","TOPLEFT",72,-72); 
 	PetName:SetPoint("BOTTOMLEFT","PetFrame","BOTTOMLEFT",50,31); 
 	PartyMemberFrame1:ClearAllPoints();
