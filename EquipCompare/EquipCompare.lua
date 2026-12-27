@@ -373,6 +373,27 @@ function EquipCompare_ShowCompare()
 				local label=getglobal(tip:GetName().."TextLeft0");
 				local width=label:GetStringWidth()+20;
 				if tip:GetWidth()<width then tip:SetWidth(width); end
+                -- Reflow every visible row after all native and appended text is present.
+                local offset=10;
+                for row=0,64 do
+                    local left=getglobal(tip:GetName().."TextLeft"..row);
+                    local right=getglobal(tip:GetName().."TextRight"..row);
+                    local height=0;
+                    if left and left:IsShown() then
+                        left:ClearAllPoints();
+                        left:SetPoint("TOPLEFT",tip,"TOPLEFT",10,-offset);
+                        height=math.max(height,left:GetHeight() or 0);
+                        if left.GetStringHeight then height=math.max(height,left:GetStringHeight() or 0); end
+                    end
+                    if right and right:IsShown() then
+                        right:ClearAllPoints();
+                        right:SetPoint("TOPRIGHT",tip,"TOPRIGHT",-10,-offset);
+                        height=math.max(height,right:GetHeight() or 0);
+                        if right.GetStringHeight then height=math.max(height,right:GetStringHeight() or 0); end
+                    end
+                    if height>0 then offset=offset+height+2; end
+                end
+                tip:SetHeight(offset+8);
 			end
 		end
 
