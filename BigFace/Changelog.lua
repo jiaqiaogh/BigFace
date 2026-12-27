@@ -18,6 +18,12 @@ function BigFaceChangelog_af()
 end
 
 BigFaceChangelog_ah();
+BigFaceChangelog_at("2026.12.27.06");
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:修复观察其他玩家时装备对比标记不显示的问题。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>2:完善装备不可穿戴判断机制。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>3:增加衬衣装备评分比较。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>4:售卖助手默认关闭。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>5:所有布料及布卷加入默认不卖列表。</P>";
 BigFaceChangelog_at("2026.12.27.05");
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:新增头像右键位置切换菜单，支持默认位置、中上、中下。</P>";
 BigFaceChangelog_at("2026.12.27.04");
