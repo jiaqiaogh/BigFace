@@ -77,18 +77,19 @@ local positionListener = CreateFrame("Frame")
 positionListener:RegisterEvent("CHAT_MSG_SAY")
 positionListener:SetScript("OnEvent", function()
     if not positionRequest or arg2 ~= UnitName("player") or type(arg1) ~= "string" then return end
-    if GetTime() > positionRequest then
+    if GetTime() > positionRequest.deadline then
         positionRequest = nil
         return
     end
     local _, _, x, y, z = string.find(arg1,
         "^%s*x:%s*(%-?%d+%.?%d*)%s*,%s*y:%s*(%-?%d+%.?%d*)%s*,%s*z:%s*(%-?%d+%.?%d*)%s*$")
     if not x then return end
+    local callback = positionRequest.callback
     positionRequest = nil
-    MapMaster_SaveCurrentWorldPosition(x, y, z)
+    callback(x, y, z)
 end)
-addPositionButton:SetScript("OnClick", function()
-    if positionRequest and GetTime() <= positionRequest then return end
+function MapMaster_RequestCurrentCoordinates(callback)
+    if positionRequest and GetTime() <= positionRequest.deadline then return end
     local macroName = "获取坐标"
     local macroIndex = GetMacroIndexByName(macroName)
     if not macroIndex or macroIndex == 0 then
@@ -109,8 +110,11 @@ addPositionButton:SetScript("OnClick", function()
         DEFAULT_CHAT_FRAME:AddMessage("地图大师：请把「获取坐标」宏放到第 35 号动作槽。")
         return
     end
-    positionRequest = GetTime() + 3
+    positionRequest = {deadline=GetTime()+3,callback=callback}
     UseAction(slot)
+end
+addPositionButton:SetScript("OnClick", function()
+    MapMaster_RequestCurrentCoordinates(MapMaster_SaveCurrentWorldPosition)
 end)
 
 -- ========== 隐藏按钮 ==========

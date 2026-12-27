@@ -1,6 +1,7 @@
 -- Atlas map markers, migrated from WorldMap's MapPins interaction.
 local data=MapMaster_AtlasData
 local surface,key,focus,editor,fields,pasteBox
+local editorSession=0
 local pins,pending={},{}
 local currentRecords={}
 local drag,lastTime,lastX,lastY,lastKey
@@ -13,6 +14,7 @@ local function position()
 end
 local teleport=MapMaster_Teleport
 local function open(record)
+ editorSession=editorSession+1
  focus=record
  pasteBox:SetText('')
  for i=1,4 do fields[i]:SetText(record[i] or '') end
@@ -115,13 +117,26 @@ local function setup()
   
  end)
  surface:SetScript('OnHide',function() pending={} drag=nil lastTime=nil if editor then editor:Hide() end end)
- editor=CreateFrame('Frame','AtlasPinEditor',AtlasFrame) editor:SetWidth(250) editor:SetHeight(219) editor:SetPoint('CENTER',AtlasFrame,'CENTER',0,0) editor:SetFrameStrata('DIALOG') editor:EnableMouse(true)
+ editor=CreateFrame('Frame','AtlasPinEditor',AtlasFrame) editor:SetWidth(250) editor:SetHeight(251) editor:SetPoint('CENTER',AtlasFrame,'CENTER',0,0) editor:SetFrameStrata('DIALOG') editor:EnableMouse(true)
+ editor:SetScript('OnHide',function() editorSession=editorSession+1 end)
  editor:SetBackdrop({bgFile='Interface\\DialogFrame\\UI-DialogBox-Background',edgeFile='Interface\\DialogFrame\\UI-DialogBox-Border',tile=true,tileSize=32,edgeSize=24,insets={left=6,right=6,top=6,bottom=6}})
  fields={}
  for i,label in ipairs({'名称','坐标1','坐标2','坐标3'}) do local t=editor:CreateFontString(nil,'OVERLAY','GameFontNormal') t:SetPoint('TOPLEFT',editor,'TOPLEFT',18,-20-(i-1)*29-(i>1 and 29 or 0)) t:SetText(label) local e=CreateFrame('EditBox','AtlasPinField'..i,editor,'InputBoxTemplate') e:SetWidth(155) e:SetHeight(23) e:SetPoint('LEFT',t,'RIGHT',12,0) e:SetAutoFocus(false) e:SetScript('OnEscapePressed',function() editor:Hide() end) if i>1 then MapMaster_BindCoordinateInput(e) end fields[i]=e end
  pasteBox=MapMaster_CreateCoordinatePaste(editor,fields,'AtlasPinPaste',-49)
  local function button(name,label,x,fn) local b=CreateFrame('Button',name,editor,'UIPanelButtonTemplate') b:SetWidth(85) b:SetHeight(24) b:SetPoint('BOTTOM',editor,'BOTTOM',x,12) b:SetText(label) b:SetScript('OnClick',fn) end
  button('AtlasPinSave','保存',-48,function() if not focus or fields[1]:GetText()=='' then return end for i=1,4 do if i~=1 or not focus.fixed then if i==1 then focus[i]=fields[i]:GetText() else focus[i]=MapMaster_FormatCoordinate(fields[i]:GetText()) end end end if not focus.saved then local d=db() d.custom[key]=d.custom[key] or {} table.insert(d.custom[key],focus) focus.saved=true end editor:Hide() AtlasPins_Refresh(key) if AtlasPins_UpdateListIcons then AtlasPins_UpdateListIcons() end if MapMaster_RefreshTeleportList then MapMaster_RefreshTeleportList() end end)
+ local capture=CreateFrame('Button','AtlasPinCapture',editor,'UIPanelButtonTemplate')
+ capture:SetWidth(126) capture:SetHeight(24)
+ capture:SetPoint('BOTTOM',editor,'BOTTOM',0,43)
+ capture:SetText('记录当前坐标')
+ capture:SetScript('OnClick',function()
+  local session=editorSession
+  MapMaster_RequestCurrentCoordinates(function(x,y,z)
+   if editorSession~=session or not editor:IsVisible() then return end
+   fields[2]:SetText(x) fields[3]:SetText(y) fields[4]:SetText(z)
+   AtlasPinSave:Click()
+  end)
+ end)
  MapMaster_BindMarkerEnter(fields,pasteBox,AtlasPinSave)
  button('AtlasPinCancel','取消',48,function() editor:Hide() end) editor:Hide()
 end

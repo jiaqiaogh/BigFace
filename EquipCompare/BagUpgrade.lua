@@ -217,6 +217,22 @@ upgradePanel:SetFrameStrata("MEDIUM")
 upgradePanel:Hide()
 local upgradeButtons={}
 local maxUpgradeIcons=6
+local portraitLine
+upgradePanel:SetScript("OnUpdate",function()
+    local top=PlayerFrame and PlayerFrame:IsVisible() and PlayerFrame:GetTop()
+    local line=top and top*PlayerFrame:GetEffectiveScale()/UIParent:GetEffectiveScale()+8
+    if portraitLine~=line then
+        portraitLine=line
+        upgradePanel:ClearAllPoints()
+        if line then upgradePanel:SetPoint("BOTTOM",UIParent,"BOTTOM",0,line)
+        else upgradePanel:SetPoint("CENTER",UIParent,"CENTER",0,-150) end
+    end
+    local phase=math.mod(GetTime(),1)
+    local alpha=1-math.abs(2*phase-1)
+    for _,button in ipairs(upgradeButtons) do
+        if button:IsShown() then button.gold:SetAlpha(alpha) end
+    end
+end)
 
 local function equipUpgrade(button)
     if not button.link or CursorHasItem() or SpellIsTargeting() or UnitIsDeadOrGhost("player")
@@ -244,7 +260,19 @@ local function createUpgradeButton()
     button.icon:SetPoint("BOTTOMRIGHT",button,"BOTTOMRIGHT",-2,2)
     button.icon:SetTexCoord(0.07,0.93,0.07,0.93)
     button:SetBackdrop({edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=10})
-    button:SetBackdropBorderColor(1,0.82,0.28,1)
+    button.gold=button:CreateTexture(nil,"OVERLAY")
+    button.gold:SetTexture("Interface\\Buttons\\CheckButtonGlow")
+    button.gold:SetPoint("CENTER",button,"CENTER",0,0)
+    button.gold:SetWidth(58)
+    button.gold:SetHeight(58)
+    button.gold:SetBlendMode("ADD")
+    local arrow=button:CreateTexture(nil,"OVERLAY")
+    arrow:SetPoint("BOTTOMRIGHT",button,"BOTTOMRIGHT",-1,1)
+    arrow:SetWidth(16)
+    arrow:SetHeight(16)
+    arrow:SetTexture("Interface\\PvPRankBadges\\PvPRank03")
+    arrow:SetTexCoord(0,1,1,0)
+    arrow:SetVertexColor(0,1,0)
     button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square")
     button:SetScript("OnClick",function() equipUpgrade(this) end)
     button:SetScript("OnEnter",function()
@@ -274,6 +302,10 @@ local function refreshUpgrades()
                     button.bag,button.slot,button.link=bag,slot,link
                     local texture=GetContainerItemInfo(bag,slot)
                     button.icon:SetTexture(texture)
+                    local _,_,item=string.find(link,"(item:%d+:%d+:%d+:%d+)")
+                    local _,_,quality=GetItemInfo(item or link)
+                    local red,green,blue=GetItemQualityColor(quality or 1)
+                    button:SetBackdropBorderColor(red,green,blue,1)
                     button:Show()
                 end
             end
