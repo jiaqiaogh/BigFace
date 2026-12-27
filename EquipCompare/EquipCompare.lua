@@ -419,6 +419,25 @@ function EquipCompare_ShowCompare()
 			end
 		end
 
+        -- Keep the final comparison tooltip inside the screen.
+        for _,tip in ipairs({ComparisonTooltip1,ComparisonTooltip2}) do
+            if tip:IsVisible() then
+                local left,right,top,bottom=tip:GetLeft(),tip:GetRight(),tip:GetTop(),tip:GetBottom();
+                local scale=tip:GetEffectiveScale()/UIParent:GetEffectiveScale();
+                if left and right and top and bottom and scale>0 then
+                    local screenWidth=UIParent:GetWidth()/scale;
+                    local screenHeight=UIParent:GetHeight()/scale;
+                    local margin=5/scale;
+                    local x=math.max(margin,math.min(left,screenWidth-margin-(right-left)));
+                    local y=math.min(screenHeight-margin,math.max(top,margin+(top-bottom)));
+                    if x~=left or y~=top then
+                        tip:ClearAllPoints();
+                        tip:SetPoint("TOPLEFT",UIParent,"BOTTOMLEFT",x,y);
+                    end
+                end
+            end
+        end
+
 		-- Restore GameTooltip_ClearMoney overriding.
 		GameTooltip_ClearMoney = oldFunction;
 		
