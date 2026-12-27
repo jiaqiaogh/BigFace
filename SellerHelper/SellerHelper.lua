@@ -274,11 +274,21 @@ end
 local function SellerHelper_Init()
     SellerHelper_Config = SellerHelper_Config or {}
     local db = SellerHelper_Config
-    if db.EnableSellerHelper == nil then db.EnableSellerHelper = true end
+    if db.EnableSellerHelper == nil then db.EnableSellerHelper = false end
     db.AutoSellPoor = nil
     db.ProtectedItems = db.ProtectedItems or {}
     db.ProtectedKeywords = db.ProtectedKeywords or {}
-    if db.EnableProtectedItems == nil then db.EnableProtectedItems = false end
+    if not db.ClothProtectionImported20261227 then
+        local cloth = {["2589"]="亚麻布",["2996"]="亚麻布卷",["2592"]="毛料",["2997"]="毛布卷",["4306"]="丝绸",["4305"]="丝绸卷",["4338"]="魔纹布",["4339"]="魔纹布卷",["14047"]="符文布",["14048"]="符文布卷",["14256"]="恶魔布",["14342"]="月布"}
+        for id,name in pairs(cloth) do
+            if not db.ProtectedItems[id] then
+                db.ProtectedItems[id] = "|cffffffff|Hitem:"..id..":0:0:0|h["..name.."]|h|r"
+            end
+        end
+        db.EnableProtectedItems = true
+        db.ClothProtectionImported20261227 = true
+    end
+    if db.EnableProtectedItems == nil then db.EnableProtectedItems = true end
     installProtectedItemClick()
     local texture = "Interface\\Icons\\INV_Misc_Coin_02"
     local options = {{"EnableSellerHelper", SELLER_HELPER_ENABLE_TEXT}}
