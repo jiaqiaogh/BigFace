@@ -24,7 +24,7 @@ local function usable(bag,slot,link,method,a,c)
             if line and line:GetText() and line:IsShown() then
                 local r,g,b=line:GetTextColor()
                 local text=line:GetText()
-                if r>=0.8 and g<=0.4 and b<=0.4 and not string.find(text,"耐久") and not string.find(text,"Durability") then ok=false end
+                if r>=0.8 and g<=0.4 and b<=0.4 and string.find(text,"职业",1,true) then ok=false end
             end
         end
     end
