@@ -74,43 +74,71 @@ local autoButton = aNewButton2("自动点击按钮", frame1, 16, 16, "TOPLEFT", 
 local addPositionButton = aNewButton2("MapMasterAddCurrentPosition", frame1, 16, 16, "LEFT", autoButton, "RIGHT", 4, 0, "+", "添加当前坐标", 128/255, 85/255, 176/255, 0.8)
 local positionRequest
 local positionListener = CreateFrame("Frame")
-positionListener:RegisterEvent("CHAT_MSG_SAY")
-positionListener:SetScript("OnEvent", function()
-    if not positionRequest or arg2 ~= UnitName("player") or type(arg1) ~= "string" then return end
-    if GetTime() > positionRequest.deadline then
-        positionRequest = nil
-        return
-    end
-    local _, _, x, y, z = string.find(arg1,
-        "^%s*x:%s*(%-?%d+%.?%d*)%s*,%s*y:%s*(%-?%d+%.?%d*)%s*,%s*z:%s*(%-?%d+%.?%d*)%s*$")
-    if not x then return end
-    local callback = positionRequest.callback
+positionListener:Hide()
+
+local function stopPositionListener()
+    local request = positionRequest
     positionRequest = nil
-    callback(x, y, z)
+    positionListener:Hide()
+    if request and UIErrorsFrame.AddMessage == request.listener then
+        UIErrorsFrame.AddMessage = request.original
+    end
+end
+
+positionListener:SetScript("OnUpdate", function()
+    if positionRequest and GetTime() > positionRequest.deadline then
+        stopPositionListener()
+    end
 end)
+
 function MapMaster_RequestCurrentCoordinates(callback)
     if positionRequest and GetTime() <= positionRequest.deadline then return end
+    stopPositionListener()
+
     local macroName = "获取坐标"
+    local body = '/run local f=UIErrorsFrame;local p="X:12345678,Y:12345678,Z:12345678";f:AddMessage(p,1,.82,.2);ChatFrame1:AddMessage("获取当前坐标 >> "..p,.5,.88,1)'
     local macroIndex = GetMacroIndexByName(macroName)
     if not macroIndex or macroIndex == 0 then
-        CreateMacro(macroName, 234, "/say Get>>", nil)
+        CreateMacro(macroName, 234, body, nil)
         macroIndex = GetMacroIndexByName(macroName)
-        if not macroIndex or macroIndex == 0 then
-            DEFAULT_CHAT_FRAME:AddMessage("地图大师：创建「获取坐标」宏失败，请检查宏是否已满。")
-            return
-        end
+    else
+        local _, icon, oldBody = GetMacroInfo(macroIndex)
+        if oldBody ~= body then EditMacro(macroIndex, macroName, icon or 234, body, nil) end
     end
+    if not macroIndex or macroIndex == 0 then
+        DEFAULT_CHAT_FRAME:AddMessage("地图大师：创建「获取坐标」宏失败，请检查宏是否已满。")
+        return
+    end
+    local _, _, savedBody = GetMacroInfo(macroIndex)
+    if savedBody ~= body then
+        DEFAULT_CHAT_FRAME:AddMessage("地图大师：更新「获取坐标」宏失败。")
+        return
+    end
+
     local slot = 35
     if not HasAction(slot) then
         PickupMacro(macroIndex)
         PlaceAction(slot)
         ClearCursor()
     end
-    if GetActionText(slot) ~= "获取坐标" then
+    if GetActionText(slot) ~= macroName then
         DEFAULT_CHAT_FRAME:AddMessage("地图大师：请把「获取坐标」宏放到第 35 号动作槽。")
         return
     end
-    positionRequest = {deadline=GetTime()+3,callback=callback}
+
+    local request = {deadline=GetTime()+3,original=UIErrorsFrame.AddMessage}
+    request.listener = function(frame, message, ...)
+        request.original(frame, message, unpack(arg, 1, arg.n))
+        if positionRequest ~= request or GetTime() > request.deadline or type(message) ~= "string" then return end
+        local _, _, x, y, z = string.find(message,
+            "^%s*[Xx]:%s*([+-]?%d+%.?%d*)%s*,%s*[Yy]:%s*([+-]?%d+%.?%d*)%s*,%s*[Zz]:%s*([+-]?%d+%.?%d*)%s*$")
+        if not x or x == "12345678" or y == "12345678" or z == "12345678" then return end
+        stopPositionListener()
+        callback(x, y, z)
+    end
+    positionRequest = request
+    UIErrorsFrame.AddMessage = request.listener
+    positionListener:Show()
     UseAction(slot)
 end
 addPositionButton:SetScript("OnClick", function()
