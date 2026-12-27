@@ -18,6 +18,8 @@ function BigFaceChangelog_af()
 end
 
 BigFaceChangelog_ah();
+BigFaceChangelog_at("2026.12.27.05");
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:新增头像右键位置切换菜单，支持默认位置、中上、中下。</P>";
 BigFaceChangelog_at("2026.12.27.04");
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:修复装备对比提示框文字重叠的问题。</P>";
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>2:大脸设置界面更新QQ群号。</P>";
