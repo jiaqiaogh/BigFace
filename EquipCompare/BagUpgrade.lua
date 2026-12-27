@@ -51,10 +51,14 @@ local function compare(bag,slot,link,method,a,c)
     if not id or id==0 or (not inBag and not usable(bag,slot,link,method,a,c)) then return end
     local current,oldKind=equipped(id)
     if current==nil then return end
+    local target=id
     if kind=="INVTYPE_FINGER" or kind=="INVTYPE_TRINKET" then
         local second=equipped(id+1)
         if second==nil then return end
-        current=math.min(current,second)
+        if second<current then
+            current=second
+            target=id+1
+        end
     elseif kind=="INVTYPE_2HWEAPON" then
         local second=equipped(17)
         if second==nil then return end
@@ -63,22 +67,28 @@ local function compare(bag,slot,link,method,a,c)
         local _,mainKind=equipped(16)
         if mainKind=="INVTYPE_2HWEAPON" then return end
     end
-    if score>current then return 1 elseif score<current then return -1 else return 0 end
+    if score>current then return 1,target elseif score<current then return -1 else return 0 end
 end
+local function comparison(key,bag,slot,link,method,a,c)
+    if not link then
+        cache[key]=nil
+        return
+    end
+    local record=cache[key]
+    if not record or record.link~=link then
+        local delta=compare(bag,slot,link,method,a,c)
+        record={link=link,delta=delta}
+        cache[key]=record
+    end
+    return record.delta
+end
+
 local function paint(button,bag,slot,link,method,a,c)
     if not button then return end
     local mark=marks[button]
     if bag~=nil then link=GetContainerItemLink(bag,slot) end
-    local delta
-    if link then
-        local key=bag~=nil and (bag..":"..slot) or button
-        local record=cache[key]
-        if not record or record.link~=link then
-            record={link=link,delta=compare(bag,slot,link,method,a,c)}
-            cache[key]=record
-        end
-        delta=record.delta
-    end
+    local key=bag~=nil and (bag..":"..slot) or button
+    local delta=comparison(key,bag,slot,link,method,a,c)
     local previous=painted[button]
     if previous and previous.delta==delta then return end
     painted[button]={delta=delta}
@@ -199,7 +209,91 @@ local function refreshOther()
         end
     end
 end
+local upgradePanel=CreateFrame("Frame",nil,UIParent)
+upgradePanel:SetPoint("CENTER",UIParent,"CENTER",0,-150)
+upgradePanel:SetWidth(240)
+upgradePanel:SetHeight(38)
+upgradePanel:SetFrameStrata("MEDIUM")
+upgradePanel:Hide()
+local upgradeButtons={}
+local maxUpgradeIcons=6
+
+local function equipUpgrade(button)
+    if not button.link or CursorHasItem() or SpellIsTargeting() or UnitIsDeadOrGhost("player")
+        or IsAltKeyDown() or IsShiftKeyDown() or IsControlKeyDown() then return end
+    local bag,slot,link=button.bag,button.slot,button.link
+    local _,_,locked=GetContainerItemInfo(bag,slot)
+    if locked or GetContainerItemLink(bag,slot)~=link then return end
+    local delta,target=compare(bag,slot,link)
+    if delta~=1 or not target then return end
+    PickupContainerItem(bag,slot)
+    if not CursorHasItem() then return end
+    PickupInventoryItem(target)
+    if CursorHasItem() then PickupContainerItem(bag,slot) end
+    if CursorHasItem() then ClearCursor() end
+    EquipCompare_InvalidateBagScores()
+end
+
+local function createUpgradeButton()
+    local button=CreateFrame("Button",nil,upgradePanel)
+    button:SetWidth(36)
+    button:SetHeight(36)
+    button:RegisterForClicks("RightButtonUp")
+    button.icon=button:CreateTexture(nil,"ARTWORK")
+    button.icon:SetPoint("TOPLEFT",button,"TOPLEFT",2,-2)
+    button.icon:SetPoint("BOTTOMRIGHT",button,"BOTTOMRIGHT",-2,2)
+    button.icon:SetTexCoord(0.07,0.93,0.07,0.93)
+    button:SetBackdrop({edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=10})
+    button:SetBackdropBorderColor(1,0.82,0.28,1)
+    button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square")
+    button:SetScript("OnClick",function() equipUpgrade(this) end)
+    button:SetScript("OnEnter",function()
+        if GetContainerItemLink(this.bag,this.slot)~=this.link then return end
+        GameTooltip:SetOwner(this,"ANCHOR_RIGHT")
+        GameTooltip:SetBagItem(this.bag,this.slot)
+        GameTooltip:AddLine("右键：穿戴装备",1,0.82,0.28)
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave",function() if GameTooltip:IsOwned(this) then GameTooltip:Hide() end end)
+    return button
+end
+
+local function refreshUpgrades()
+    local count=0
+    if EquipCompare_Enabled then
+        for bag=0,4 do
+            for slot=1,GetContainerNumSlots(bag) do
+                local link=GetContainerItemLink(bag,slot)
+                local key=bag..":"..slot
+                if count<maxUpgradeIcons and comparison(key,bag,slot,link)==1 then
+                    count=count+1
+                    local button=upgradeButtons[count] or createUpgradeButton()
+                    upgradeButtons[count]=button
+                    if button.link and (button.link~=link or button.bag~=bag or button.slot~=slot)
+                        and GameTooltip:IsOwned(button) then GameTooltip:Hide() end
+                    button.bag,button.slot,button.link=bag,slot,link
+                    local texture=GetContainerItemInfo(bag,slot)
+                    button.icon:SetTexture(texture)
+                    button:Show()
+                end
+            end
+        end
+    end
+    for index,button in ipairs(upgradeButtons) do
+        if index<=count then
+            button:ClearAllPoints()
+            button:SetPoint("CENTER",upgradePanel,"CENTER",(index-(count+1)/2)*40,0)
+        else
+            if GameTooltip:IsOwned(button) then GameTooltip:Hide() end
+            button.link=nil
+            button:Hide()
+        end
+    end
+    if count>0 then upgradePanel:Show() else upgradePanel:Hide() end
+end
+
 local function refresh()
+    refreshUpgrades()
     if not EquipCompare_Enabled then
         for button,mark in pairs(marks) do mark:Hide(); painted[button]=nil end
         return
@@ -281,6 +375,12 @@ end
 for _,name in ipairs({"PLAYER_LOGIN","PLAYER_ENTERING_WORLD","ADDON_LOADED","BAG_UPDATE","UNIT_INVENTORY_CHANGED","PLAYER_LEVEL_UP","SKILL_LINES_CHANGED","BANKFRAME_OPENED","BANKFRAME_CLOSED","PLAYERBANKSLOTS_CHANGED","MAIL_SHOW","MAIL_INBOX_UPDATE","MAIL_SEND_INFO_UPDATE","TRADE_SHOW","TRADE_PLAYER_ITEM_CHANGED","TRADE_TARGET_ITEM_CHANGED","AUCTION_HOUSE_SHOW","AUCTION_ITEM_LIST_UPDATE","AUCTION_BIDDER_LIST_UPDATE","AUCTION_OWNED_LIST_UPDATE","NEW_AUCTION_UPDATE","MERCHANT_SHOW","MERCHANT_UPDATE","LOOT_OPENED","LOOT_SLOT_CLEARED","QUEST_DETAIL","QUEST_PROGRESS","QUEST_COMPLETE"}) do watcher:RegisterEvent(name) end
 watcher:SetScript("OnEvent",function()
     if event=="PLAYER_LOGIN" or event=="PLAYER_ENTERING_WORLD" or event=="ADDON_LOADED" then install() end
+    if event=="BAG_UPDATE" and type(arg1)=="number" and arg1>=0 and arg1<=4 then
+        local prefix=arg1..":"
+        for key in pairs(cache) do
+            if type(key)=="string" and string.sub(key,1,string.len(prefix))==prefix then cache[key]=nil end
+        end
+    end
     if event=="UNIT_INVENTORY_CHANGED" and arg1=="player" or event=="PLAYER_LEVEL_UP" or event=="SKILL_LINES_CHANGED" or event=="PLAYER_ENTERING_WORLD" then cache={} end
     schedule()
 end)
