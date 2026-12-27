@@ -75,7 +75,7 @@ local function compare(bag,slot,link,method,a,c)
         end
     end
     local score,kind=itemScore(link)
-    if not score or not kind or kind=="INVTYPE_BODY" or kind=="INVTYPE_TABARD" then return end
+    if not score or not kind or kind=="INVTYPE_TABARD" then return end
     local label=getglobal(kind)
     local id=label and EquipCompare_ItemTypes[label]
     if not id or id==0 or (not inBag and not usable(bag,slot,link,method,a,c)) then return end
@@ -174,7 +174,7 @@ local function refreshInspect()
             local delta
             local id=GetInventorySlotInfo(name.."Slot")
             local link=valid and id and GetInventoryItemLink(unit,id)
-            if link and name~="Shirt" and name~="Tabard" then
+            if link and name~="Tabard" then
                 if not usable(nil,nil,link) then delta="blocked"
                 else
                     local score=itemScore(link)
