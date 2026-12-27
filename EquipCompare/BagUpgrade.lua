@@ -90,8 +90,8 @@ local function paint(button,bag,slot,link,method,a,c)
     end
     mark:SetWidth(16)
     if delta=="blocked" then
-        mark:SetTexture("Interface\\SpellShadow\\Spell-Shadow-Unacceptable")
-        mark:SetTexCoord(0,1,0,1)
+        mark:SetTexture("Interface\\Glues\\LoadingScreens\\DynamicElements")
+        mark:SetTexCoord(0,0.5,0,0.5)
         mark:SetHeight(16)
         mark:SetVertexColor(1,1,1)
     elseif delta==0 then
