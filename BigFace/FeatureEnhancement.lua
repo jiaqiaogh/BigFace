@@ -359,7 +359,7 @@ local originalSetBagItem = GameTooltip.SetBagItem
 local function appendDestroyHint(bag, slot, ...)
     if bag and bag >= 0 and bag <= 4 and slot and GetContainerItemLink(bag, slot) then
         GameTooltip:AddLine("SHIFT+右键:添加到自动销毁列表", 0, 0.93, 0.93)
-        GameTooltip:AddLine("ALT+左键:销毁物品", 1, 0.4, 0.4)
+        GameTooltip:AddLine("ALT+左键:销毁物品", 1, 179 / 255, 71 / 255)
         GameTooltip:Show()
     end
     return unpack(arg, 1, arg.n)
