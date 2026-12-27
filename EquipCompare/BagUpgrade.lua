@@ -83,12 +83,9 @@ local function comparison(key,bag,slot,link,method,a,c)
     return record.delta
 end
 
-local function paint(button,bag,slot,link,method,a,c)
+local function paintDelta(button,delta)
     if not button then return end
     local mark=marks[button]
-    if bag~=nil then link=GetContainerItemLink(bag,slot) end
-    local key=bag~=nil and (bag..":"..slot) or button
-    local delta=comparison(key,bag,slot,link,method,a,c)
     local previous=painted[button]
     if previous and previous.delta==delta then return end
     painted[button]={delta=delta}
@@ -117,6 +114,50 @@ local function paint(button,bag,slot,link,method,a,c)
     end
     mark:Show()
 end
+local function paint(button,bag,slot,link,method,a,c)
+    if not button then return end
+    if bag~=nil then link=GetContainerItemLink(bag,slot) end
+    local key=bag~=nil and (bag..":"..slot) or button
+    paintDelta(button,comparison(key,bag,slot,link,method,a,c))
+end
+local inspectUnit,inspectName
+local originalInspectUnit=InspectUnit
+if originalInspectUnit then
+    InspectUnit=function(unit)
+        inspectUnit=unit
+        inspectName=UnitName(unit)
+        local result=originalInspectUnit(unit)
+        if schedule then schedule() end
+        return result
+    end
+end
+local inspectSlots={"Head","Neck","Shoulder","Shirt","Chest","Waist","Legs","Feet","Wrist","Hands","Finger0","Finger1","Trinket0","Trinket1","Back","MainHand","SecondaryHand","Ranged","Tabard"}
+local function refreshInspect()
+    if not InspectFrame or not InspectFrame:IsVisible() then return end
+    local unit=inspectUnit or "target"
+    local _,ownClass=UnitClass("player")
+    local _,otherClass=UnitClass(unit)
+    local valid=UnitExists(unit) and (not inspectName or UnitName(unit)==inspectName) and ownClass and otherClass
+    for _,name in ipairs(inspectSlots) do
+        local button=getglobal("Inspect"..name.."Slot")
+        if button then
+            local delta
+            local id=GetInventorySlotInfo(name.."Slot")
+            local link=valid and id and GetInventoryItemLink(unit,id)
+            if link and name~="Shirt" and name~="Tabard" then
+                if ownClass~=otherClass then delta="blocked"
+                else
+                    local score=itemScore(link)
+                    local current=equipped(id)
+                    if score~=nil and current~=nil then
+                        if score>current then delta=1 elseif score<current then delta=-1 else delta=0 end
+                    end
+                end
+            end
+            paintDelta(button,delta)
+        end
+    end
+end
 local function visible(name)
     local frame=getglobal(name)
     return frame and frame:IsVisible()
@@ -131,6 +172,7 @@ local function linked(name,api,a,c,method)
     paint(button,nil,nil,link,method,a,c)
 end
 local function refreshOther()
+    refreshInspect()
     if OneView and OneView.frame and OneView.frame:IsVisible() and OneView.frame.bags then
         for bag=-1,10 do
             local slots=OneView.frame.bags[bag]
@@ -393,8 +435,8 @@ local function install()
     for i=1,NUM_CONTAINER_FRAMES or 12 do hookShow(getglobal("ContainerFrame"..i)) end
     if OneBag then hookShow(OneBag.frame) end
     if OneBank then hookShow(OneBank.frame) end
-    for _,name in ipairs({"BankFrame","MailFrame","InboxFrame","OpenMailFrame","SendMailFrame","TradeFrame","AuctionFrame","AuctionFrameBrowse","AuctionFrameBid","AuctionFrameAuctions","MerchantFrame","LootFrame","QuestFrame","QuestFrameDetailPanel","QuestFrameRewardPanel"}) do hookShow(getglobal(name)) end
-    for _,name in ipairs({"SendMailFrame_Update","InboxFrame_Update","OpenMail_Update","TradeFrame_Update","TradeFrame_UpdatePlayerItem","TradeFrame_UpdateTargetItem","AuctionFrameBrowse_Update","AuctionFrameBid_Update","AuctionFrameAuctions_Update","AuctionFrameAuctions_UpdateAuctionItem","MerchantFrame_Update","MerchantFrame_UpdateMerchantInfo","MerchantFrame_UpdateBuybackInfo","LootFrame_Update","QuestFrameItems_Update","QuestInfo_Display"}) do
+    for _,name in ipairs({"InspectFrame","BankFrame","MailFrame","InboxFrame","OpenMailFrame","SendMailFrame","TradeFrame","AuctionFrame","AuctionFrameBrowse","AuctionFrameBid","AuctionFrameAuctions","MerchantFrame","LootFrame","QuestFrame","QuestFrameDetailPanel","QuestFrameRewardPanel"}) do hookShow(getglobal(name)) end
+    for _,name in ipairs({"InspectPaperDollFrame_Update","InspectPaperDollItemSlotButton_Update","SendMailFrame_Update","InboxFrame_Update","OpenMail_Update","TradeFrame_Update","TradeFrame_UpdatePlayerItem","TradeFrame_UpdateTargetItem","AuctionFrameBrowse_Update","AuctionFrameBid_Update","AuctionFrameAuctions_Update","AuctionFrameAuctions_UpdateAuctionItem","MerchantFrame_Update","MerchantFrame_UpdateMerchantInfo","MerchantFrame_UpdateBuybackInfo","LootFrame_Update","QuestFrameItems_Update","QuestInfo_Display"}) do
         local original=getglobal(name)
         if type(original)=="function" and hookedUpdates[name]~=original then
             local wrapper=function(a,b,c,d,e,f,g,h)
@@ -414,7 +456,7 @@ if original then
         schedule()
     end
 end
-for _,name in ipairs({"PLAYER_LOGIN","PLAYER_ENTERING_WORLD","ADDON_LOADED","BAG_UPDATE","UNIT_INVENTORY_CHANGED","PLAYER_LEVEL_UP","SKILL_LINES_CHANGED","BANKFRAME_OPENED","BANKFRAME_CLOSED","PLAYERBANKSLOTS_CHANGED","MAIL_SHOW","MAIL_INBOX_UPDATE","MAIL_SEND_INFO_UPDATE","TRADE_SHOW","TRADE_PLAYER_ITEM_CHANGED","TRADE_TARGET_ITEM_CHANGED","AUCTION_HOUSE_SHOW","AUCTION_ITEM_LIST_UPDATE","AUCTION_BIDDER_LIST_UPDATE","AUCTION_OWNED_LIST_UPDATE","NEW_AUCTION_UPDATE","MERCHANT_SHOW","MERCHANT_UPDATE","LOOT_OPENED","LOOT_SLOT_CLEARED","QUEST_DETAIL","QUEST_PROGRESS","QUEST_COMPLETE"}) do watcher:RegisterEvent(name) end
+for _,name in ipairs({"PLAYER_LOGIN","PLAYER_ENTERING_WORLD","ADDON_LOADED","BAG_UPDATE","UNIT_INVENTORY_CHANGED","PLAYER_TARGET_CHANGED","PLAYER_LEVEL_UP","SKILL_LINES_CHANGED","BANKFRAME_OPENED","BANKFRAME_CLOSED","PLAYERBANKSLOTS_CHANGED","MAIL_SHOW","MAIL_INBOX_UPDATE","MAIL_SEND_INFO_UPDATE","TRADE_SHOW","TRADE_PLAYER_ITEM_CHANGED","TRADE_TARGET_ITEM_CHANGED","AUCTION_HOUSE_SHOW","AUCTION_ITEM_LIST_UPDATE","AUCTION_BIDDER_LIST_UPDATE","AUCTION_OWNED_LIST_UPDATE","NEW_AUCTION_UPDATE","MERCHANT_SHOW","MERCHANT_UPDATE","LOOT_OPENED","LOOT_SLOT_CLEARED","QUEST_DETAIL","QUEST_PROGRESS","QUEST_COMPLETE"}) do watcher:RegisterEvent(name) end
 watcher:SetScript("OnEvent",function()
     if event=="PLAYER_LOGIN" or event=="PLAYER_ENTERING_WORLD" or event=="ADDON_LOADED" then install() end
     if event=="BAG_UPDATE" and type(arg1)=="number" and arg1>=0 and arg1<=4 then
