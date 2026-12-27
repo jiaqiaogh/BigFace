@@ -6,6 +6,23 @@ local function itemScore(link)
     return ShaguScore:ItemScore(link)
 end
 function EquipCompare_InvalidateBagScores() cache={} if schedule then schedule() end end
+function EquipCompare_IsRestrictedText(text,link,tooltip)
+    text=string.gsub(text,"|c%x%x%x%x%x%x%x%x","")
+    text=string.gsub(text,"|r","")
+    text=string.gsub(text,"^%s+","")
+    text=string.gsub(text,"%s+$","")
+    if string.find(text,"职业",1,true) then return true end
+    if not link and tooltip and ShaguScore.GetItemLinkByName then
+        local title=getglobal(tooltip:GetName().."TextLeft1")
+        if title and title:GetText() then link=ShaguScore:GetItemLinkByName(title:GetText()) end
+    end
+    if not link then return false end
+    local _,_,item=string.find(link,"(item:%d+:%d+:%d+:%d+)")
+    local _,_,id=string.find(link,"item:(%d+)")
+    if not item and not id then return false end
+    local _,_,_,_,kind,subType=GetItemInfo(item or tonumber(id))
+    return (kind=="武器" or kind=="Weapon" or kind=="武器類" or (ITEM_CLASS_WEAPON and kind==ITEM_CLASS_WEAPON)) and subType and text==subType
+end
 local function usable(bag,slot,link,method,a,c)
     tip:SetOwner(UIParent,"ANCHOR_NONE")
     tip:ClearLines()
@@ -24,7 +41,7 @@ local function usable(bag,slot,link,method,a,c)
             if line and line:GetText() and line:IsShown() then
                 local r,g,b=line:GetTextColor()
                 local text=line:GetText()
-                if r>=0.8 and g<=0.4 and b<=0.4 and string.find(text,"职业",1,true) then ok=false end
+                if r>=0.8 and g<=0.4 and b<=0.4 and EquipCompare_IsRestrictedText(text,link,tip) then ok=false end
             end
         end
     end
