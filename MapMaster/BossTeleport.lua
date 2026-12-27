@@ -71,7 +71,7 @@ end)
 -- ========== 自动点击按钮 ==========
 local autoButton = aNewButton2("自动点击按钮", frame1, 16, 16, "TOPLEFT", frame1, "TOPLEFT", 25, -5, "A", "自动按顺序瞬移", 0.8, 0.8, 0.2, 0.8)
 
-local addPositionButton = aNewButton2("MapMasterAddCurrentPosition", frame1, 16, 16, "LEFT", autoButton, "RIGHT", 4, 0, "+", "添加当前坐标", 0.2, 0.6, 0.3, 0.8)
+local addPositionButton = aNewButton2("MapMasterAddCurrentPosition", frame1, 16, 16, "LEFT", autoButton, "RIGHT", 4, 0, "+", "添加当前坐标", 128/255, 85/255, 176/255, 0.8)
 local positionRequest
 local positionListener = CreateFrame("Frame")
 positionListener:RegisterEvent("CHAT_MSG_SAY")
