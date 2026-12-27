@@ -111,7 +111,12 @@ local function create(i)
     end)
     p:SetScript('OnEnter',function()
         if not p.record then return end
-        GameTooltip:SetOwner(p,'ANCHOR_RIGHT') GameTooltip:AddLine(p.record[1] or '') GameTooltip:Show()
+        GameTooltip:SetOwner(p,'ANCHOR_RIGHT')
+        GameTooltip:AddLine(p.record[1] or '')
+        GameTooltip:AddLine('双击地图空白处增加传送点')
+        GameTooltip:AddLine('右键编辑')
+        GameTooltip:AddLine('CTRL + 左键删除')
+        GameTooltip:Show()
     end)
     p:SetScript('OnLeave',function() press(false) GameTooltip:Hide() end)
     p:SetScript('OnHide',function() press(false) pendingClicks[p]=nil end)
@@ -168,19 +173,6 @@ function WorldMapFrame_Update()
     if focus and focus.zone~=zone() then editor:Hide() end
     refresh()
 end
-
--- Add a marker at the player's current map position using the existing editor.
-local addCoordinate=CreateFrame('Button','WorldMapAddCoordinate',WorldMapFrame,'UIPanelButtonTemplate')
-addCoordinate:SetWidth(100) addCoordinate:SetHeight(22)
-addCoordinate:SetPoint('TOPLEFT',WorldMapFrame,'TOPLEFT',42,-25)
-addCoordinate:SetFrameLevel(WorldMapFrame:GetFrameLevel()+30)
-addCoordinate:SetText('增加坐标')
-addCoordinate:SetScript('OnClick',function()
-    SetMapToCurrentZone()
-    local x,y=GetPlayerMapPosition('player')
-    if not x or not y or (x==0 and y==0) or x<0 or x>1 or y<0 or y>1 then return end
-    open({zone=zone(),x=x,y=y})
-end)
 
 -- Save a pin from a fresh XYZ response using the current WorldMap position.
 function MapMaster_SaveCurrentWorldPosition(worldX, worldY, worldZ)

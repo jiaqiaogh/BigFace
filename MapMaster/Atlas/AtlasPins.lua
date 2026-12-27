@@ -72,7 +72,16 @@ local function create(i)
  p:SetWidth(32) p:SetHeight(32) p:SetFrameLevel(surface:GetFrameLevel()+1)
  p:RegisterForClicks('LeftButtonUp','RightButtonUp')
  local t=p:CreateTexture(nil,'ARTWORK') t:SetAllPoints(p) p.icon=t
- p:SetScript('OnEnter',function() if p.record then GameTooltip:SetOwner(p,'ANCHOR_RIGHT') GameTooltip:SetText(p.record[1]) GameTooltip:Show() end end)
+ p:SetScript('OnEnter',function()
+  local record=p.record
+  if not record then return end
+  GameTooltip:SetOwner(p,'ANCHOR_RIGHT')
+  GameTooltip:AddLine(record[1] or '')
+  GameTooltip:AddLine('双击地图空白处增加传送点')
+  GameTooltip:AddLine('右键编辑')
+  if not record.fixed then GameTooltip:AddLine('CTRL + 左键删除') end
+  GameTooltip:Show()
+ end)
  p:SetScript('OnLeave',function() GameTooltip:Hide() end)
  p:SetScript('OnMouseDown',function() if arg1=='LeftButton' and not IsControlKeyDown() then local x,y=position() drag={pin=p,x=x,y=y,dx=p.record.x-x,dy=p.record.y-y} p.suppress=nil t:SetVertexColor(.75,.75,.75) end end)
  p:SetScript('OnMouseUp',function() t:SetVertexColor(MapMaster_CoordinateColor(p.record,currentRecords)) if drag and drag.pin==p then p.suppress=drag.moved drag=nil end end)
