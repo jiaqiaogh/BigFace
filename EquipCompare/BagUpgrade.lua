@@ -145,7 +145,7 @@ local function refreshInspect()
             local id=GetInventorySlotInfo(name.."Slot")
             local link=valid and id and GetInventoryItemLink(unit,id)
             if link and name~="Shirt" and name~="Tabard" then
-                if ownClass~=otherClass then delta="blocked"
+                if not usable(nil,nil,link) then delta="blocked"
                 else
                     local score=itemScore(link)
                     local current=equipped(id)
