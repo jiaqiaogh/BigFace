@@ -35,11 +35,20 @@ local function equipped(id)
     return itemScore(GetInventoryItemLink("player",id))
 end
 local function compare(bag,slot,link,method,a,c)
+    local inBag=bag~=nil and bag>=0
+    if inBag then
+        local _,_,item=string.find(link,"(item:%d+:%d+:%d+:%d+)")
+        local _,_,id=string.find(link,"item:(%d+)")
+        local _,_,_,_,_,_,_,slotType=GetItemInfo(item or tonumber(id))
+        if slotType and slotType~="" and not usable(bag,slot,link,method,a,c) then
+            return "blocked"
+        end
+    end
     local score,kind=itemScore(link)
     if not score or not kind or kind=="INVTYPE_BODY" or kind=="INVTYPE_TABARD" then return end
     local label=getglobal(kind)
     local id=label and EquipCompare_ItemTypes[label]
-    if not id or id==0 or not usable(bag,slot,link,method,a,c) then return end
+    if not id or id==0 or (not inBag and not usable(bag,slot,link,method,a,c)) then return end
     local current,oldKind=equipped(id)
     if current==nil then return end
     if kind=="INVTYPE_FINGER" or kind=="INVTYPE_TRINKET" then
@@ -80,7 +89,12 @@ local function paint(button,bag,slot,link,method,a,c)
         marks[button]=mark
     end
     mark:SetWidth(16)
-    if delta==0 then
+    if delta=="blocked" then
+        mark:SetTexture("Interface\\SpellShadow\\Spell-Shadow-Unacceptable")
+        mark:SetTexCoord(0,1,0,1)
+        mark:SetHeight(16)
+        mark:SetVertexColor(1,1,1)
+    elseif delta==0 then
         mark:SetTexture("Interface\\PvPRankBadges\\PvPRank04")
         mark:SetTexCoord(0.15,0.85,0.72,0.86)
         mark:SetHeight(4)
