@@ -56,6 +56,7 @@ function EUF_HpMpXp_OnEvent(event)
 	elseif event == "PLAYER_LEVEL_UP" then
 		EUF_PlayerFrameDisplay_Update();
 	elseif event == "VARIABLES_LOADED" then
+		if EUF_PlayerPosition ~= "native" and EUF_PlayerPosition ~= "upper" and EUF_PlayerPosition ~= "lower" then EUF_PlayerPosition = "lower"; end
 		EUF_HpMpXp_Init();		
 	end;
 end;
@@ -238,7 +239,7 @@ function EUF_PlayerFrameTargetFrameGap_Update()
  end
  TargetFrame:ClearAllPoints()
  if EUF_PlayerPosition == "native" then
-  TargetFrame:SetPoint(EUF_NativeTargetPoint or "TOPLEFT", EUF_NativeTargetRelative or UIParent, EUF_NativeTargetRelativePoint or "TOPLEFT", EUF_NativeTargetX or 250, EUF_NativeTargetY or -4)
+  TargetFrame:SetPoint("LEFT", PlayerFrame, "RIGHT", 2 * x * uiScale / ts, 0)
  else
   local targetY = EUF_PlayerPosition == "upper" and sh * (1-height) or y
   TargetFrame:SetPoint("LEFT", UIParent, "BOTTOM", x * uiScale / ts, targetY * uiScale / ts)
