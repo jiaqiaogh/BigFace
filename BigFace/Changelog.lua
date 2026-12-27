@@ -18,6 +18,10 @@ function BigFaceChangelog_af()
 end
 
 BigFaceChangelog_ah();
+BigFaceChangelog_at("2026.12.27.03");
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:黑石塔副本地图默认选择上层。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>2:黑石塔、厄运之槌新增区域快捷切换按钮。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>3:当前区域按钮灰色禁用，重新登录或刷新后恢复默认区域。</P>";
 BigFaceChangelog_at("2026.12.27.02");
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:厄运之槌副本地图默认选择北区，支持手动切换其他区域。</P>";
 BigFaceChangelog_at("2026.12.27.01 更新如下传送坐标点");
