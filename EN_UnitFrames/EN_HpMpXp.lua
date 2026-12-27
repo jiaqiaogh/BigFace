@@ -1,3 +1,23 @@
+local EUF_NativePlayerPoint, EUF_NativePlayerRelative, EUF_NativePlayerRelativePoint, EUF_NativePlayerX, EUF_NativePlayerY = PlayerFrame:GetPoint(1)
+local EUF_OriginalUnitPopupShowMenu = UnitPopup_ShowMenu
+if EUF_OriginalUnitPopupShowMenu then
+ UnitPopup_ShowMenu = function(dropdownMenu, which, unit, name, userData)
+  EUF_OriginalUnitPopupShowMenu(dropdownMenu, which, unit, name, userData)
+  if dropdownMenu == PlayerFrameDropDown and (not UIDROPDOWNMENU_MENU_LEVEL or UIDROPDOWNMENU_MENU_LEVEL == 1) then
+   local options = {{"默认位置","native"},{"中上","upper"},{"中下","lower"}}
+   for i=1,table.getn(options) do
+    local position = options[i][2]
+    local info = {text=options[i][1], notCheckable=1, func=function()
+     EUF_PlayerPosition = position
+     EUF_PlayerFrameTargetFrameGap_Update()
+     CloseDropDownMenus()
+    end}
+    UIDropDownMenu_AddButton(info)
+   end
+  end
+ end
+end
+
 function EUF_HpMpXp_OnLoad()
 	this:RegisterEvent("VARIABLES_LOADED");
 	this:RegisterEvent("UNIT_MANA");
@@ -209,7 +229,12 @@ function EUF_PlayerFrameTargetFrameGap_Update()
  local ps, ts = PlayerFrame:GetEffectiveScale(), TargetFrame:GetEffectiveScale()
  local x, y = sw * gap, sh * height
  PlayerFrame:ClearAllPoints()
- PlayerFrame:SetPoint("RIGHT", UIParent, "BOTTOM", -x * uiScale / ps, y * uiScale / ps)
+ if EUF_PlayerPosition == "native" then
+  PlayerFrame:SetPoint(EUF_NativePlayerPoint or "TOPLEFT", EUF_NativePlayerRelative or UIParent, EUF_NativePlayerRelativePoint or "TOPLEFT", EUF_NativePlayerX or -19, EUF_NativePlayerY or -4)
+ else
+  local playerY = EUF_PlayerPosition == "upper" and sh * (1-height) or y
+  PlayerFrame:SetPoint("RIGHT", UIParent, "BOTTOM", -x * uiScale / ps, playerY * uiScale / ps)
+ end
  TargetFrame:ClearAllPoints()
  TargetFrame:SetPoint("LEFT", UIParent, "BOTTOM", x * uiScale / ts, y * uiScale / ts)
 end
