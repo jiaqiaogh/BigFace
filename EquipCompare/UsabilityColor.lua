@@ -24,7 +24,7 @@ local function update(tip)
                 if EquipCompare_ItemTypes[value] then equipment=true end
                 local r,g,b=line:GetTextColor()
                 if not equipped and r and r>=0.8 and g<=0.4 and b<=0.4
-                    and not string.find(value,"耐久") and not string.find(value,"Durability") then
+                    and string.find(value,"职业",1,true) then
                     blocked=true
                 end
             end
