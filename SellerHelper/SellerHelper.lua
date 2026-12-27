@@ -7,7 +7,14 @@ end
 local function isProtected(link)
     local db = SellerHelper_Config
     local id = protectedItemID(link)
-    return db and db.EnableProtectedItems and id and db.ProtectedItems and db.ProtectedItems[id]
+    if not db or not db.EnableProtectedItems or not id then return end
+    if db.ProtectedItems and db.ProtectedItems[id] then return true end
+    local _, _, name = string.find(link, "|h%[(.-)%]|h")
+    if not name then return end
+    name = string.lower(name)
+    for keyword in pairs(db.ProtectedKeywords or {}) do
+        if string.find(name, keyword, 1, true) then return true end
+    end
 end
 
 local function sellUnprotectedBagItem(bag, slot)
@@ -54,7 +61,7 @@ local function createProtectedList(parent, standalone)
     end
     local check = CreateFrame("CheckButton", "SellerHelperProtectedListEnabled", panel, "UICheckButtonTemplate")
     check:SetPoint("TOPLEFT", panel, "TOPLEFT", 3, -3-topInset)
-    SellerHelperProtectedListEnabledText:SetText("启用不卖列表")
+    SellerHelperProtectedListEnabledText:SetText("启用不卖列表（物品关键词或全名）")
     check:SetScript("OnClick", function()
         SellerHelper_Config.EnableProtectedItems = check:GetChecked() and true or false
     end)
@@ -65,34 +72,51 @@ local function createProtectedList(parent, standalone)
     local scroll = CreateFrame("ScrollFrame", "SellerHelperProtectedScroll", panel, "FauxScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -53-topInset)
     scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -25, 32)
-    local rows, ids = {}, {}
+    local rows, entries = {}, {}
     local selected
-    local remove = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    remove:SetWidth(75)
-    remove:SetHeight(21)
-    remove:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 9, 7)
-    remove:SetText("移除")
+    local function action(label, x)
+        local button = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+        button:SetWidth(75)
+        button:SetHeight(21)
+        button:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", x, 7)
+        button:SetText(label)
+        return button
+    end
+    local add = action("增加", 9)
+    local remove = action("删除", 88)
+    local reset = action("重置", 167)
 
     local function refresh()
-        local items = SellerHelper_Config.ProtectedItems
-        ids = {}
-        for id in pairs(items) do table.insert(ids, id) end
-        table.sort(ids)
-        if selected and not items[selected] then selected = nil end
-        FauxScrollFrame_Update(scroll, table.getn(ids), 10, 16)
+        local db = SellerHelper_Config
+        entries = {}
+        local hasSelection = false
+        local function collect(kind, values)
+            for key, label in pairs(values) do
+                local id = kind .. key
+                table.insert(entries, {id=id, key=key, kind=kind, label=label})
+                if id == selected then hasSelection = true end
+            end
+        end
+        collect("item:", db.ProtectedItems)
+        collect("keyword:", db.ProtectedKeywords)
+        table.sort(entries, function(a,b) return a.label < b.label end)
+        if not hasSelection then selected = nil end
+        local count = table.getn(entries)
+        FauxScrollFrame_Update(scroll, count, 10, 16)
         local offset = FauxScrollFrame_GetOffset(scroll)
         for i, row in ipairs(rows) do
-            local id = ids[i + offset]
-            row.itemID = id
-            if id then
-                row.label:SetText(items[id])
-                if id == selected then row:LockHighlight() else row:UnlockHighlight() end
+            local entry = entries[i + offset]
+            row.entry = entry
+            if entry then
+                row.label:SetText(entry.label)
+                if entry.id == selected then row:LockHighlight() else row:UnlockHighlight() end
                 row:Show()
             else
                 row:Hide()
             end
         end
         if selected then remove:Enable() else remove:Disable() end
+        if count > 0 then reset:Enable() else reset:Disable() end
     end
 
     for i=1,10 do
@@ -103,10 +127,11 @@ local function createProtectedList(parent, standalone)
         row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
         row.label = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         row.label:SetPoint("LEFT", row, "LEFT", 3, 0)
-        row:SetScript("OnClick", function() selected = row.itemID; refresh() end)
+        row:SetScript("OnClick", function() selected = row.entry and row.entry.id; refresh() end)
         row:SetScript("OnEnter", function()
-            local link = row.itemID and SellerHelper_Config.ProtectedItems[row.itemID]
-            local _, _, item = string.find(link or "", "(item:[^|]+)")
+            local entry = row.entry
+            if not entry or entry.kind ~= "item:" then return end
+            local _, _, item = string.find(entry.label, "(item:[^|]+)")
             if not item then return end
             GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
             GameTooltip:SetHyperlink(item)
@@ -115,13 +140,56 @@ local function createProtectedList(parent, standalone)
         row:SetScript("OnLeave", function() if GameTooltip:IsOwned(row) then GameTooltip:Hide() end end)
         rows[i] = row
     end
+    local popup = "SELLER_HELPER_ADD_PROTECTED_KEYWORD"
+    local function saveKeyword(editBox)
+        local text = string.gsub(editBox:GetText() or "", "^%s*(.-)%s*$", "%1")
+        if text == "" then return end
+        local key = string.lower(text)
+        SellerHelper_Config.ProtectedKeywords[key] = text
+        selected = "keyword:" .. key
+        refresh()
+    end
+    StaticPopupDialogs[popup] = {
+        text = "输入不卖物品的关键词或全名",
+        button1 = ACCEPT,
+        button2 = CANCEL,
+        hasEditBox = 1,
+        maxLetters = 128,
+        timeout = 0,
+        hideOnEscape = 1,
+        whileDead = 1,
+        OnShow = function()
+            local editBox = getglobal(this:GetName().."EditBox")
+            editBox:SetText("")
+            editBox:SetFocus()
+        end,
+        OnAccept = function() saveKeyword(getglobal(this:GetParent():GetName().."EditBox")) end,
+        EditBoxOnEnterPressed = function() saveKeyword(this); this:GetParent():Hide() end,
+        EditBoxOnEscapePressed = function() this:GetParent():Hide() end
+    }
+    add:SetScript("OnClick", function() StaticPopup_Show(popup) end)
     remove:SetScript("OnClick", function()
         if not selected then return end
-        SellerHelper_Config.ProtectedItems[selected] = nil
+        for _, entry in ipairs(entries) do
+            if entry.id == selected then
+                local db = SellerHelper_Config
+                local values = entry.kind == "item:" and db.ProtectedItems or db.ProtectedKeywords
+                values[entry.key] = nil
+                break
+            end
+        end
         selected = nil
         GameTooltip:Hide()
         refresh()
     end)
+    reset:SetScript("OnClick", function()
+        SellerHelper_Config.ProtectedItems = {}
+        SellerHelper_Config.ProtectedKeywords = {}
+        selected = nil
+        GameTooltip:Hide()
+        refresh()
+    end)
+    panel:SetScript("OnHide", function() StaticPopup_Hide(popup) end)
     scroll:SetScript("OnVerticalScroll", function() FauxScrollFrame_OnVerticalScroll(16, refresh) end)
     panel:SetScript("OnShow", function()
         if enabledCheck then enabledCheck:SetChecked(SellerHelper_Config.EnableSellerHelper) end
@@ -209,6 +277,7 @@ local function SellerHelper_Init()
     if db.EnableSellerHelper == nil then db.EnableSellerHelper = true end
     db.AutoSellPoor = nil
     db.ProtectedItems = db.ProtectedItems or {}
+    db.ProtectedKeywords = db.ProtectedKeywords or {}
     if db.EnableProtectedItems == nil then db.EnableProtectedItems = false end
     installProtectedItemClick()
     local texture = "Interface\\Icons\\INV_Misc_Coin_02"
