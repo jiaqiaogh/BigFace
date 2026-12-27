@@ -511,17 +511,43 @@ local function Atlas_IsDireMaul()
     return string.find(zone, "厄运之槌", 1, true) == 1;
 end
 
+local function Atlas_IsBlackrockSpire()
+    local zone = GetRealZoneText() or "";
+    return zone == "黑石塔" or zone == "黑石塔 (上层)" or zone == "黑石塔 (下层)";
+end
+
+local blackrockSpireSelected = false;
 local direMaulSelected = false;
 local direMaulWatcher = CreateFrame("Frame");
 direMaulWatcher:RegisterEvent("ZONE_CHANGED_NEW_AREA");
 direMaulWatcher:RegisterEvent("PLAYER_ENTERING_WORLD");
 direMaulWatcher:SetScript("OnEvent", function()
+    if not Atlas_IsBlackrockSpire() then
+        blackrockSpireSelected = false;
+    end
     if not Atlas_IsDireMaul() then
         direMaulSelected = false;
     end
 end);
 
 function Atlas_AutoSelect()
+    if Atlas_IsBlackrockSpire() then
+        if not blackrockSpireSelected then
+            for i, zone in ipairs(ATLAS_DROPDOWN_LIST_EK) do
+                if zone == "BlackrockSpireUpper" then
+                    blackrockSpireSelected = true;
+                    AtlasOptions.AtlasType = 1;
+                    AtlasOptions.AtlasZone = i;
+                    AtlasFrameDropDownType_OnShow();
+                    AtlasFrameDropDown_OnShow();
+                    Atlas_Refresh();
+                    break;
+                end
+            end
+        end
+        return;
+    end
+    blackrockSpireSelected = false;
     if Atlas_IsDireMaul() then
         if not direMaulSelected then
             for i, zone in ipairs(ATLAS_DROPDOWN_LIST_KA) do
@@ -595,6 +621,7 @@ end
 function Atlas_ReplaceWorldMap()
 	if(AtlasOptions.AtlasReplaceWorldMap) then
         if Atlas_IsDireMaul() then return true; end
+        if Atlas_IsBlackrockSpire() then return true; end
 		local currentZone = Atlas_GetFixedZoneText();
 		for i = 1, getn(ATLAS_DROPDOWN_LIST_EK), 1 do
 			local mapName = AtlasEK[ATLAS_DROPDOWN_LIST_EK[i]]["ZoneName"];
