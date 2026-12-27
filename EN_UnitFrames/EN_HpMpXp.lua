@@ -232,7 +232,7 @@ function EUF_PlayerFrameTargetFrameGap_Update()
  local x, y = sw * gap, sh * height
  PlayerFrame:ClearAllPoints()
  if EUF_PlayerPosition == "native" then
-  PlayerFrame:SetPoint(EUF_NativePlayerPoint or "TOPLEFT", EUF_NativePlayerRelative or UIParent, EUF_NativePlayerRelativePoint or "TOPLEFT", EUF_NativePlayerX or -19, EUF_NativePlayerY or -4)
+  PlayerFrame:SetPoint(EUF_NativePlayerPoint or "TOPLEFT", EUF_NativePlayerRelative or UIParent, EUF_NativePlayerRelativePoint or "TOPLEFT", EUF_NativePlayerX or -19, (EUF_NativePlayerY or -4) - 20)
  else
   local playerY = EUF_PlayerPosition == "upper" and sh * (1-height) or y
   PlayerFrame:SetPoint("RIGHT", UIParent, "BOTTOM", -x * uiScale / ps, playerY * uiScale / ps)
