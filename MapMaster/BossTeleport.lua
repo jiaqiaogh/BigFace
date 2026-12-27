@@ -89,10 +89,15 @@ positionListener:SetScript("OnEvent", function()
 end)
 addPositionButton:SetScript("OnClick", function()
     if positionRequest and GetTime() <= positionRequest then return end
-    local macroIndex = GetMacroIndexByName("获取坐标")
+    local macroName = "获取坐标"
+    local macroIndex = GetMacroIndexByName(macroName)
     if not macroIndex or macroIndex == 0 then
-        DEFAULT_CHAT_FRAME:AddMessage("地图大师：请创建「获取坐标」宏并放到动作条。")
-        return
+        CreateMacro(macroName, 234, "/say Get>>", nil)
+        macroIndex = GetMacroIndexByName(macroName)
+        if not macroIndex or macroIndex == 0 then
+            DEFAULT_CHAT_FRAME:AddMessage("地图大师：创建「获取坐标」宏失败，请检查宏是否已满。")
+            return
+        end
     end
     local slot = 35
     if not HasAction(slot) then
