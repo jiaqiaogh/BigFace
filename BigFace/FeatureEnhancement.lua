@@ -252,7 +252,52 @@ end
 
 -- 附魔免弹窗&分解自动入包
 do
-local f1 = CreateFrame("frame") ModManagement_RegisterCheckBox( "大脸增强", "附魔免弹窗&分解自动入包", nil, "附魔免弹窗&分解自动入包", 1, function(arg) if arg == 1 then f1:RegisterEvent("REPLACE_ENCHANT") f1:RegisterEvent("SPELLCAST_START") else f1:UnregisterEvent("REPLACE_ENCHANT") f1:UnregisterEvent("SPELLCAST_START") end end ) function f1:REPLACE_ENCHANT() for i = 1, STATICPOPUP_NUMDIALOGS do local f = getglobal("StaticPopup" .. i) if f:IsShown() and f.which == "REPLACE_ENCHANT" then getglobal("StaticPopup" .. i .. "Button1"):Click() end end end function f1:SPELLCAST_START() if arg1 == "分解" then f1:RegisterEvent("LOOT_OPENED") end end function f1:LOOT_OPENED() f1:UnregisterEvent("LOOT_OPENED") if IsAddOnLoaded("XLoot") then if XLootFrame:IsShown() then XLootCloseButton:Click() end elseif LootFrame:IsShown() then LootCloseButton:Click() end end f1:SetScript( "OnEvent", function() if f1[event] then f1[event]() end end )
+local f1 = CreateFrame("Frame")
+f1:Hide()
+
+ModManagement_RegisterCheckBox("大脸增强", "附魔免弹窗&分解自动入包", nil, "附魔免弹窗&分解自动入包", 1, function(enabled)
+    if enabled == 1 then
+        f1:RegisterEvent("REPLACE_ENCHANT")
+        f1:RegisterEvent("SPELLCAST_START")
+    else
+        f1:UnregisterEvent("REPLACE_ENCHANT")
+        f1:UnregisterEvent("SPELLCAST_START")
+        f1:UnregisterEvent("LOOT_OPENED")
+        f1:Hide()
+    end
+end)
+
+function f1:REPLACE_ENCHANT()
+    for i = 1, STATICPOPUP_NUMDIALOGS do
+        local popup = getglobal("StaticPopup" .. i)
+        if popup:IsShown() and popup.which == "REPLACE_ENCHANT" then
+            getglobal("StaticPopup" .. i .. "Button1"):Click()
+        end
+    end
+end
+
+function f1:SPELLCAST_START()
+    if arg1 == "分解" then f1:RegisterEvent("LOOT_OPENED") end
+end
+
+function f1:LOOT_OPENED()
+    f1:UnregisterEvent("LOOT_OPENED")
+    f1:Show()
+end
+
+-- Close after the loot window has processed LOOT_OPENED.
+f1:SetScript("OnUpdate", function()
+    f1:Hide()
+    if SmartLootFrame and SmartLootCloseButton and SmartLootFrame:IsShown() then
+        SmartLootCloseButton:Click()
+    elseif LootFrame and LootCloseButton and LootFrame:IsShown() then
+        LootCloseButton:Click()
+    end
+end)
+
+f1:SetScript("OnEvent", function()
+    if f1[event] then f1[event]() end
+end)
 end
 
 -- 界面设置优化
