@@ -94,14 +94,18 @@ addPositionButton:SetScript("OnClick", function()
         DEFAULT_CHAT_FRAME:AddMessage("地图大师：请创建「获取坐标」宏并放到动作条。")
         return
     end
-    for slot = 1, 120 do
-        if GetActionText(slot) == "获取坐标" then
-            positionRequest = GetTime() + 3
-            UseAction(slot)
-            return
-        end
+    local slot = 35
+    if not HasAction(slot) then
+        PickupMacro(macroIndex)
+        PlaceAction(slot)
+        ClearCursor()
     end
-    DEFAULT_CHAT_FRAME:AddMessage("地图大师：请把「获取坐标」宏放到动作条。")
+    if GetActionText(slot) ~= "获取坐标" then
+        DEFAULT_CHAT_FRAME:AddMessage("地图大师：请把「获取坐标」宏放到第 35 号动作槽。")
+        return
+    end
+    positionRequest = GetTime() + 3
+    UseAction(slot)
 end)
 
 -- ========== 隐藏按钮 ==========
