@@ -217,15 +217,33 @@ local function centerMail()
         end
     end
 end
+local professionCentered = {}
+local function centerProfession()
+    if not active then return end
+    for _, name in ipairs({"TradeSkillFrame", "CraftFrame"}) do
+        local f = getglobal(name)
+        if f and not professionCentered[f] then
+            reset(f)
+            professionCentered[f] = true
+            if f:IsShown() then
+                f:ClearAllPoints()
+                f:SetPoint("CENTER", UIParent, "CENTER")
+            end
+        end
+    end
+end
 local trainerWatcher = CreateFrame("Frame")
 trainerWatcher:RegisterEvent("ADDON_LOADED")
 trainerWatcher:RegisterEvent("TRAINER_SHOW")
 trainerWatcher:RegisterEvent("AUCTION_HOUSE_SHOW")
 trainerWatcher:RegisterEvent("MAIL_SHOW")
+trainerWatcher:RegisterEvent("TRADE_SKILL_SHOW")
+trainerWatcher:RegisterEvent("CRAFT_SHOW")
 trainerWatcher:SetScript("OnEvent", function()
     centerTrainer()
     centerAuction()
     centerMail()
+    centerProfession()
 end)
 ModManagement_RegisterCheckBox("InfoEnhancement", "NPC对话框居中", nil, "NPCCenter", 1, function(arg)
     if arg == 1 then
@@ -235,6 +253,7 @@ ModManagement_RegisterCheckBox("InfoEnhancement", "NPC对话框居中", nil, "NP
         centerTrainer()
         centerAuction()
         centerMail()
+        centerProfession()
     elseif active then
         BigFace_SetModVariable("InfoEnhancement", "NPCCenter", 0)
         ReloadUI()
