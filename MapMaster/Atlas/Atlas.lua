@@ -506,7 +506,39 @@ end
 
 --Checks the player's current location against all Atlas maps
 --If a match is found display that map right away
+local function Atlas_IsDireMaul()
+    local zone = GetRealZoneText() or "";
+    return string.find(zone, "厄运之槌", 1, true) == 1;
+end
+
+local direMaulSelected = false;
+local direMaulWatcher = CreateFrame("Frame");
+direMaulWatcher:RegisterEvent("ZONE_CHANGED_NEW_AREA");
+direMaulWatcher:RegisterEvent("PLAYER_ENTERING_WORLD");
+direMaulWatcher:SetScript("OnEvent", function()
+    if not Atlas_IsDireMaul() then
+        direMaulSelected = false;
+    end
+end);
+
 function Atlas_AutoSelect()
+    if Atlas_IsDireMaul() then
+        if not direMaulSelected then
+            for i, zone in ipairs(ATLAS_DROPDOWN_LIST_KA) do
+                if zone == "DireMaulNorth" then
+                    direMaulSelected = true;
+                    AtlasOptions.AtlasType = 2;
+                    AtlasOptions.AtlasZone = i;
+                    AtlasFrameDropDownType_OnShow();
+                    AtlasFrameDropDown_OnShow();
+                    Atlas_Refresh();
+                    break;
+                end
+            end
+        end
+        return;
+    end
+    direMaulSelected = false;
 	local currentZone = Atlas_GetFixedZoneText();
 	
 	
@@ -562,6 +594,7 @@ end
 --Is the feature turned on? Is the player in an instance?
 function Atlas_ReplaceWorldMap()
 	if(AtlasOptions.AtlasReplaceWorldMap) then
+        if Atlas_IsDireMaul() then return true; end
 		local currentZone = Atlas_GetFixedZoneText();
 		for i = 1, getn(ATLAS_DROPDOWN_LIST_EK), 1 do
 			local mapName = AtlasEK[ATLAS_DROPDOWN_LIST_EK[i]]["ZoneName"];
