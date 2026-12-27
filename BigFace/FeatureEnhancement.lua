@@ -416,7 +416,10 @@ for i=1,2 do
         local p=pending
         local target=this.slot
         frame:Hide()
-        if p and target then equip(p.bag,p.slot,p.link,target) end
+        if p and target then
+            if p.fromUpgrade and (SpellIsTargeting() or IsAltKeyDown() or IsShiftKeyDown() or IsControlKeyDown()) then return end
+            equip(p.bag,p.slot,p.link,target)
+        end
     end)
     choices[i]={button=b,icon=icon}
 end
@@ -431,6 +434,31 @@ ModManagement_RegisterCheckBox("大脸增强","便捷穿戴",nil,"EasyEquip",1,f
     if v~=1 then frame:Hide() end
     if applyUnequip then applyUnequip(v) end
 end)
+local function chooseSlot(bag,slot,link,first,caption,fromUpgrade)
+    frame:Hide()
+    if not GetInventoryItemLink("player",first) then equip(bag,slot,link,first) return true end
+    if not GetInventoryItemLink("player",first+1) then equip(bag,slot,link,first+1) return true end
+    pending={bag=bag,slot=slot,link=link,fromUpgrade=fromUpgrade}
+    item:SetText(link)
+    for i=1,2 do
+        local target=first+i-1
+        local choice=choices[i]
+        choice.button.slot=target
+        choice.button:SetText("穿戴到"..caption..i)
+        choice.icon.slot=target
+        choice.icon:SetNormalTexture(GetInventoryItemTexture("player",target))
+    end
+    frame:Show()
+    return true
+end
+
+function BigFace_ChooseUpgradeRingSlot(bag,slot,link)
+    if CursorHasItem() or SpellIsTargeting() or UnitIsDeadOrGhost("player") or UnitAffectingCombat("player")
+        or IsAltKeyDown() or IsShiftKeyDown() or IsControlKeyDown() then return end
+    if GetContainerItemLink(bag,slot)~=link then return end
+    return chooseSlot(bag,slot,link,11,"手指",true)
+end
+
 easyEquip=function(bag,slot)
     if BigFace_GetModVariable("大脸增强","EasyEquip")~=1 then return end
     if CursorHasItem() or UnitIsDeadOrGhost("player") or UnitAffectingCombat("player") then return end
@@ -446,21 +474,7 @@ easyEquip=function(bag,slot)
         if value=="INVTYPE_TRINKET" then first=13 caption="饰品" break end
     end
     if not first then return end
-    frame:Hide()
-    if not GetInventoryItemLink("player",first) then equip(bag,slot,link,first) return true end
-    if not GetInventoryItemLink("player",first+1) then equip(bag,slot,link,first+1) return true end
-    pending={bag=bag,slot=slot,link=link}
-    item:SetText(link)
-    for i=1,2 do
-        local target=first+i-1
-        local choice=choices[i]
-        choice.button.slot=target
-        choice.button:SetText("穿戴到"..caption..i)
-        choice.icon.slot=target
-        choice.icon:SetNormalTexture(GetInventoryItemTexture("player",target))
-    end
-    frame:Show()
-    return true
+    return chooseSlot(bag,slot,link,first,caption)
 end
 end
 

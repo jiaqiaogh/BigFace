@@ -242,6 +242,16 @@ local function equipUpgrade(button)
     if locked or GetContainerItemLink(bag,slot)~=link then return end
     local delta,target=compare(bag,slot,link)
     if delta~=1 or not target then return end
+    if target==11 or target==12 then
+        if BigFace_ChooseUpgradeRingSlot then
+            BigFace_ChooseUpgradeRingSlot(bag,slot,link)
+            return
+        end
+        if GetInventoryItemLink("player",11) and GetInventoryItemLink("player",12) then
+            UIErrorsFrame:AddMessage("请选择要替换的手指槽。提升栏的选槽弹窗需要加载大脸设置。",1,0.2,0.2)
+            return
+        end
+    end
     PickupContainerItem(bag,slot)
     if not CursorHasItem() then return end
     PickupInventoryItem(target)
