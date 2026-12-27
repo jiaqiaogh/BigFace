@@ -12,6 +12,19 @@ function EquipCompare_IsRestrictedText(text,link,tooltip)
     text=string.gsub(text,"^%s+","")
     text=string.gsub(text,"%s+$","")
     if string.find(text,"职业",1,true) then return true end
+    if tooltip then
+        local slots={"INVTYPE_WEAPON","INVTYPE_2HWEAPON","INVTYPE_WEAPONMAINHAND","INVTYPE_WEAPONOFFHAND","INVTYPE_RANGED","INVTYPE_RANGEDRIGHT","INVTYPE_THROWN"}
+        for i=2,tooltip:NumLines() do
+            local left=getglobal(tooltip:GetName().."TextLeft"..i)
+            local right=getglobal(tooltip:GetName().."TextRight"..i)
+            if left and right and right:IsShown() and right:GetText()==text then
+                local label=left:GetText()
+                for _,slot in ipairs(slots) do
+                    if label and label==getglobal(slot) then return true end
+                end
+            end
+        end
+    end
     if not link and tooltip and ShaguScore.GetItemLinkByName then
         local title=getglobal(tooltip:GetName().."TextLeft1")
         if title and title:GetText() then link=ShaguScore:GetItemLinkByName(title:GetText()) end
