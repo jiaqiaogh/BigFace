@@ -1,4 +1,5 @@
 local EUF_NativePlayerPoint, EUF_NativePlayerRelative, EUF_NativePlayerRelativePoint, EUF_NativePlayerX, EUF_NativePlayerY = PlayerFrame:GetPoint(1)
+local EUF_NativeTargetPoint, EUF_NativeTargetRelative, EUF_NativeTargetRelativePoint, EUF_NativeTargetX, EUF_NativeTargetY = TargetFrame:GetPoint(1)
 local EUF_OriginalUnitPopupShowMenu = UnitPopup_ShowMenu
 if EUF_OriginalUnitPopupShowMenu then
  UnitPopup_ShowMenu = function(dropdownMenu, which, unit, name, userData)
@@ -236,7 +237,12 @@ function EUF_PlayerFrameTargetFrameGap_Update()
   PlayerFrame:SetPoint("RIGHT", UIParent, "BOTTOM", -x * uiScale / ps, playerY * uiScale / ps)
  end
  TargetFrame:ClearAllPoints()
- TargetFrame:SetPoint("LEFT", UIParent, "BOTTOM", x * uiScale / ts, y * uiScale / ts)
+ if EUF_PlayerPosition == "native" then
+  TargetFrame:SetPoint(EUF_NativeTargetPoint or "TOPLEFT", EUF_NativeTargetRelative or UIParent, EUF_NativeTargetRelativePoint or "TOPLEFT", EUF_NativeTargetX or 250, EUF_NativeTargetY or -4)
+ else
+  local targetY = EUF_PlayerPosition == "upper" and sh * (1-height) or y
+  TargetFrame:SetPoint("LEFT", UIParent, "BOTTOM", x * uiScale / ts, targetY * uiScale / ts)
+ end
 end
 
 
