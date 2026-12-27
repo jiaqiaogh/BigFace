@@ -365,6 +365,56 @@ end
 --Refreshes the Atlas frame, usually because a new map needs to be displayed
 --The zoneID variable represents the internal name used for each map
 --Also responsible for updating all the text when a map is changed
+-- Quick wing switches for multi-wing instance maps.
+local atlasWingButtons = {};
+local atlasWingGroups = {
+    {mapType=1, zones={"BlackrockSpireUpper","BlackrockSpireLower"}, labels={"上层","下层"}},
+    {mapType=2, zones={"DireMaulNorth","DireMaulEast","DireMaulWest"}, labels={"北区","东区","西区"}}
+};
+
+local function Atlas_RefreshWingButtons(zoneID)
+    local group;
+    for _, candidate in ipairs(atlasWingGroups) do
+        for _, zone in ipairs(candidate.zones) do
+            if zone == zoneID then group = candidate; break; end
+        end
+        if group then break; end
+    end
+    for i=1,3 do
+        local b = atlasWingButtons[i];
+        if group and group.zones[i] then
+            if not b then
+                b = CreateFrame("Button","AtlasWingSwitch"..i,AtlasFrame,"UIPanelButtonTemplate");
+                b:SetWidth(76);
+                b:SetHeight(24);
+                b:SetPoint("BOTTOMLEFT",AtlasFrame,"BOTTOMLEFT",548+(i-1)*82,24);
+                b:SetScript("OnClick",function()
+                    local button = this;
+                    local order = button.mapType == 1 and ATLAS_DROPDOWN_LIST_EK or ATLAS_DROPDOWN_LIST_KA;
+                    for index, zone in ipairs(order) do
+                        if zone == button.zoneID then
+                            AtlasOptions.AtlasType = button.mapType;
+                            AtlasOptions.AtlasZone = index;
+                            AtlasFrameDropDownType_OnShow();
+                            AtlasFrameDropDown_OnShow();
+                            Atlas_Refresh();
+                            return;
+                        end
+                    end
+                end);
+                atlasWingButtons[i] = b;
+            end
+            b.mapType = group.mapType;
+            b.zoneID = group.zones[i];
+            b:SetText(group.labels[i]);
+            if b.zoneID == zoneID then b:Disable(); else b:Enable(); end
+            b:Show();
+        elseif b then
+            b:Hide();
+        end
+    end
+end
+
 function Atlas_Refresh()
 	local zoneID;
 	local textSource;
@@ -413,6 +463,7 @@ function Atlas_Refresh()
 		getglobal("AtlasText_"..i):SetText(textSource[zoneID][i]);
 	end
 	if AtlasPins_RefreshList then AtlasPins_RefreshList(zoneID,textSource[zoneID]); end
+	Atlas_RefreshWingButtons(zoneID);
 end
 
 --Function used to initialize the map type dropdown menu
