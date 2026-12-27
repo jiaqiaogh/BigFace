@@ -181,3 +181,23 @@ addCoordinate:SetScript('OnClick',function()
     if not x or not y or (x==0 and y==0) or x<0 or x>1 or y<0 or y>1 then return end
     open({zone=zone(),x=x,y=y})
 end)
+
+-- Save a pin from a fresh XYZ response using the current WorldMap position.
+function MapMaster_SaveCurrentWorldPosition(worldX, worldY, worldZ)
+    SetMapToCurrentZone()
+    local x, y = GetPlayerMapPosition("player")
+    if not x or not y or (x == 0 and y == 0) or x < 0 or x > 1 or y < 0 or y > 1 then
+        DEFAULT_CHAT_FRAME:AddMessage("地图大师：当前地图没有可用的标记位置。")
+        return
+    end
+    local mapKey = zone()
+    local name = MapMaster_GetMarkerMapName()
+    if name == "" then name = GetSubZoneText() or "" end
+    if name == "" then name = GetRealZoneText() or "" end
+    if name == "" then name = "当前坐标" end
+    local data = db()
+    data[mapKey] = data[mapKey] or {}
+    table.insert(data[mapKey], {name, worldX, worldY, worldZ, zone=mapKey, x=x, y=y, saved=true})
+    refresh()
+    if MapMaster_RefreshTeleportList then MapMaster_RefreshTeleportList() end
+end

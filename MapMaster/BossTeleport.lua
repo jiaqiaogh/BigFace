@@ -71,6 +71,39 @@ end)
 -- ========== 自动点击按钮 ==========
 local autoButton = aNewButton2("自动点击按钮", frame1, 16, 16, "TOPLEFT", frame1, "TOPLEFT", 25, -5, "A", "自动按顺序瞬移", 0.8, 0.8, 0.2, 0.8)
 
+local addPositionButton = aNewButton2("MapMasterAddCurrentPosition", frame1, 16, 16, "LEFT", autoButton, "RIGHT", 4, 0, "+", "添加当前坐标", 0.2, 0.6, 0.3, 0.8)
+local positionRequest
+local positionListener = CreateFrame("Frame")
+positionListener:RegisterEvent("CHAT_MSG_SAY")
+positionListener:SetScript("OnEvent", function()
+    if not positionRequest or arg2 ~= UnitName("player") or type(arg1) ~= "string" then return end
+    if GetTime() > positionRequest then
+        positionRequest = nil
+        return
+    end
+    local _, _, x, y, z = string.find(arg1,
+        "^%s*x:%s*(%-?%d+%.?%d*)%s*,%s*y:%s*(%-?%d+%.?%d*)%s*,%s*z:%s*(%-?%d+%.?%d*)%s*$")
+    if not x then return end
+    positionRequest = nil
+    MapMaster_SaveCurrentWorldPosition(x, y, z)
+end)
+addPositionButton:SetScript("OnClick", function()
+    if positionRequest and GetTime() <= positionRequest then return end
+    local macroIndex = GetMacroIndexByName("获取坐标")
+    if not macroIndex or macroIndex == 0 then
+        DEFAULT_CHAT_FRAME:AddMessage("地图大师：请创建「获取坐标」宏并放到动作条。")
+        return
+    end
+    for slot = 1, 120 do
+        if GetActionText(slot) == "获取坐标" then
+            positionRequest = GetTime() + 3
+            UseAction(slot)
+            return
+        end
+    end
+    DEFAULT_CHAT_FRAME:AddMessage("地图大师：请把「获取坐标」宏放到动作条。")
+end)
+
 -- ========== 隐藏按钮 ==========
 local hideButton = aNewButton2("隐藏按钮", frame1, 16, 16, "TOPRIGHT", frame1, "TOPRIGHT", -5, -5, "H", "隐藏界面", 0.8, 0.2, 0.2, 0.8)
 hideButton:SetScript("OnClick", function()

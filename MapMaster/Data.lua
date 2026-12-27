@@ -140,13 +140,11 @@ function MapMaster_ListCurrent()
             end
         end
     end
-    if table.getn(result)==0 then
-        local worldZone=GetMapInfo()
-        local world=MapMasterDB.world[worldZone] or {}
-        for _,r in ipairs(world) do
-            if tonumber(r[2]) and tonumber(r[3]) and tonumber(r[4]) then
-                table.insert(result,r)
-            end
+    local worldZone=GetMapInfo()
+    local world=MapMasterDB.world[worldZone] or {}
+    for _,r in ipairs(world) do
+        if tonumber(r[2]) and tonumber(r[3]) and tonumber(r[4]) then
+            table.insert(result,r)
         end
     end
     return result
