@@ -191,8 +191,8 @@ function MapMaster_SaveCurrentWorldPosition(worldX, worldY, worldZ)
         return
     end
     local mapKey = zone()
-    local name = MapMaster_GetMarkerMapName()
-    if name == "" then name = GetSubZoneText() or "" end
+    local name = GetSubZoneText() or ""
+    if name == "" then name = MapMaster_GetMarkerMapName() end
     if name == "" then name = GetRealZoneText() or "" end
     if name == "" then name = "当前坐标" end
     local data = db()
