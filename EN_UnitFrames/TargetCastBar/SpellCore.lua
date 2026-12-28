@@ -9,6 +9,7 @@ Cast.__index        = Cast
 InstaBuff.__index   = InstaBuff
 
 local playerName = UnitName("player")
+local tradeSamples = {}
 
 local FOCUS_CHANNELED_SPELLCASTS_TO_TRACK, FOCUS_INSTANT_SPELLCASTS_TO_TRACK =
       FOCUS_CHANNELED_SPELLCASTS_TO_TRACK, FOCUS_INSTANT_SPELLCASTS_TO_TRACK
@@ -85,6 +86,7 @@ local tableMaintenance = function(reset)
 	if reset then
 		casts = {}
 		iBuffs = {}
+		tradeSamples = {}
 		return
 	end
 
@@ -146,7 +148,16 @@ local checkforCastTimeModBuffs = function(caster, spell)
 	return 1
 end
 
-local newCast = function(caster, spell, channel)
+local newCast = function(caster, spell, channel, tradeTime, calibrating)
+	if tradeTime then
+		local info = FOCUS_TRADECASTS_TO_TRACK[spell]
+		if not info then return end
+		forceHideTableItem(casts, caster, nil)
+		local n = Cast.create(caster, spell, info, tradeTime / info.casttime, GetTime(), false)
+		n.calibrating = calibrating
+		tinsert(casts, n)
+		return
+	end
 
 	local getTime = getTimeMinusPing()
 	local info
@@ -173,6 +184,48 @@ local newCast = function(caster, spell, channel)
 				tinsert(casts, n)
 			end
 		end
+	end
+end
+
+-- Learn only from consecutive completions by the same player and recipe.
+local function TradeCraftComplete()
+	if not arg1 then return end
+	local _, _, caster, spell = strfind(arg1, "^(.+)制造了(.+)。$")
+	local info = spell and FOCUS_TRADECASTS_TO_TRACK[spell]
+	if not info or not info.casttime or info.casttime <= 0 then return end
+	if caster == "你" then caster = UnitName("player") end
+	if not caster then return end
+	if type(EUF_TradeCastTimes) ~= "table" then EUF_TradeCastTimes = {} end
+	local now = GetTime()
+	local preset = info.casttime
+	local saved = EUF_TradeCastTimes[spell]
+	if type(saved) ~= "number" or saved <= 0 then saved = nil end
+	local last = tradeSamples[caster]
+	local sample
+	if last and last.spell == spell then
+		local elapsed = now - last.time
+		if elapsed >= 0.5 and elapsed <= math.max(preset, saved or preset) * 2 then
+			sample = elapsed
+		end
+	end
+	local duration = saved
+	if sample then
+		if saved and math.abs(sample - saved) <= 0.2 then
+			duration = saved
+		elseif math.abs(sample - preset) <= 0.2 then
+			duration = preset
+		elseif last.sample and math.abs(sample - last.sample) <= 0.2 then
+			duration = (sample + last.sample) / 2
+		else
+			duration = nil
+		end
+	end
+	tradeSamples[caster] = {spell=spell, time=now, sample=sample}
+	if duration then
+		EUF_TradeCastTimes[spell] = duration
+		newCast(caster, spell, false, duration, false)
+	else
+		newCast(caster, spell, false, math.max(preset, sample or preset) * 2, true)
 	end
 end
 
@@ -485,7 +538,9 @@ local combatlogParser = function()
 	local death		= 'CHAT_MSG_COMBAT_(.+)_DEATH'			local fdeath 		= strfind(event, death)
 	local mEmote	= 'CHAT_MSG_MONSTER_EMOTE'				local fmEmote		= strfind(event, mEmote)
 
-	if fpSpell then
+	if event == 'CHAT_MSG_SPELL_TRADESKILLS' then
+		TradeCraftComplete()
+	elseif fpSpell then
 		parsingCheck(channelDot() or GainAfflict(), false)
 
 	elseif fbreakAura or fauraGone then
@@ -548,6 +603,7 @@ do
 
 	f:RegisterEvent'CHAT_MSG_MONSTER_EMOTE'
 	
+	f:RegisterEvent'CHAT_MSG_SPELL_TRADESKILLS'
 	f:RegisterEvent'CHAT_MSG_SPELL_SELF_BUFF'
 	f:RegisterEvent'CHAT_MSG_SPELL_SELF_DAMAGE'
 	f:RegisterEvent'CHAT_MSG_SPELL_FRIENDLYPLAYER_DAMAGE'

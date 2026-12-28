@@ -78,8 +78,19 @@ local function CastingBarOnUpdate()
 	if simulatedCast and GetTime() >= simulatedCast.timeEnd then simulatedCast=nil end
 	local cast, value, maxValue, sparkPosition, timer = GetCastInfo(UnitName("target"))
 
-	if cast then
+	if cast and cast.calibrating then
 		TargetName:Hide()
+		castbar:SetMinMaxValues(0, 1)
+		castbar:SetValue(0)
+		castbar.spark:Hide()
+		castbar.timer:Hide()
+		castbar.text:SetText('正在校对施法时间')
+		castbar.icon:SetTexture(cast.icon)
+		castbar:Show()
+	elseif cast then
+		TargetName:Hide()
+		castbar.spark:Show()
+		castbar.timer:Show()
 		castbar:SetMinMaxValues(0, maxValue)
 		castbar:SetValue(value)
 		castbar.spark:SetPoint("CENTER", castbar, "LEFT", sparkPosition * castbar:GetWidth(), 0)
