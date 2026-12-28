@@ -96,7 +96,7 @@ function MapMaster_RequestCurrentCoordinates(callback)
     stopPositionListener()
 
     local macroName = "获取坐标"
-    local body = '/run local f=UIErrorsFrame;local p="X:12345678,Y:12345678,Z:12345678";f:AddMessage(p,1,.82,.2);ChatFrame1:AddMessage("获取当前坐标 >> "..p,.5,.88,1)'
+    local body = '/run local f=UIErrorsFrame;local p="X:12345678,Y:12345678,Z:12345678";f:AddMessage("获取当前坐标>>"..p,1,.82,.2);ChatFrame1:AddMessage("获取当前坐标>>"..p,.5,.88,1)'
     local macroIndex = GetMacroIndexByName(macroName)
     if not macroIndex or macroIndex == 0 then
         CreateMacro(macroName, 234, body, nil)
@@ -131,7 +131,7 @@ function MapMaster_RequestCurrentCoordinates(callback)
         request.original(frame, message, unpack(arg, 1, arg.n))
         if positionRequest ~= request or GetTime() > request.deadline or type(message) ~= "string" then return end
         local _, _, x, y, z = string.find(message,
-            "^%s*[Xx]:%s*([+-]?%d+%.?%d*)%s*,%s*[Yy]:%s*([+-]?%d+%.?%d*)%s*,%s*[Zz]:%s*([+-]?%d+%.?%d*)%s*$")
+            "^%s*获取当前坐标>>[Xx]:%s*([+-]?%d+%.?%d*)%s*,%s*[Yy]:%s*([+-]?%d+%.?%d*)%s*,%s*[Zz]:%s*([+-]?%d+%.?%d*)%s*$")
         if not x or x == "12345678" or y == "12345678" or z == "12345678" then return end
         stopPositionListener()
         callback(x, y, z)
