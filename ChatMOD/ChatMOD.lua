@@ -403,11 +403,39 @@ local function ChatMOD_NormalizeNameSeparator(text, sender)
    if not finish then _,finish=string.find(tail,"^%s*悄悄地说:") end
    if not finish then _,finish=string.find(tail,"^%s*：") end
    if not finish then _,finish=string.find(tail,"^%s*:") end
-   if finish then return string.sub(text,1,last)..color..":"..string.sub(tail,finish+1) end
+   if finish then
+    local body = string.sub(tail,finish+1)
+    body = string.gsub(body,"^%s+","")
+    while string.sub(body,1,3) == "　" do
+     body = string.gsub(string.sub(body,4),"^%s+","")
+    end
+    local separator = event == "CHAT_MSG_SAY" and "说: " or ": "
+    return string.sub(text,1,last)..color..separator..body
+   end
    return text
   end
   pos=last+1
  end
+end
+
+-- Normalize native input header formats before the native layout calculation.
+local ChatMOD_OriginalUpdateHeader = ChatEdit_UpdateHeader
+function ChatEdit_UpdateHeader(editBox)
+ local keys = {"CHAT_SAY_SEND","CHAT_YELL_SEND","CHAT_PARTY_SEND","CHAT_RAID_SEND",
+  "CHAT_RAID_WARNING_SEND","CHAT_GUILD_SEND","CHAT_OFFICER_SEND","CHAT_WHISPER_SEND",
+  "CHAT_CHANNEL_SEND","CHAT_BATTLEGROUND_SEND","CHAT_EMOTE_SEND"}
+ local originals = {}
+ for _, key in ipairs(keys) do
+  local value = getglobal(key)
+  if type(value) == "string" then
+   originals[key] = value
+   local normalized = string.gsub(value,"：",":")
+   normalized = string.gsub(normalized,"%s*:%s*$",": ")
+   setglobal(key,normalized)
+  end
+ end
+ ChatMOD_OriginalUpdateHeader(editBox)
+ for key,value in pairs(originals) do setglobal(key,value) end
 end
 
 -- Cycle available chat destinations without replacing the typed text.
