@@ -18,6 +18,12 @@ function BigFaceChangelog_af()
 end
 
 BigFaceChangelog_ah();
+BigFaceChangelog_at("2026.12.27.08");
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:新增目标专业技能制作施法条。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>2:新增专业技能施法时间自动校对及本地记忆功能。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>3:统一聊天消息及输入框的冒号格式。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>4:优化玩家名称与聊天内容之间的间距。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>5:新增TAB键快速循环切换聊天频道功能。</P>";
 BigFaceChangelog_at("2026.12.27.06");
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:修复观察其他玩家时装备对比标记不显示的问题。</P>";
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>2:完善装备不可穿戴判断机制。</P>";
