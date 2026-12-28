@@ -375,9 +375,75 @@ function solColorChatNicks_ChatFrame_OnEvent(event)
 	if event and ChatFrame_OnEvent_Org then ChatFrame_OnEvent_Org(event); end;
 end
 
+-- Normalize only the sender separator, before the existing chat formatting.
+local ChatMOD_NameEvents = {
+ CHAT_MSG_SAY=true, CHAT_MSG_YELL=true, CHAT_MSG_PARTY=true,
+ CHAT_MSG_RAID=true, CHAT_MSG_RAID_LEADER=true, CHAT_MSG_RAID_WARNING=true,
+ CHAT_MSG_GUILD=true, CHAT_MSG_OFFICER=true, CHAT_MSG_WHISPER=true,
+ CHAT_MSG_WHISPER_INFORM=true, CHAT_MSG_CHANNEL=true, CHAT_MSG_BATTLEGROUND=true,
+ CHAT_MSG_BATTLEGROUND_LEADER=true
+}
+local function ChatMOD_NormalizeNameSeparator(text, sender)
+ if not sender or not ChatMOD_NameEvents[event] then return text end
+ local pos = 1
+ while true do
+  local first, last, name = string.find(text, "|Hplayer:([^|]+)|h.-|h", pos)
+  if not first then return text end
+  if name == sender or string.sub(name,1,string.len(sender)+1) == sender..":" then
+   local tail = string.sub(text,last+1)
+   local color = ""
+   if string.sub(tail,1,2) == "|r" then color="|r"; tail=string.sub(tail,3) end
+   local _, finish
+   -- UTF-8 punctuation must be matched as a whole, not a byte class.
+   if not finish then _,finish=string.find(tail,"^%s*说：") end
+   if not finish then _,finish=string.find(tail,"^%s*说:") end
+   if not finish then _,finish=string.find(tail,"^%s*喊道：") end
+   if not finish then _,finish=string.find(tail,"^%s*喊道:") end
+   if not finish then _,finish=string.find(tail,"^%s*悄悄地说：") end
+   if not finish then _,finish=string.find(tail,"^%s*悄悄地说:") end
+   if not finish then _,finish=string.find(tail,"^%s*：") end
+   if not finish then _,finish=string.find(tail,"^%s*:") end
+   if finish then return string.sub(text,1,last)..color..":"..string.sub(tail,finish+1) end
+   return text
+  end
+  pos=last+1
+ end
+end
+
+-- Cycle available chat destinations without replacing the typed text.
+local function ChatMOD_CycleChatChannel()
+ local box = this
+ if not box then return end
+ local channels = {{kind="SAY"}}
+ if GetNumPartyMembers()>0 then table.insert(channels,{kind="PARTY"}) end
+ if GetNumRaidMembers()>0 then table.insert(channels,{kind="RAID"}) end
+ if IsInGuild() then table.insert(channels,{kind="GUILD"}) end
+ for i=1,10 do
+  local id,name=GetChannelName(i)
+  if id and id>0 and name then table.insert(channels,{kind="CHANNEL",id=id}) end
+ end
+ local index=0
+ for i,v in ipairs(channels) do
+  if box.chatType==v.kind and (v.kind~="CHANNEL" or tonumber(box.channelTarget)==v.id) then index=i; break end
+ end
+ local nextChannel=channels[math.mod(index,table.getn(channels))+1]
+ box.chatType=nextChannel.kind
+ if nextChannel.id then box.channelTarget=nextChannel.id end
+ ChatEdit_UpdateHeader(box)
+end
+local ChatMOD_OriginalTab = ChatFrameEditBox:GetScript("OnTabPressed")
+ChatFrameEditBox:SetScript("OnTabPressed",function()
+ if string.sub(this:GetText() or "",1,1)=="/" then
+  if ChatMOD_OriginalTab then ChatMOD_OriginalTab() end
+  return
+ end
+ ChatMOD_CycleChatChannel()
+end)
+
 function S_AddMessage(this,text,r,g,b,id)
 	
 	if text and event and string.find(event,"CHAT_MSG") then
+		text = ChatMOD_NormalizeNameSeparator(text, arg2);
 		-- Check to Ignore / Hide spam of GEM and CTRA / CastParty
 		-- this:ORG_AddMessage(text,r,g,b,id);
 		local SkipMessage = false;
