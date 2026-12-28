@@ -666,6 +666,70 @@ end
 
 -- 鼠标信息提示框美化
 local enhancementState = {}
+-- Mouseover cast display: consume the existing EN cast cache only.
+local function zTip_CreateMouseoverCastBar(backdrop)
+    local bar = CreateFrame("StatusBar", "zTipMouseoverCastBar", GameTooltip)
+    bar:SetStatusBarTexture("Interface\\TARGETINGFRAME\\UI-StatusBar")
+    bar:SetHeight(GameTooltipStatusBar:GetHeight())
+    bar:SetPoint("TOPLEFT", GameTooltip, "BOTTOMLEFT", 4, -2)
+    bar:SetPoint("TOPRIGHT", GameTooltip, "BOTTOMRIGHT", -4, -2)
+    local bg = bar:CreateTexture(nil, "BACKGROUND")
+    bg:SetTexture("Interface\\TARGETINGFRAME\\UI-StatusBar")
+    bg:SetVertexColor(.1, .1, 0, .8)
+    bg:SetAllPoints(bar)
+    local rim = CreateFrame("Frame", nil, bar)
+    rim:SetPoint("TOPLEFT", bar, "TOPLEFT", -3, 3)
+    rim:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 3, -3)
+    rim:SetBackdrop(backdrop)
+    rim:SetBackdropBorderColor(.8, .8, .8, 1)
+    local label = rim:CreateFontString(nil, "DIALOG", "GameFontWhite")
+    label:SetFont(STANDARD_TEXT_FONT, 12, "OUTLINE")
+    label:SetPoint("CENTER", 0, 0)
+    label:SetWidth(GameTooltip:GetWidth())
+    label:SetNonSpaceWrap(false)
+    bar:Hide()
+    local watcher = CreateFrame("Frame", nil, GameTooltip)
+    watcher:SetScript("OnHide", function() bar:Hide() end)
+    watcher:SetScript("OnUpdate", function()
+        if not enhancementState.active or useDefault() or not GameTooltipStatusBar:IsVisible()
+            or not UnitExists("mouseover") or not EUF_GetCast then
+            bar:Hide()
+            return
+        end
+        local name = UnitName("mouseover")
+        local title = GameTooltipTextLeft1:GetText() or ""
+        title = string.gsub(title, "|c%x%x%x%x%x%x%x%x", "")
+        title = string.gsub(title, "|r", "")
+        if not name or (title ~= name and not string.find(title, name, 1, true)) then
+            bar:Hide()
+            return
+        end
+        local cast = EUF_GetCast(name)
+        local now = GetTime()
+        if not cast or not cast.timeStart or not cast.timeEnd or now >= cast.timeEnd
+            or cast.timeEnd <= cast.timeStart then
+            bar:Hide()
+            return
+        end
+        local r, g, b = GameTooltipStatusBar:GetStatusBarColor()
+        bar:SetStatusBarColor(r, g, b)
+        label:SetWidth(math.max(1, bar:GetWidth()))
+        if cast.calibrating then
+            bar:SetMinMaxValues(0, 1)
+            bar:SetValue(0)
+            label:SetText("正在校对施法时间")
+        else
+            local duration = cast.timeEnd - cast.timeStart
+            local remaining = cast.timeEnd - now
+            local value = cast.inverse and remaining or now - cast.timeStart
+            bar:SetMinMaxValues(0, duration)
+            bar:SetValue(math.max(0, math.min(duration, value)))
+            label:SetText(string.format("%s %.1fs", cast.spell, remaining))
+        end
+        bar:Show()
+    end)
+    return bar, watcher
+end
 function zTip_ApplyTooltipEnhancement(arg)
 local rgbhex = function(r, g, b, a) local _r, _g, _b, _a; if type(r) == "table" then if r.r then _r, _g, _b, _a = r.r, r.g, r.b, (r.a or 1) elseif table.getn(r) >= 3 then _r, _g, _b, _a = r[1], r[2], r[3], (r[4] or 1) end elseif tonumber(r) then _r, _g, _b, _a = r, g, b, (a or 1) end if _r and _g and _b and _a then _r = _r + 0 > 1 and 1 or _r + 0 _g = _g + 0 > 1 and 1 or _g + 0 _b = _b + 0 > 1 and 1 or _b + 0 _a = _a + 0 > 1 and 1 or _a + 0 return string.format("|c%02x%02x%02x%02x", _a * 255, _r * 255, _g * 255, _b * 255) end return "" end local backdrop = { edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, tileSize = 8, edgeSize = 12, insets = {left = 3, right = 3, top = 3, bottom = 3} } local units = { "mouseover", "player", "pet", "target", "party", "partypet", "raid", "raidpet" } local current_unit = "none" local function GetUnit() current_unit = "none" for i, unit in pairs(units) do if unit == "party" or unit == "partypet" then for i = 1, 4 do if UnitExists(unit .. i) and (UnitName(unit .. i) == GameTooltipTextLeft1:GetText() or UnitPVPName(unit .. i) == GameTooltipTextLeft1:GetText()) then current_unit = unit .. i return current_unit end end elseif unit == "raid" or unit == "raidpet" then for i = 1, 40 do if UnitExists(unit .. i) and (UnitName(unit .. i) == GameTooltipTextLeft1:GetText() or UnitPVPName(unit .. i) == GameTooltipTextLeft1:GetText()) then current_unit = unit .. i return current_unit end end else if UnitExists(unit) and (UnitName(unit) == GameTooltipTextLeft1:GetText() or UnitPVPName(unit) == GameTooltipTextLeft1:GetText()) then current_unit = unit return current_unit end end end return current_unit end local function UpdateTooltip() local unit = GetUnit() if unit == "none" then return end local pvpname = UnitPVPName(unit) local name = UnitName(unit) local target = UnitName(unit .. "target") local _, targetClass = UnitClass(unit .. "target") local targetReaction = UnitReaction("player", unit .. "target") local _, class = UnitClass(unit) local guild, rankstr, rankid = GetGuildInfo(unit) local reaction = UnitReaction(unit, "player") local pvptitle = gsub(pvpname or name, " " .. name, "", 1) if name then if UnitIsPlayer(unit) and class then local color = RAID_CLASS_COLORS[class] GameTooltipStatusBar:SetStatusBarColor_orig(color.r, color.g, color.b) if color and color.r then GameTooltipTextLeft1:SetText( rgbhex(color.r, color.g, color.b, color.a) .. name) else GameTooltipTextLeft1:SetText("|cff999999" .. name) end elseif reaction then local color = UnitReactionColor[reaction] GameTooltipStatusBar:SetStatusBarColor_orig(color.r, color.g, color.b) end if pvptitle ~= name then GameTooltip:AppendText(" |cff666666[" .. pvptitle .. "]|r") end end GameTooltip:Show() end if arg == 1 then if enhancementState.active then return end
     local bar = GameTooltipStatusBar
@@ -676,7 +740,15 @@ local rgbhex = function(r, g, b, a) local _r, _g, _b, _a; if type(r) == "table" 
     enhancementState.active = true
     GameTooltip:Hide()
     GameTooltipStatusBar:SetHeight(15) GameTooltipStatusBar:ClearAllPoints() GameTooltipStatusBar:SetPoint("BOTTOMLEFT", GameTooltip, "TOPLEFT", 4, 2) GameTooltipStatusBar:SetPoint("BOTTOMRIGHT", GameTooltip, "TOPRIGHT", -4, 2) if not enhancementState.bg then enhancementState.bg = GameTooltipStatusBar:CreateTexture(nil, "BACKGROUND") end GameTooltipStatusBar.bg = enhancementState.bg GameTooltipStatusBar.bg:Show() GameTooltipStatusBar.bg:SetTexture( "Interface\\TARGETINGFRAME\\UI-StatusBar") GameTooltipStatusBar.bg:SetVertexColor(.1, .1, 0, .8) GameTooltipStatusBar.bg:SetAllPoints(true) if not enhancementState.backdrop then enhancementState.backdrop = CreateFrame("Frame", "GameTooltipStatusBarBackdrop", GameTooltipStatusBar) end GameTooltipStatusBar.backdrop = enhancementState.backdrop GameTooltipStatusBar.backdrop:Show() GameTooltipStatusBar.backdrop:SetPoint("TOPLEFT", GameTooltipStatusBar, "TOPLEFT", -3, 3) GameTooltipStatusBar.backdrop:SetPoint("BOTTOMRIGHT", GameTooltipStatusBar, "BOTTOMRIGHT", 3, -3) GameTooltipStatusBar.backdrop:SetBackdrop(backdrop) GameTooltipStatusBar.backdrop:SetBackdropBorderColor(.8, .8, .8, 1) if not GameTooltipStatusBar.backdrop.health then GameTooltipStatusBar.backdrop.health = GameTooltipStatusBar.backdrop:CreateFontString("Status", "DIALOG", "GameFontWhite") end GameTooltipStatusBar.backdrop.health:SetFont(STANDARD_TEXT_FONT, 12, "OUTLINE") GameTooltipStatusBar.backdrop.health:SetPoint("CENTER", 0, 0) GameTooltipStatusBar.backdrop.health:SetNonSpaceWrap(false) GameTooltipStatusBar.SetStatusBarColor_orig = GameTooltipStatusBar.SetStatusBarColor GameTooltipStatusBar.SetStatusBarColor = function() return end if not enhancementState.statusbar then enhancementState.statusbar = CreateFrame('Frame', nil, GameTooltipStatusBar) end local statusbar = enhancementState.statusbar statusbar:Show() statusbar:RegisterEvent("UPDATE_MOUSEOVER_UNIT") statusbar:SetScript("OnEvent", function() this.name = UnitName("mouseover") this.level = UnitLevel("mouseover") end) statusbar:SetScript("OnUpdate", function() local hp = GameTooltipStatusBar:GetValue() local _, hpmax = GameTooltipStatusBar:GetMinMaxValues() if hpmax > 0 then GameTooltipStatusBar.backdrop.health:SetText( string.format("%s%%", ceil(hp / hpmax * 100))) else GameTooltipStatusBar.backdrop.health:SetText("") end end) if not enhancementState.details then enhancementState.details = CreateFrame("Frame", nil, GameTooltip) end local details = enhancementState.details details:SetScript("OnShow", UpdateTooltip) details:Show()
+    if not enhancementState.castbar then
+        enhancementState.castbar, enhancementState.castWatcher = zTip_CreateMouseoverCastBar(backdrop)
+    end
+    enhancementState.castWatcher:Show()
 elseif enhancementState.active then
+    if enhancementState.castbar then
+        enhancementState.castbar:Hide()
+        enhancementState.castWatcher:Hide()
+    end
     GameTooltip:Hide()
     local bar = GameTooltipStatusBar
     enhancementState.active = false
