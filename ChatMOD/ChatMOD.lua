@@ -489,7 +489,10 @@ local function ChatMOD_AppendSenderLevel(text,sender)
  level=tonumber(level)
  local zone=sender==UnitName("player") and GetZoneText() or ChatMOD_SenderZones[ChatMOD_prepName(sender)]
  local suffix=""
- if zone and zone~="" then suffix="("..zone..")" end
+ if zone and zone~="" then
+  local color=zone==GetZoneText() and "|cff00ff00" or "|cffffffff"
+  suffix=color.."("..zone..")|r"
+ end
  if level and level>=1 and level<60 then suffix=suffix..":"..level end
  if suffix=="" then return text end
  local pos=1
