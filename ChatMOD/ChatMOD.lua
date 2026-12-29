@@ -5,7 +5,7 @@ SCCN_PURGEWEEKS = 4;
 -------------------------------------------------
 -- DEFAULT VARIABLES
 -------------------------------------------------
-	if( not ChatMODCharacterSettings.SCCN_storage ) then ChatMODCharacterSettings.SCCN_storage = { Skyhawk = { c=7, t=123} }; end;
+	ChatMODCharacterSettings.SCCN_storage = nil;
 	if( not ChatMODSettings.SCCN_mousescroll ) then ChatMODSettings.SCCN_mousescroll   = 1; end;
 	if( not ChatMODSettings.SCCN_hidechanname ) then ChatMODSettings.SCCN_hidechanname = 0; end;
 	if( not ChatMODSettings.SCCN_shortchanname ) then ChatMODSettings.SCCN_shortchanname = 1; end;
@@ -250,32 +250,7 @@ end
 
 
 function solColorChatNicks_PurgeDB()
-	SCCN_purged = 0;
-	SCCN_keept  = 0;
-	SCCN_EntrysConverted = 0;
-	SCCN_OldStorage = ChatMODCharacterSettings.SCCN_storage;
-	ChatMODCharacterSettings.SCCN_storage = nil;
-	ChatMODCharacterSettings.SCCN_storage = {};
-	table.foreach(SCCN_OldStorage, solColorChatNicks_PurgeEntry);
-	if( SCCN_EntrysConverted > 0 ) then
-		SCCN_write("Purged: "..SCCN_purged..", Keept: "..SCCN_keept.." Converted to ".." :"..SCCN_EntrysConverted);
-		SCCN_EntrysConverted = nil;
-	else
-		SCCN_write("|CFF00FF00ChatMOD");
-	end	
-	SCCN_OldStorage = nil;
-	SCCN_purged = nil;
-	SCCN_keept  = nil;
-end
-
-function solColorChatNicks_PurgeEntry(k,v)
-		if( (SCCN_OldStorage[k]["t"] + (3600*24*7*SCCN_PURGEWEEKS) ) < time() ) then 
-			SCCN_purged = SCCN_purged + 1;
-		else
-			local keyName = ChatMOD_prepName(k);
-			ChatMODCharacterSettings.SCCN_storage[keyName] = { t=SCCN_OldStorage[k]["t"], c=SCCN_OldStorage[k]["c"] }
-			SCCN_keept = SCCN_keept + 1;
-		end
+ ChatMODCharacterSettings.SCCN_storage = nil
 end
 
 function ChatMOD_prepName(name)
@@ -468,33 +443,21 @@ ChatFrameEditBox:SetScript("OnTabPressed",function()
  ChatMOD_CycleChatChannel()
 end)
 
-local ChatMOD_SenderZones={}
-local function ChatMOD_StoreSenderZone(name,zone)
- local key=ChatMOD_prepName(name)
- if key then
-  if type(zone)=="string" and zone~="" then ChatMOD_SenderZones[key]=zone
-  else ChatMOD_SenderZones[key]=nil end
- end
-end
-
-local function ChatMOD_AppendSenderLevel(text,sender)
- if not text or not sender or not ChatMOD_NameEvents[event] or SCCN_SHOWLEVEL~=1 then return text end
- local level
- if sender==UnitName("player") then level=UnitLevel("player") end
- if not level then
-  local key=ChatMOD_prepName(sender)
-  local record=key and ChatMODCharacterSettings.SCCN_storage[key]
-  level=record and record.l
- end
+local function ChatMOD_AppendSenderLevel(text,sender,level,zone,classname)
+ if not text or not sender then return text end
  level=tonumber(level)
- local zone=sender==UnitName("player") and GetZoneText() or ChatMOD_SenderZones[ChatMOD_prepName(sender)]
+ local classColor
+ if ChatMODSettings.SCCN_colornicks==1 and SCCN_IGNORE_HNAMES[ChatMOD_prepName(sender)]~=1 and classname then
+  local c=solColorChatNicks_ClassToNum(classname)
+  if c>0 then classColor=solColorChatNicks_GetClassColor(c) end
+ end
  local suffix=""
- if zone and zone~="" then
+ if SCCN_SHOWLEVEL==1 and zone and zone~="" then
   local color=zone==GetZoneText() and "|cff00ff00" or "|cffffffff"
   suffix=color.."("..zone..")|r"
  end
- if level and level>=1 and level<60 then suffix=suffix..":"..level end
- if suffix=="" then return text end
+ if SCCN_SHOWLEVEL==1 and level and level>=1 and level<60 then suffix=suffix..":"..level end
+ if suffix=="" and not classColor then return text end
  local pos=1
  while true do
   local first,last,name,display=string.find(text,"|Hplayer:([^|]+)|h(.-)|h",pos)
@@ -502,7 +465,7 @@ local function ChatMOD_AppendSenderLevel(text,sender)
   if name==sender or string.sub(name,1,string.len(sender)+1)==sender..":" then
    local a,b=string.find(display,sender,1,true)
    if a then
-    display=string.sub(display,1,b)..suffix..string.sub(display,b+1)
+    display=string.sub(display,1,a-1)..(classColor or "")..string.sub(display,a,b)..(classColor and "|r" or "")..suffix..string.sub(display,b+1)
     local _,headerEnd=string.find(text,"|h",first, true)
     return string.sub(text,1,headerEnd)..display..string.sub(text,last-1)
    end
@@ -511,6 +474,50 @@ local function ChatMOD_AppendSenderLevel(text,sender)
   pos=last+1
  end
 end
+
+local ChatMOD_WhoQueue={}
+local ChatMOD_WhoActive
+local ChatMOD_WhoNext=0
+local ChatMOD_WhoFrame=CreateFrame("Frame")
+local function ChatMOD_OutputMessage(m,level,zone,classname)
+ local text=ChatMOD_AppendSenderLevel(m.text,m.sender,level,zone,classname)
+ if m.timestamp then
+  text="|CFF33CCFF|Hezc:"..UnlinkMessage(text).."|h["..m.timestamp.."]|h |r"..text
+ end
+ m.frame:ORG_AddMessage(text,m.r,m.g,m.b,m.id)
+end
+local function ChatMOD_FinishWho(level,zone,classname)
+ local m=ChatMOD_WhoActive
+ ChatMOD_WhoActive=nil
+ SetWhoToUI(0)
+ if m then ChatMOD_OutputMessage(m,level,zone,classname) end
+end
+ChatMOD_WhoFrame:RegisterEvent("WHO_LIST_UPDATE")
+ChatMOD_WhoFrame:SetScript("OnEvent",function()
+ if not ChatMOD_WhoActive then return end
+ for i=1,GetNumWhoResults() do
+  local name,_,level,_,classname,zone=GetWhoInfo(i)
+  if ChatMOD_prepName(name)==ChatMOD_prepName(ChatMOD_WhoActive.sender) then
+   ChatMOD_FinishWho(level,zone,classname)
+   return
+  end
+ end
+end)
+ChatMOD_WhoFrame:SetScript("OnUpdate",function()
+ local now=GetTime()
+ if ChatMOD_WhoActive and now>=ChatMOD_WhoActive.deadline then ChatMOD_FinishWho() end
+ while ChatMOD_WhoQueue[1] and now>=ChatMOD_WhoQueue[1].deadline do
+  ChatMOD_OutputMessage(table.remove(ChatMOD_WhoQueue,1))
+ end
+ if not ChatMOD_WhoActive and ChatMOD_WhoQueue[1] and now>=ChatMOD_WhoNext and not (WhoFrame and WhoFrame:IsVisible()) then
+  ChatMOD_WhoActive=table.remove(ChatMOD_WhoQueue,1)
+  ChatMOD_WhoNext=now+5
+  SetWhoToUI(1)
+  SendWho('n-"'..ChatMOD_WhoActive.sender..'"')
+ end
+ if not ChatMOD_WhoActive and not ChatMOD_WhoQueue[1] then this:Hide() end
+end)
+ChatMOD_WhoFrame:Hide()
 
 function S_AddMessage(this,text,r,g,b,id)
 	
@@ -659,7 +666,23 @@ function S_AddMessage(this,text,r,g,b,id)
 			end
 		end
 		this.solColorChatNicks_Name = nil;
-		text = ChatMOD_AppendSenderLevel(text,arg2);
+		if text and arg2 and ChatMOD_NameEvents[event] and (SCCN_SHOWLEVEL==1 or ChatMODSettings.SCCN_colornicks==1) then
+            local m={frame=this,text=text,sender=arg2,r=r,g=g,b=b,id=id,deadline=GetTime()+15}
+            if ChatMODSettings.SCCN_timestamp==1 then
+                local hour,minute=GetGameTime()
+                m.timestamp=format("%02d:%02d",hour,minute)
+            end
+            if arg2==UnitName("player") then
+                local _,classname=UnitClass("player")
+                ChatMOD_OutputMessage(m,UnitLevel("player"),GetZoneText(),classname)
+            elseif type(SendWho)=="function" and type(SetWhoToUI)=="function" and not string.find(arg2,'["%c]') then
+                table.insert(ChatMOD_WhoQueue,m)
+                ChatMOD_WhoFrame:Show()
+            else
+                ChatMOD_OutputMessage(m)
+            end
+            return
+        end
 		
 		-- Timestamp
 		if( ChatMODSettings.SCCN_timestamp == 1 and text ~= nil ) then
@@ -933,116 +956,21 @@ end
 -------------------------------------------------
 -- Color management
 function solColorChatNicks_GetColorFor(name)
-	-- Default color
-	local color = "";
-	-- lowercase
-	local LOWname = ChatMOD_prepName(name);
-	-- Check if unit name exists in storage
-	if( ChatMODCharacterSettings.SCCN_storage[LOWname] ~= nil ) then
-		color = solColorChatNicks_GetClassColor(ChatMODCharacterSettings.SCCN_storage[LOWname]["c"]);
-	elseif( name == UnitName("player") ) then
-	 -- You are the person. That's easy
-		local _, class = UnitClass("player");
-		local class = solColorChatNicks_ClassToNum(class);
-		color = solColorChatNicks_GetClassColor(class);
-		ChatMODCharacterSettings.SCCN_storage[LOWname] = { c = class, t=time() };
-	end
-   
-	return color;
-end
-		
-function solColorChatNicks_InsertFriends()
-  -- add current online friends
-  for i = 1, GetNumFriends() do
-    local name, level, class, zone, online = GetFriendInfo(i);
-    ChatMOD_StoreSenderZone(name,online and zone);
-	local LOWname = ChatMOD_prepName(name);
-	local class = solColorChatNicks_ClassToNum(class);
-	if( class ~= nil and name ~= nil and class > 0 ) then
-		ChatMODCharacterSettings.SCCN_storage[LOWname] = { c = class, t=time(), l = level };
-	end
-  end
-end	
-
-function solColorChatNicks_InsertGuildMembers()
-  -- add current online guild members
-  for i = 1, GetNumGuildMembers() do
-	local name,_,_,level,class,zone,_,_,online = GetGuildRosterInfo(i);
-    ChatMOD_StoreSenderZone(name,online and zone);
-	local LOWname = ChatMOD_prepName(name);
-	local class = solColorChatNicks_ClassToNum(class);
-	if( class ~= nil and name ~= nil and class > 0 ) then
-		ChatMODCharacterSettings.SCCN_storage[LOWname] = { c = class, t=time(), l = level };
-	end
-  end
+ if name==UnitName("player") then
+  local _,class=UnitClass("player")
+  return solColorChatNicks_GetClassColor(solColorChatNicks_ClassToNum(class))
+ end
+ return ""
 end
 
-function solColorChatNicks_InsertRaidMembers()
-  for i = 1, GetNumRaidMembers() do
-    local name, _, _, level, class,_,zone,online = GetRaidRosterInfo(i);
-    ChatMOD_StoreSenderZone(name,online and zone);
-	local LOWname = ChatMOD_prepName(name);
-	local class = solColorChatNicks_ClassToNum(class);
-	if( class ~= nil and name ~= nil and class > 0 ) then
-		ChatMODCharacterSettings.SCCN_storage[LOWname] = { c = class, t=time(), l = level };
-	end
-  end	
-end
-
-function solColorChatNicks_InsertPartyMembers()
-  for i = 1, GetNumPartyMembers() do
-    local unit = "party" .. i;
-    local _, class = UnitClass(unit);
-	local name     = UnitName(unit);
-	local LOWname = ChatMOD_prepName(name);
- 	local class    = solColorChatNicks_ClassToNum(class);
-	if( class ~= nil and name ~= nil and class > 0) then
-		ChatMODCharacterSettings.SCCN_storage[LOWname] = { c = class, t=time() };
-	end   
-  end	
-end
-
-function solColorChatNicks_InsertTarget()
-	local _, classname = UnitClass("target");
-	local name = UnitName("target");
-	local level = UnitLevel("target");
-	local LOWname = ChatMOD_prepName(name);
-	local class = solColorChatNicks_ClassToNum(classname);
-	if( class ~= nil and name ~= nil and UnitIsPlayer("target") and class > 0) then
-		ChatMODCharacterSettings.SCCN_storage[LOWname] = { c = class, t=time(), l = level };
-	end
-end
-
-function solColorChatNicks_InsertWhoList()
-	local numWhoResults = GetNumWhoResults();
-	for i = 1, numWhoResults, 1 do
-		local name, _, level, _, classname, zone = GetWhoInfo(i);
-        ChatMOD_StoreSenderZone(name,zone);
-		local LOWname = ChatMOD_prepName(name);
-		local classname = string.upper(classname);
-		local class = solColorChatNicks_ClassToNum(classname);
-		if( class ~= nil and name ~= nil and classname ~= nil) then
-			ChatMODCharacterSettings.SCCN_storage[LOWname] = { c = class, t=time() };
-		end
-	end
-end
-
-function solColorChatNicks_InsertWhoText(arg)
-	for name, regA, regB in string.gfind(arg, "%[(.-)%].+ %d+ .- (.-) (.-) .+") do
-		if string.find(regB,"-") or string.find(regB,"<") then
-			classname = string.upper(regA)
-		else
-			classname = string.upper(regB)
-		end
-		if string.find(classname,"%[") then
-			return false;
-		end
-		local class = solColorChatNicks_ClassToNum(classname);
-		local LOWname = ChatMOD_prepName(name);
-		ChatMODCharacterSettings.SCCN_storage[LOWname] = { c = class, t=time() };
-	end
-end
-
+-- Retain legacy entry points without collecting or saving player records.
+function solColorChatNicks_InsertFriends() end
+function solColorChatNicks_InsertGuildMembers() end
+function solColorChatNicks_InsertRaidMembers() end
+function solColorChatNicks_InsertPartyMembers() end
+function solColorChatNicks_InsertTarget() end
+function solColorChatNicks_InsertWhoList() end
+function solColorChatNicks_InsertWhoText(arg) end
 
 -------------------------------------------------
 -- CONVERTER / GET FROM ARRAY   FUNCTIONS
