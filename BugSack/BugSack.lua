@@ -113,10 +113,8 @@ function BugSack:UpdateFrameText()
 	end
 	BugSackErrorText:SetText(caption)
 
-	if string.len(self.str) > 4000 then
-		self.str = string.sub(self.str, 1, 3950) .. L[" (... more ...)"]
-	end
 	BugSackFrameScrollText:SetText(self.str)
+	if self.cur == 0 then BugSackCopyButton:Disable() else BugSackCopyButton:Enable() end
 
 	if self.cur >= self.max then
 		BugSackNextButton:Disable()
@@ -133,6 +131,12 @@ function BugSack:UpdateFrameText()
 		BugSackPrevButton:Enable()
 		BugSackFirstButton:Enable()
 	end
+end
+
+function BugSack:OnCopyClick()
+	if self.cur == 0 then return end
+	BugSackFrameScrollText:SetFocus()
+	BugSackFrameScrollText:HighlightText()
 end
 
 function BugSack:OnFirstClick()

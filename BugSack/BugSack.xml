@@ -22,9 +22,10 @@
 	<Layers>
 		<Layer level="ARTWORK">
 			<FontString name="BugSackErrorText" inherits="GameFontHighlight">
+				<Size><AbsDimension x="300" y="20"/></Size>
 				<Anchors>
 					<Anchor point="TOPLEFT">
-						<Offset> <AbsDimension x="5" y="-5" /> </Offset>
+						<Offset> <AbsDimension x="10" y="-5" /> </Offset>
 					</Anchor>
 				</Anchors>
 			</FontString>
@@ -33,9 +34,9 @@
 	<Frames>
 		<ScrollFrame name="BugSackFrameScroll" inherits="UIPanelScrollFrameTemplate" toplevel="true">
 			<Anchors>
-				<Anchor point="TOP">
+				<Anchor point="TOPLEFT">
 					<Offset>
-						<AbsDimension x="-10" y="-16"/>
+						<AbsDimension x="10" y="-25"/>
 					</Offset>
 				</Anchor>
 			</Anchors>
@@ -43,7 +44,7 @@
 				<AbsDimension x="455" y="330"/>
 			</Size>
 			<ScrollChild>
-				<EditBox name="BugSackFrameScrollText" letters="4096" multiLine="true" autoFocus="true" enableMouse="true">
+				<EditBox name="BugSackFrameScrollText" letters="0" multiLine="true" autoFocus="true" enableMouse="true">
 					<Size>
 						<AbsDimension x="450" y="314"/>
 					</Size>
@@ -59,6 +60,17 @@
 				</EditBox>
 			</ScrollChild>
 		</ScrollFrame>
+		<Button name="BugSackCopyButton" inherits="UIPanelButtonTemplate" text="复制错误信息">
+			<Size><AbsDimension x="128" y="20"/></Size>
+			<Anchors>
+				<Anchor point="TOPLEFT">
+					<Offset><AbsDimension x="315" y="-3"/></Offset>
+				</Anchor>
+			</Anchors>
+			<Scripts>
+				<OnClick>BugSack:OnCopyClick()</OnClick>
+			</Scripts>
+		</Button>
 		<Button name="BugSackPrevButton" inherits="UIPanelButtonTemplate" text="Previous">
 			<Size> <AbsDimension x="64" y="24" /> </Size>
 			<Anchors>
