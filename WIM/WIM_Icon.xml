@@ -32,7 +32,7 @@
 					<OnClick>
 						if( not IsShiftKeyDown() ) then
 							if(arg1 == "LeftButton") then
-								WIM_ShowNewMessages();
+								WIM_Icon_ToggleDropDown();
 							else
 								WIM_Options:Show();
 							end
@@ -164,7 +164,7 @@
 					</FontHeight>
 					<Color r="0.5" g="0.5" b="0.5" />
 				</FontString>
-				<FontString name="$parentLine1" inherits="GameFontNormal" text="显示新消息">
+				<FontString name="$parentLine1" inherits="GameFontNormal" text="显示消息列表">
 					<Anchors>
 						<Anchor point="TOPLEFT" relativeTo="$parentTitle" relativePoint="BOTTOMLEFT">
 							<Offset>
@@ -305,7 +305,7 @@
 
 
 
-	<Frame name="WIM_ConversationMenu" hidden="true" frameStrata="TOOLTIP" clampedToScreen="true">
+	<Frame name="WIM_ConversationMenu" enableMouse="true" enableMouseWheel="true" hidden="true" frameStrata="TOOLTIP" clampedToScreen="true">
 		<Size>
 			<AbsDimension x="128" y="88" />
 		</Size>
@@ -324,7 +324,7 @@
 		</Backdrop>
 		<Layers>
 			<Layer level="ARTWORK">
-				<FontString inherits="GameFontNormalSmall" text="对话列表">
+				<FontString inherits="GameFontNormalSmall" text="消息列表">
 					<Anchors>
 						<Anchor point="TOPLEFT">
 							<Offset>
@@ -546,6 +546,10 @@
 				this.timeElapsed = 0;
 				this.isCounting = true;
 			</OnLeave>
+			<OnMouseWheel>
+				this.offset = (this.offset or 0) - arg1;
+				WIM_Icon_DropDown_Update();
+			</OnMouseWheel>
 			<OnUpdate>
 				WIM_ConversationMenu_OnUpdate(arg1);
 			</OnUpdate>

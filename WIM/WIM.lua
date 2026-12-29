@@ -643,76 +643,87 @@ function WIM_Icon_ToggleDropDown()
 	else
 		WIM_ConversationMenu:ClearAllPoints();
 		WIM_ConversationMenu:Show();
+		WIM_ConversationMenu.offset = 0;
+		WIM_Icon_DropDown_Update();
 		WIM_ConversationMenu:SetPoint("TOPRIGHT", WIM_IconFrame, "BOTTOMLEFT", 5, 5);
 	end
 end
 
+local function WIM_ConversationOnline()
+ local online = {}
+ local function add(name, connected)
+  if name and connected and connected ~= 0 then online[string.lower(name)] = true end
+ end
+ for i=1,GetNumFriends() do
+  local name,level,class,area,connected=GetFriendInfo(i)
+  add(name,connected)
+ end
+ if IsInGuild() then
+  for i=1,GetNumGuildMembers(true) do
+   local name,rank,rankIndex,level,class,zone,note,officerNote,connected=GetGuildRosterInfo(i)
+   add(name,connected)
+  end
+ end
+ for i=1,GetNumPartyMembers() do
+  local unit="party"..i
+  add(UnitName(unit),UnitIsConnected(unit))
+ end
+ for i=1,GetNumRaidMembers() do
+  local name,rank,subgroup,level,class,fileName,zone,connected=GetRaidRosterInfo(i)
+  add(name,connected)
+ end
+ return online
+end
+
 function WIM_Icon_DropDown_Update()
-	
-	local tList = { };
-	local tListActivity = { };
-	local tCount = 0;
-	for key in WIM_IconItems do
-		table.insert(tListActivity, key);
-		tCount = tCount + 1;
-	end
-	
-	--[first get a sorted list of users by most frequent activity
-	table.sort(tListActivity, WIM_Icon_SortByActivity);
-	--[account for only the allowable amount of active users
-	for i=1,table.getn(tListActivity) do
-		if(i <= WIM_MaxMenuCount) then
-			table.insert(tList, tListActivity[i]);
-		end
-	end
-	
-	--Initialize Menu
-	for i=1,20 do 
-		getglobal("WIM_ConversationMenuTellButton"..i.."Close"):Show();
-		getglobal("WIM_ConversationMenuTellButton"..i):Enable();
-		getglobal("WIM_ConversationMenuTellButton"..i):Hide();
-	end
-	
-	
-	WIM_NewMessageCount = 0;
-	
-	if(tCount == 0) then
-		info = { };
-		info.justifyH = "LEFT"
-		info.text = " - 无 -";
-		info.notClickable = 1;
-		info.notCheckable = 1;
-		getglobal("WIM_ConversationMenuTellButton1Close"):Hide();
-		getglobal("WIM_ConversationMenuTellButton1"):Disable();
-		getglobal("WIM_ConversationMenuTellButton1"):SetText("|cffffffff - 无 -");
-		getglobal("WIM_ConversationMenuTellButton1"):Show();
-	else
-		if(WIM_Data.sortAlpha) then
-			table.sort(tList);
-		end
-		WIM_NewMessageFlag = false;
-		for i=1, table.getn(tList) do
-			if( WIM_Windows[tList[i]].newMSG and WIM_Windows[tList[i]].is_visible == false) then
-				WIM_IconItems[tList[i]].color = "|cff"..WIM_RGBtoHex(77/255, 135/233, 224/255);
-				WIM_NewMessageFlag = true;
-				WIM_NewMessageCount = WIM_NewMessageCount + 1;
-			else
-				WIM_IconItems[tList[i]].color = "|cffffffff";
-			end
-			getglobal("WIM_ConversationMenuTellButton"..i):SetText(WIM_IconItems[tList[i]].color..WIM_GetAlias(WIM_IconItems[tList[i]].text, true));
-			getglobal("WIM_ConversationMenuTellButton"..i).theUser = WIM_IconItems[tList[i]].text;
-			getglobal("WIM_ConversationMenuTellButton"..i).value = WIM_IconItems[tList[i]].value;
-			getglobal("WIM_ConversationMenuTellButton"..i):Show();
-		end
-	end
-	
-	--Set Height of Conversation Menu depending on message count
-	local ConvoMenuHeight = 60;
-	local CMH_Delta = 16 * (table.getn(tList)-1);
-	if(CMH_Delta < 0) then CMH_Delta = 0; end
-	ConvoMenuHeight = ConvoMenuHeight + CMH_Delta;
-	WIM_ConversationMenu:SetHeight(ConvoMenuHeight + 24);
-	
+ local online=WIM_ConversationOnline()
+ local names,seen={},{}
+ local function add(name)
+  local key=string.lower(name)
+  if not seen[key] then seen[key]=true; table.insert(names,name) end
+ end
+ WIM_NewMessageCount=0
+ WIM_NewMessageFlag=false
+ for name,win in pairs(WIM_Windows) do
+  add(name)
+  if win.newMSG and not win.is_visible then
+   WIM_NewMessageCount=WIM_NewMessageCount+1
+   WIM_NewMessageFlag=true
+  end
+ end
+ for _,name in ipairs(WIM_RecentList) do add(name) end
+ for name in pairs(WIM_History or {}) do add(name) end
+ table.sort(names,function(a,b)
+  local aa,bb=online[string.lower(a)],online[string.lower(b)]
+  if aa~=bb then return aa==true end
+  return string.lower(a)<string.lower(b)
+ end)
+ local count=table.getn(names)
+ local offset=math.max(0,math.min(WIM_ConversationMenu.offset or 0,math.max(0,count-WIM_MaxMenuCount)))
+ WIM_ConversationMenu.offset=offset
+ for i=1,WIM_MaxMenuCount do
+  local button=getglobal("WIM_ConversationMenuTellButton"..i)
+  local close=getglobal(button:GetName().."Close")
+  local name=names[offset+i]
+  button:Hide()
+  button:Enable()
+  close:Hide()
+  button.theUser=name
+  button.value=nil
+  if name then
+   local win=WIM_Windows[name]
+   button.value=win and win.frame
+   if win then close:Show() end
+   button:SetText((online[string.lower(name)] and "|cffffffff" or "|cff808080")..WIM_GetAlias(name,true).."|r")
+   button:Show()
+  elseif count==0 and i==1 then
+   button:SetText(" - 无 -")
+   button:Disable()
+   button:Show()
+  end
+ end
+ WIM_ConversationMenu:SetHeight(84+16*math.max(0,math.min(count,WIM_MaxMenuCount)-1))
+
 	--Minimap icon
 	if(WIM_Data.enableWIM == true) then
 		if(WIM_NewMessageFlag == true) then
@@ -754,6 +765,10 @@ function WIM_Icon_AddUser(theUser)
 end
 
 function WIM_Icon_PlayerClick()
+	if not this.value and this.theUser then
+		WIM_PostMessage(this.theUser, "", 5);
+		return;
+	end
 	if(this.value ~= nil) then
 		getglobal(this.value):Show();
 		--[local user = getglobal(this.value.."From"):GetText();
@@ -813,7 +828,7 @@ end
 function WIM_Icon_OnEnter()
 	GameTooltip:SetOwner(this, "ANCHOR_LEFT");
 	GameTooltip:SetText("WIM v"..WIM_VERSION.."              ");
-	GameTooltip:AddDoubleLine("显示新消息", "鼠标左键", 1,1,1,1,1,1);
+	GameTooltip:AddDoubleLine("显示消息列表", "鼠标左键", 1,1,1,1,1,1);
 	GameTooltip:AddDoubleLine("WIM设置", "鼠标右键", 1,1,1,1,1,1);
 end
 
