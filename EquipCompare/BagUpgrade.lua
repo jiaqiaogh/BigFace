@@ -11,7 +11,8 @@ function EquipCompare_IsRestrictedText(text,link,tooltip)
     text=string.gsub(text,"|r","")
     text=string.gsub(text,"^%s+","")
     text=string.gsub(text,"%s+$","")
-    if string.find(text,"职业",1,true) then return true end
+    if string.find(text,"职业",1,true) or string.find(text,"种族",1,true) or string.find(text,"需要等级",1,true) or string.find(text,"需要 等级",1,true) then return true end
+    if text=="布甲" or text=="皮甲" or text=="锁甲" or text=="板甲" or text=="盾牌" or text=="Cloth" or text=="Leather" or text=="Mail" or text=="Plate" or text=="Shields" then return true end
     if tooltip then
         local slots={"INVTYPE_WEAPON","INVTYPE_2HWEAPON","INVTYPE_WEAPONMAINHAND","INVTYPE_WEAPONOFFHAND","INVTYPE_RANGED","INVTYPE_RANGEDRIGHT","INVTYPE_THROWN"}
         for i=2,tooltip:NumLines() do
@@ -34,7 +35,7 @@ function EquipCompare_IsRestrictedText(text,link,tooltip)
     local _,_,id=string.find(link,"item:(%d+)")
     if not item and not id then return false end
     local _,_,_,_,kind,subType=GetItemInfo(item or tonumber(id))
-    return (kind=="武器" or kind=="Weapon" or kind=="武器類" or (ITEM_CLASS_WEAPON and kind==ITEM_CLASS_WEAPON)) and subType and text==subType
+    return (kind=="武器" or kind=="Weapon" or kind=="武器類" or (ITEM_CLASS_WEAPON and kind==ITEM_CLASS_WEAPON) or kind=="护甲" or kind=="Armor" or kind=="護甲" or (ITEM_CLASS_ARMOR and kind==ITEM_CLASS_ARMOR)) and subType and text==subType
 end
 local function usable(bag,slot,link,method,a,c)
     tip:SetOwner(UIParent,"ANCHOR_NONE")
@@ -64,21 +65,22 @@ end
 local function equipped(id)
     return itemScore(GetInventoryItemLink("player",id))
 end
-local function compare(bag,slot,link,method,a,c)
-    local inBag=bag~=nil and bag>=0
-    if inBag then
-        local _,_,item=string.find(link,"(item:%d+:%d+:%d+:%d+)")
-        local _,_,id=string.find(link,"item:(%d+)")
-        local _,_,_,_,_,_,_,slotType=GetItemInfo(item or tonumber(id))
-        if slotType and slotType~="" and not usable(bag,slot,link,method,a,c) then
-            return "blocked"
-        end
-    end
+local function compare(bag,slot,link,method,a,c,inspectSlot)
+    local _,_,item=string.find(link,"(item:%d+:%d+:%d+:%d+)")
+    local _,_,itemID=string.find(link,"item:(%d+)")
+    local _,_,_,_,_,_,_,slotType=GetItemInfo(item or tonumber(itemID))
+    if not slotType or slotType=="" or slotType=="INVTYPE_TABARD" then return end
+    if not usable(bag,slot,link,method,a,c) then return "blocked" end
     local score,kind=itemScore(link)
     if not score or not kind or kind=="INVTYPE_TABARD" then return end
     local label=getglobal(kind)
-    local id=label and EquipCompare_ItemTypes[label]
-    if not id or id==0 or (not inBag and not usable(bag,slot,link,method,a,c)) then return end
+    local id=inspectSlot or (label and EquipCompare_ItemTypes[label])
+    if not id or id==0 then return end
+    if inspectSlot then
+        local current=equipped(id)
+        if current==nil then return end
+        if score>current then return 1,id elseif score<current then return -1,id else return 0 end
+    end
     local current,oldKind=equipped(id)
     if current==nil then return end
     local target=id
@@ -175,14 +177,7 @@ local function refreshInspect()
             local id=GetInventorySlotInfo(name.."Slot")
             local link=valid and id and GetInventoryItemLink(unit,id)
             if link and name~="Tabard" then
-                if not usable(nil,nil,link) then delta="blocked"
-                else
-                    local score=itemScore(link)
-                    local current=equipped(id)
-                    if score~=nil and current~=nil then
-                        if score>current then delta=1 elseif score<current then delta=-1 else delta=0 end
-                    end
-                end
+                delta=compare(nil,nil,link,nil,nil,nil,id)
             end
             paintDelta(button,delta)
         end
