@@ -479,6 +479,22 @@ local ChatMOD_WhoQueue={}
 local ChatMOD_WhoActive
 local ChatMOD_WhoNext=0
 local ChatMOD_WhoFrame=CreateFrame("Frame")
+local ChatMOD_WhoMutedFrames={}
+local function ChatMOD_MuteWhoUI()
+ for _,name in ipairs({"FriendsFrame","WhoFrame"}) do
+  local frame=getglobal(name)
+  if frame and frame:IsEventRegistered("WHO_LIST_UPDATE") then
+   frame:UnregisterEvent("WHO_LIST_UPDATE")
+   table.insert(ChatMOD_WhoMutedFrames,frame)
+  end
+ end
+end
+local function ChatMOD_RestoreWhoUI()
+ for _,frame in ipairs(ChatMOD_WhoMutedFrames) do
+  frame:RegisterEvent("WHO_LIST_UPDATE")
+ end
+ ChatMOD_WhoMutedFrames={}
+end
 local function ChatMOD_OutputMessage(m,level,zone,classname)
  local text=ChatMOD_AppendSenderLevel(m.text,m.sender,level,zone,classname)
  if m.timestamp then
@@ -505,17 +521,19 @@ ChatMOD_WhoFrame:SetScript("OnEvent",function()
 end)
 ChatMOD_WhoFrame:SetScript("OnUpdate",function()
  local now=GetTime()
+ if not ChatMOD_WhoActive then ChatMOD_RestoreWhoUI() end
  if ChatMOD_WhoActive and now>=ChatMOD_WhoActive.deadline then ChatMOD_FinishWho() end
  while ChatMOD_WhoQueue[1] and now>=ChatMOD_WhoQueue[1].deadline do
   ChatMOD_OutputMessage(table.remove(ChatMOD_WhoQueue,1))
  end
- if not ChatMOD_WhoActive and ChatMOD_WhoQueue[1] and now>=ChatMOD_WhoNext and not (WhoFrame and WhoFrame:IsVisible()) then
+ if not ChatMOD_WhoActive and ChatMOD_WhoQueue[1] and now>=ChatMOD_WhoNext and not (FriendsFrame and FriendsFrame:IsVisible()) and not (WhoFrame and WhoFrame:IsVisible()) then
   ChatMOD_WhoActive=table.remove(ChatMOD_WhoQueue,1)
   ChatMOD_WhoNext=now+5
+  ChatMOD_MuteWhoUI()
   SetWhoToUI(1)
   SendWho('n-"'..ChatMOD_WhoActive.sender..'"')
  end
- if not ChatMOD_WhoActive and not ChatMOD_WhoQueue[1] then this:Hide() end
+ if not ChatMOD_WhoActive and not ChatMOD_WhoQueue[1] then ChatMOD_RestoreWhoUI(); this:Hide() end
 end)
 ChatMOD_WhoFrame:Hide()
 
