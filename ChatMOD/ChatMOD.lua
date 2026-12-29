@@ -468,6 +468,15 @@ ChatFrameEditBox:SetScript("OnTabPressed",function()
  ChatMOD_CycleChatChannel()
 end)
 
+local ChatMOD_SenderZones={}
+local function ChatMOD_StoreSenderZone(name,zone)
+ local key=ChatMOD_prepName(name)
+ if key then
+  if type(zone)=="string" and zone~="" then ChatMOD_SenderZones[key]=zone
+  else ChatMOD_SenderZones[key]=nil end
+ end
+end
+
 local function ChatMOD_AppendSenderLevel(text,sender)
  if not text or not sender or not ChatMOD_NameEvents[event] or SCCN_SHOWLEVEL~=1 then return text end
  local level
@@ -478,7 +487,11 @@ local function ChatMOD_AppendSenderLevel(text,sender)
   level=record and record.l
  end
  level=tonumber(level)
- if not level or level<1 or level>=60 then return text end
+ local zone=sender==UnitName("player") and GetZoneText() or ChatMOD_SenderZones[ChatMOD_prepName(sender)]
+ local suffix=""
+ if zone and zone~="" then suffix="("..zone..")" end
+ if level and level>=1 and level<60 then suffix=suffix..":"..level end
+ if suffix=="" then return text end
  local pos=1
  while true do
   local first,last,name,display=string.find(text,"|Hplayer:([^|]+)|h(.-)|h",pos)
@@ -486,7 +499,7 @@ local function ChatMOD_AppendSenderLevel(text,sender)
   if name==sender or string.sub(name,1,string.len(sender)+1)==sender..":" then
    local a,b=string.find(display,sender,1,true)
    if a then
-    display=string.sub(display,1,b)..":"..level..string.sub(display,b+1)
+    display=string.sub(display,1,b)..suffix..string.sub(display,b+1)
     local _,headerEnd=string.find(text,"|h",first, true)
     return string.sub(text,1,headerEnd)..display..string.sub(text,last-1)
    end
@@ -938,7 +951,8 @@ end
 function solColorChatNicks_InsertFriends()
   -- add current online friends
   for i = 1, GetNumFriends() do
-    local name, level, class = GetFriendInfo(i);
+    local name, level, class, zone, online = GetFriendInfo(i);
+    ChatMOD_StoreSenderZone(name,online and zone);
 	local LOWname = ChatMOD_prepName(name);
 	local class = solColorChatNicks_ClassToNum(class);
 	if( class ~= nil and name ~= nil and class > 0 ) then
@@ -950,7 +964,8 @@ end
 function solColorChatNicks_InsertGuildMembers()
   -- add current online guild members
   for i = 1, GetNumGuildMembers() do
-	local name,_,_,level,class = GetGuildRosterInfo(i);
+	local name,_,_,level,class,zone,_,_,online = GetGuildRosterInfo(i);
+    ChatMOD_StoreSenderZone(name,online and zone);
 	local LOWname = ChatMOD_prepName(name);
 	local class = solColorChatNicks_ClassToNum(class);
 	if( class ~= nil and name ~= nil and class > 0 ) then
@@ -961,7 +976,8 @@ end
 
 function solColorChatNicks_InsertRaidMembers()
   for i = 1, GetNumRaidMembers() do
-    local name, _, _, level, class = GetRaidRosterInfo(i);
+    local name, _, _, level, class,_,zone,online = GetRaidRosterInfo(i);
+    ChatMOD_StoreSenderZone(name,online and zone);
 	local LOWname = ChatMOD_prepName(name);
 	local class = solColorChatNicks_ClassToNum(class);
 	if( class ~= nil and name ~= nil and class > 0 ) then
@@ -997,7 +1013,8 @@ end
 function solColorChatNicks_InsertWhoList()
 	local numWhoResults = GetNumWhoResults();
 	for i = 1, numWhoResults, 1 do
-		local name, _, _, _, classname = GetWhoInfo(i);
+		local name, _, level, _, classname, zone = GetWhoInfo(i);
+        ChatMOD_StoreSenderZone(name,zone);
 		local LOWname = ChatMOD_prepName(name);
 		local classname = string.upper(classname);
 		local class = solColorChatNicks_ClassToNum(classname);
