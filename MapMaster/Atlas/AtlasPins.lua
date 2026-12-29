@@ -137,7 +137,7 @@ local function setup()
    AtlasPinSave:Click()
   end)
  end)
- MapMaster_CreateExistingCoordinatePicker(editor,fields,'AtlasPinExisting')
+ MapMaster_CreateExistingCoordinatePicker(editor,fields,'AtlasPinExisting',function() return 'atlas',key end)
  MapMaster_BindMarkerEnter(fields,pasteBox,AtlasPinSave)
  button('AtlasPinCancel','取消',48,function() editor:Hide() end) editor:Hide()
 end

@@ -66,11 +66,14 @@ function MapMaster_GetMarkerMapName(atlasZone)
 end
 
 -- Shared existing-coordinate picker for both marker editors.
-function MapMaster_CreateExistingCoordinatePicker(editor,fields,name)
- local button=CreateFrame("Button",name,editor,"UIPanelButtonTemplate")
- button:SetWidth(108) button:SetHeight(24)
- button:SetPoint("BOTTOM",editor,"BOTTOM",57,43)
- button:SetText("使用已有坐标")
+function MapMaster_CreateExistingCoordinatePicker(editor,fields,name,scope,existingButton)
+ local button=existingButton
+ if not button then
+  button=CreateFrame("Button",name,editor,"UIPanelButtonTemplate")
+  button:SetWidth(108) button:SetHeight(24)
+  button:SetPoint("BOTTOM",editor,"BOTTOM",57,43)
+  button:SetText("使用其它坐标")
+ end
  local function panel(width)
   local f=CreateFrame("Frame",nil,editor)
   f:SetWidth(width) f:SetHeight(32)
@@ -81,10 +84,12 @@ function MapMaster_CreateExistingCoordinatePicker(editor,fields,name)
   f.rows={} f.offset=0
   local bar=CreateFrame("Slider",nil,f)
   bar:SetOrientation("VERTICAL")
+  bar:EnableMouse(true)
   bar:SetWidth(6)
   bar:SetPoint("TOPRIGHT",f,"TOPRIGHT",-4,-5)
   bar:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-4,5)
   bar:SetMinMaxValues(0,1) bar:SetValueStep(1)
+  bar:SetFrameStrata("TOOLTIP")
   bar:SetFrameLevel(f:GetFrameLevel()+5)
   local track=bar:CreateTexture(nil,"BACKGROUND")
   track:SetAllPoints(bar) track:SetTexture(.22,.17,.08,.45)
@@ -173,13 +178,33 @@ function MapMaster_CreateExistingCoordinatePicker(editor,fields,name)
    end
    if table.getn(children)>0 then table.insert(result,{label=label.."  >",children=children}) end
   end
-  for zone,records in pairs(MapMasterDB.world) do
-   if type(records)=="table" then add(worldNames[zone] or zone,records) end
+  local mode,selected=scope()
+  local continents={GetMapContinents()}
+  local function continentFor(label)
+   for i=1,table.getn(continents) do
+    for _,zoneName in ipairs({GetMapZones(i)}) do
+     if zoneName==label then return i end
+    end
+   end
+  end
+  if mode=="player" then
+   local current=(Atlas_GetFixedZoneText and Atlas_GetFixedZoneText()) or GetRealZoneText()
+   selected=continentFor(GetRealZoneText())
+   if selected then mode="world" else mode="instanceName" selected=current end
+  end
+  if mode=="world" then
+   for zone,records in pairs(MapMasterDB.world) do
+    if type(records)=="table" and continentFor(worldNames[zone] or zone)==selected then
+     add(worldNames[zone] or zone,records)
+    end
+   end
+   table.sort(result,function(a,b) return a.label<b.label end)
+   return result
   end
   local used={}
   for _,source in ipairs({AtlasEK or {},AtlasKalimdor or {},AtlasBG or {},AtlasFP or {},AtlasDL or {},AtlasRE or {}}) do
    for zone,info in pairs(source) do
-    if not used[zone] and (MapMaster_AtlasData[zone] or MapMasterDB.atlas.custom[zone]) then
+    if not used[zone] and ((mode=="atlas" and zone==selected) or (mode=="instanceName" and info.ZoneName==selected)) and (MapMaster_AtlasData[zone] or MapMasterDB.atlas.custom[zone]) then
      used[zone]=true
      local records={}
      local fixed=MapMasterDB.atlas.fixed[zone] or {}
@@ -209,8 +234,10 @@ function MapMaster_CreateExistingCoordinatePicker(editor,fields,name)
    else second:SetPoint("TOPLEFT",row,"TOPRIGHT",5,5) end
    render(second,item.children,function(child)
     local r=child.record
-    fields[2]:SetText(r[2]) fields[3]:SetText(r[3]) fields[4]:SetText(r[4])
     close()
+    if fields then
+     fields[2]:SetText(r[2]) fields[3]:SetText(r[3]) fields[4]:SetText(r[4])
+    else MapMaster_Teleport(r) end
    end)
    second:Show()
   end)

@@ -151,6 +151,9 @@ hideButton:SetScript("OnClick", function()
         frame1:Hide()
 end)
 
+local otherRegionButton = aNewButton2("MapMasterOtherRegion", frame1, 16, 16, "RIGHT", hideButton, "LEFT", -4, 0, "O", "传送到其它地区", 0.8, 0.2, 0.2, 0.8)
+MapMaster_CreateExistingCoordinatePicker(frame1,nil,nil,function() return "player" end,otherRegionButton)
+
 -- Unified entry points (BigFace information bar or standalone minimap menu).
 function MapMaster_ToggleTeleportList()
     if frame1:IsShown() then
