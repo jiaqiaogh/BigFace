@@ -97,7 +97,19 @@ function MapMaster_CreateExistingCoordinatePicker(editor,fields,name)
  end
  local first,second=panel(180),panel(420)
  local limit=16
- local function close() first:Hide() second:Hide() end
+ local outside=CreateFrame("Frame",nil,editor)
+ outside:SetAllPoints(UIParent)
+ outside:SetFrameStrata("TOOLTIP")
+ outside:SetFrameLevel(first:GetFrameLevel()-1)
+ outside:EnableMouse(true)
+ outside:EnableKeyboard(true)
+ outside:Hide()
+ local function close()
+  first:Hide() second:Hide() outside:Hide()
+ end
+ outside:SetScript("OnMouseDown",close)
+ outside:SetScript("OnKeyDown",function() if arg1=="ESCAPE" then close() end end)
+ outside:SetScript("OnHide",function() first:Hide() second:Hide() end)
  local function render(f,items,action)
   f.items=items f.action=action
   local n=table.getn(items)
@@ -202,11 +214,8 @@ function MapMaster_CreateExistingCoordinatePicker(editor,fields,name)
    end)
    second:Show()
   end)
+  outside:Show()
   first:Show()
- end)
- first:SetScript("OnUpdate",function()
-  if not editor:IsVisible() then close() return end
-  if not MouseIsOver(first) and not MouseIsOver(second) and not MouseIsOver(button) and IsMouseButtonDown and IsMouseButtonDown("LeftButton") then close() end
  end)
  return button
 end
