@@ -18,6 +18,14 @@ function BigFaceChangelog_af()
 end
 
 BigFaceChangelog_ah();
+BigFaceChangelog_at("2026.12.29.01");
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:统一地图大师坐标保存及读取机制。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>2:取消坐标自动修正机制，仅保留自定义坐标粘贴框的8位格式化功能。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>3:完成全部已有坐标数据的规范检查，798个坐标值均符合8位标准。</P>";
+BigFaceChangelog_at("2026.12.28.04 更新如下传送坐标点");
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:通灵学院-楼梯B(1)</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>2:通灵学院-楼梯B(2)</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>3:通灵学院-火炬</P>";
 BigFaceChangelog_at("2026.12.28.03");
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:修复自动交接任务重复弹出任务窗口及影响其他NPC交互的问题。</P>";
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>2:修复私聊窗口化插件导致查询名单被覆盖的问题。</P>";
