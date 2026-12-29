@@ -279,8 +279,7 @@ function EquipCompare_ShowCompare()
 	if ( tooltip == GameTooltip ) then
 			if ( ( PaperDollFrame:IsVisible() and MouseIsOver(PaperDollFrame) ) or
 				 (TempEnchant1:IsVisible() and MouseIsOver(TempEnchant1)) or
-				 (TempEnchant2:IsVisible() and MouseIsOver(TempEnchant2)) or
-				 ShoppingTooltip1:IsVisible() ) then
+				 (TempEnchant2:IsVisible() and MouseIsOver(TempEnchant2)) ) then
 				return;
 			end
 	end
@@ -301,6 +300,10 @@ function EquipCompare_ShowCompare()
 	until (slotid or i > 5)
 	
 	if ( slotid ) then
+		if tooltip == GameTooltip then
+			if ShoppingTooltip1 and ShoppingTooltip1:IsVisible() then ShoppingTooltip1:Hide(); end
+			if ShoppingTooltip2 and ShoppingTooltip2:IsVisible() then ShoppingTooltip2:Hide(); end
+		end
 		-- Whilst we are in the process of displaying additional tooltips, we don't
 		-- want to reset the EquipCompare_Recheck flag. This protection is necessary
 		-- because calling SetOwner or SetxxxItem on any tooltip causes a
