@@ -27,7 +27,6 @@ for i,label in ipairs({'名称','坐标1','坐标2','坐标3'}) do
     e:SetWidth(155) e:SetHeight(23) e:SetPoint('LEFT',t,'RIGHT',12,0)
     e:SetAutoFocus(false) e:SetMaxLetters(128)
     e:SetScript('OnEscapePressed',function() editor:Hide() end)
-    if i>1 then MapMaster_BindCoordinateInput(e) end
     fields[i]=e
 end
 local pasteBox=MapMaster_CreateCoordinatePaste(editor,fields,'WorldMapPinPaste',-64)
@@ -43,7 +42,7 @@ end
 local function save()
     if not focus then return end
     if fields[1]:GetText()=='' then fields[1]:SetFocus() return end
-    for i=1,4 do if i==1 then focus[i]=fields[i]:GetText() else focus[i]=MapMaster_FormatCoordinate(fields[i]:GetText()) end end
+    for i=1,4 do focus[i]=fields[i]:GetText() end
     if not focus.saved then
         local data=db() data[focus.zone]=data[focus.zone] or {}
         table.insert(data[focus.zone],focus) focus.saved=true
@@ -189,7 +188,7 @@ function MapMaster_SaveCurrentWorldPosition(worldX, worldY, worldZ)
     if name == "" then name = "当前坐标" end
     local data = db()
     data[mapKey] = data[mapKey] or {}
-    table.insert(data[mapKey], {name, MapMaster_FormatCoordinate(worldX), MapMaster_FormatCoordinate(worldY), MapMaster_FormatCoordinate(worldZ), zone=mapKey, x=x, y=y, saved=true})
+    table.insert(data[mapKey], {name, worldX, worldY, worldZ, zone=mapKey, x=x, y=y, saved=true})
     refresh()
     if MapMaster_RefreshTeleportList then MapMaster_RefreshTeleportList() end
 end

@@ -11,49 +11,13 @@ function MapMaster_CoordinateColor(r,list,highlight)
  return 1,1,1
 end
 
--- Shared eight-character coordinate format for map marker saves.
+-- Shared eight-character coordinate format for the XYZ paste box.
 function MapMaster_FormatCoordinate(value)
  if not tonumber(value) or not string.find(value,"^%-?%d+%.?%d*$") then return value end
  if string.len(value)>=8 then return string.sub(value,1,8) end
  if not string.find(value,"%.") then value=value.."." end
  if string.len(value)>=8 then return string.sub(value,1,8) end
  return value..string.rep("0",7-string.len(value)).."1"
-end
-
--- Normalize existing saved coordinate records before any map or list reads them.
-for _,groups in ipairs({MapMasterDB.world,MapMasterDB.atlas.fixed,MapMasterDB.atlas.custom}) do
- for _,records in pairs(groups) do
-  if type(records)=="table" then
-   for _,record in pairs(records) do
-    if type(record)=="table" then
-     for i=2,4 do
-      if tonumber(record[i]) then record[i]=MapMaster_FormatCoordinate(tostring(record[i])) end
-     end
-    end
-   end
-  end
- end
-end
-
--- Shared live formatting for pasted coordinates; normal typing remains editable.
-function MapMaster_BindCoordinateInput(box)
- local previous=box:GetText() or ""
- local busy=false
- box:SetScript("OnTextChanged",function()
-  local value=box:GetText() or ""
-  if busy then previous=value return end
-  local pasted=IsControlKeyDown() and value~=previous
-  local multi=string.len(value)-string.len(previous)>1
-  previous=value
-  if not pasted and not multi then return end
-  local formatted=MapMaster_FormatCoordinate(value)
-  if formatted~=value then
-   busy=true
-   box:SetText(formatted)
-   busy=false
-   previous=formatted
-  end
- end)
 end
 
 -- Shared XYZ paste box for both map editors.
@@ -114,10 +78,6 @@ local clickInterval = 1
 function MapMaster_Teleport(record)
  local x,y,z=record[2],record[3],record[4]
  if not tonumber(x) or not tonumber(y) or not tonumber(z) then return end
- if type(x)~="string" or type(y)~="string" or type(z)~="string" or string.len(x)~=8 or string.len(y)~=8 or string.len(z)~=8 then
-  DEFAULT_CHAT_FRAME:AddMessage("地图大师：坐标长度异常，请重新保存坐标。")
-  return
- end
     local currentTime=GetTime()
     if currentTime-lastClickTime<clickInterval then
         DEFAULT_CHAT_FRAME:AddMessage("|cFFFF8000操作太快了|r")
