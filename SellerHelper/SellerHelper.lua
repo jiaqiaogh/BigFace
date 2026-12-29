@@ -288,13 +288,24 @@ local function SellerHelper_Init()
         db.EnableProtectedItems = true
         db.ClothProtectionImported20261227 = true
     end
-    if not db.LegacyProtectionImported20261228 then
-        local defaults = {"矿工锄","剥皮小刀","铁匠之锤","鱼竿","芬克的剥皮刀","药水","Small Furry Paw","Torn Bear Pelt","Soft Bushy Tail","Vibrant Plume","Evil Bat Eye","Glowing Scorpid Blood"}
-        for _, name in ipairs(defaults) do
+    if not db.LegacyProtectionExact20261228 then
+        local tools = {["7005"]="剥皮小刀",["2901"]="矿工锄",["12709"]="芬克的剥皮刀",["5956"]="铁匠之锤",["6256"]="鱼竿"}
+        for id,name in pairs(tools) do
             local key = string.lower(name)
-            if not db.ProtectedKeywords[key] then db.ProtectedKeywords[key] = name end
+            if not db.LegacyProtectionImported20261228 or db.ProtectedKeywords[key] then
+                if not db.ProtectedItems[id] then
+                    db.ProtectedItems[id] = "|cffffffff|Hitem:"..id..":0:0:0|h["..name.."]|h|r"
+                end
+            end
+            db.ProtectedKeywords[key] = nil
+        end
+        local removed = {"Small Furry Paw","Torn Bear Pelt","Soft Bushy Tail","Vibrant Plume","Evil Bat Eye","Glowing Scorpid Blood"}
+        for _,name in ipairs(removed) do db.ProtectedKeywords[string.lower(name)] = nil end
+        if not db.LegacyProtectionImported20261228 then
+            db.ProtectedKeywords["药水"] = "药水"
         end
         db.LegacyProtectionImported20261228 = true
+        db.LegacyProtectionExact20261228 = true
     end
     if db.EnableProtectedItems == nil then db.EnableProtectedItems = true end
     installProtectedItemClick()
