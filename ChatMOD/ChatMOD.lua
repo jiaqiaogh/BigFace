@@ -334,6 +334,7 @@ function SCCNnofade()
 end
 
 function solColorChatNicks_ChatFrame_OnEvent(event)
+        if event=="CHAT_MSG_SYSTEM" and ChatMOD_HandleWhoSystem and ChatMOD_HandleWhoSystem(arg1) then return end
 		if( not this.ORG_AddMessage ) then
 			this.ORG_AddMessage = this.AddMessage
 			this.AddMessage = S_AddMessage
@@ -479,28 +480,6 @@ local ChatMOD_WhoQueue={}
 local ChatMOD_WhoActive
 local ChatMOD_WhoNext=0
 local ChatMOD_WhoFrame=CreateFrame("Frame")
-local ChatMOD_WhoMutedFrames={}
-local function ChatMOD_MuteWhoUI()
- for _,name in ipairs({"FriendsFrame","WhoFrame"}) do
-  local frame=getglobal(name)
-  if frame and frame:GetScript("OnEvent") and not ChatMOD_WhoMutedFrames[frame] then
-   local original=frame:GetScript("OnEvent")
-   local handler=function()
-    if event~="WHO_LIST_UPDATE" then original() end
-   end
-   ChatMOD_WhoMutedFrames[frame]={original=original,handler=handler}
-   frame:SetScript("OnEvent",handler)
-  end
- end
-end
-local function ChatMOD_RestoreWhoUI()
- for frame,entry in pairs(ChatMOD_WhoMutedFrames) do
-  if frame:GetScript("OnEvent")==entry.handler then
-   frame:SetScript("OnEvent",entry.original)
-  end
- end
- ChatMOD_WhoMutedFrames={}
-end
 local function ChatMOD_OutputMessage(m,level,zone,classname)
  local text=ChatMOD_AppendSenderLevel(m.text,m.sender,level,zone,classname)
  if m.timestamp then
@@ -511,35 +490,61 @@ end
 local function ChatMOD_FinishWho(level,zone,classname)
  local m=ChatMOD_WhoActive
  ChatMOD_WhoActive=nil
- SetWhoToUI(0)
  if m then ChatMOD_OutputMessage(m,level,zone,classname) end
 end
-ChatMOD_WhoFrame:RegisterEvent("WHO_LIST_UPDATE")
-ChatMOD_WhoFrame:SetScript("OnEvent",function()
- if not ChatMOD_WhoActive then return end
- for i=1,GetNumWhoResults() do
-  local name,_,level,_,classname,zone=GetWhoInfo(i)
-  if ChatMOD_prepName(name)==ChatMOD_prepName(ChatMOD_WhoActive.sender) then
-   ChatMOD_FinishWho(level,zone,classname)
-   return
+local ChatMOD_LastWhoLine,ChatMOD_LastWhoTime
+local ChatMOD_WhoSummaryUntil=0
+local ChatMOD_NativeSendWho=SendWho
+-- Manual WHO requests take precedence over the background request.
+if type(ChatMOD_NativeSendWho)=="function" then
+ SendWho=function(query)
+  if ChatMOD_WhoActive then ChatMOD_FinishWho() end
+  ChatMOD_WhoSummaryUntil=0
+  ChatMOD_LastWhoLine=nil
+  ChatMOD_WhoNext=GetTime()+5
+  return ChatMOD_NativeSendWho(query)
+ end
+end
+function ChatMOD_HandleWhoSystem(line)
+ if type(line)~="string" then return false end
+ local now=GetTime()
+ if line==ChatMOD_LastWhoLine and ChatMOD_LastWhoTime==now then return true end
+ local plain=string.gsub(line,"|c%x%x%x%x%x%x%x%x","")
+ plain=string.gsub(plain,"|r","")
+ plain=string.gsub(plain,"|H[^|]+|h(.-)|h","%1")
+ if ChatMOD_WhoActive then
+  local _,_,name,level,details,zone=string.find(plain,"^%[(.-)%]:%s*等级%s*(%d+)%s+(.+)%s+%-%s+(.+)$")
+  if not name then _,_,name,level,details,zone=string.find(plain,"^%[(.-)%]:%s*Level%s*(%d+)%s+(.+)%s+%-%s+(.+)$") end
+  if name and ChatMOD_prepName(name)==ChatMOD_prepName(ChatMOD_WhoActive.sender) then
+   details=string.gsub(details,"%s*<[^>]*>%s*$","")
+   local _,_,classname=string.find(details,"(%S+)%s*$")
+   ChatMOD_LastWhoLine=line
+   ChatMOD_LastWhoTime=now
+   ChatMOD_WhoSummaryUntil=now+2
+   ChatMOD_FinishWho(tonumber(level),zone,classname)
+   return true
   end
  end
-end)
+ if now<=ChatMOD_WhoSummaryUntil and (string.find(plain,"^共计%s*%d+%s*个玩家[。%.]?$") or string.find(plain,"^%d+%s+players? total[%.]?$")) then
+  ChatMOD_LastWhoLine=line
+  ChatMOD_LastWhoTime=now
+  return true
+ end
+ return false
+end
 ChatMOD_WhoFrame:SetScript("OnUpdate",function()
  local now=GetTime()
- if not ChatMOD_WhoActive then ChatMOD_RestoreWhoUI() end
  if ChatMOD_WhoActive and now>=ChatMOD_WhoActive.deadline then ChatMOD_FinishWho() end
  while ChatMOD_WhoQueue[1] and now>=ChatMOD_WhoQueue[1].deadline do
   ChatMOD_OutputMessage(table.remove(ChatMOD_WhoQueue,1))
  end
- if not ChatMOD_WhoActive and ChatMOD_WhoQueue[1] and now>=ChatMOD_WhoNext and not (FriendsFrame and FriendsFrame:IsVisible()) and not (WhoFrame and WhoFrame:IsVisible()) then
+ if not ChatMOD_WhoActive and ChatMOD_WhoQueue[1] and now>=ChatMOD_WhoNext then
   ChatMOD_WhoActive=table.remove(ChatMOD_WhoQueue,1)
   ChatMOD_WhoNext=now+5
-  ChatMOD_MuteWhoUI()
-  SetWhoToUI(1)
-  SendWho('n-"'..ChatMOD_WhoActive.sender..'"')
+  SetWhoToUI(0)
+  ChatMOD_NativeSendWho('n-"'..ChatMOD_WhoActive.sender..'"')
  end
- if not ChatMOD_WhoActive and not ChatMOD_WhoQueue[1] then ChatMOD_RestoreWhoUI(); this:Hide() end
+ if not ChatMOD_WhoActive and not ChatMOD_WhoQueue[1] then this:Hide() end
 end)
 ChatMOD_WhoFrame:Hide()
 
