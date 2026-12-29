@@ -18,6 +18,8 @@ function BigFaceChangelog_af()
 end
 
 BigFaceChangelog_ah();
+BigFaceChangelog_at("2026.12.28.01");
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:修复部分服务器非标准聊天链接导致聊天增强报错的问题。</P>";
 BigFaceChangelog_at("2026.12.27.08");
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:新增目标专业技能制作施法条。</P>";
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>2:新增专业技能施法时间自动校对及本地记忆功能。</P>";
