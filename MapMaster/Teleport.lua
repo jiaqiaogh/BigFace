@@ -242,13 +242,19 @@ function MapMaster_CreateExistingCoordinatePicker(editor,fields,name,scope,exist
   end
   watcher:SetScript("OnUpdate",function()
    local list=DropDownList1
-   local open=list and list:IsVisible() and UIDROPDOWNMENU_OPEN_MENU==nativeDropdown
+   local owner=UIDROPDOWNMENU_OPEN_MENU
+   local open=list and list:IsVisible() and (owner==nativeDropdown or owner==nativeDropdown:GetName())
+   if list and list:IsVisible() and not open then
+    local _,anchor=list:GetPoint(1)
+    open=anchor==nativeDropdown or anchor==getglobal(nativeDropdown:GetName().."Button")
+   end
    local hovered
-   for i=1,(list and list.numButtons or 0) do
+   for i=1,(UIDROPDOWNMENU_MAXBUTTONS or 32) do
     local row=getglobal("DropDownList1Button"..i)
     if row then
      if open and row:IsVisible() then
-      local label=row:GetText()
+      local normalText=getglobal(row:GetName().."NormalText")
+      local label=(normalText and normalText:GetText()) or row:GetText()
       local children=childrenFor(label)
       if not row.mapMasterArrow then
        local arrow=row:CreateTexture(nil,"OVERLAY")
@@ -266,7 +272,10 @@ function MapMaster_CreateExistingCoordinatePicker(editor,fields,name,scope,exist
         if table.getn(children)>0 then
          second.offset=0
          second:ClearAllPoints()
-         second:SetPoint("TOPLEFT",row,"TOPRIGHT",0,4)
+         local right=row:GetRight()
+         if right and right*row:GetEffectiveScale()+second:GetWidth()*second:GetEffectiveScale()>UIParent:GetWidth()*UIParent:GetEffectiveScale() then
+          second:SetPoint("TOPRIGHT",row,"TOPLEFT",0,4)
+         else second:SetPoint("TOPLEFT",row,"TOPRIGHT",0,4) end
          second:SetFrameLevel(list:GetFrameLevel()+20)
          second.scrollbar:SetFrameLevel(second:GetFrameLevel()+5)
          render(second,children,function(child)
