@@ -18,6 +18,15 @@ function BigFaceChangelog_af()
 end
 
 BigFaceChangelog_ah();
+BigFaceChangelog_at("2026.12.28.03");
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:修复自动交接任务重复弹出任务窗口及影响其他NPC交互的问题。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>2:修复私聊窗口化插件导致查询名单被覆盖的问题。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>3:优化聊天快捷栏，将R点按钮替换为原生金色骰子图标。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>4:优化错误收集窗口布局，新增完整错误信息复制功能。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>5:优化新学技能提示排列方式，固定左侧起点，后续技能自动向左补位。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>6:分离大脸售卖助手与快捷出售功能，快捷出售按钮始终显示。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>7:统一售卖保护机制，将内置保护物品移入可视化不卖列表，支持精准匹配及关键词匹配。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>8:优化装备对比及穿戴提升标记的读取速度，修复商人界面装备属性对比异常的问题。</P>";
 BigFaceChangelog_at("2026.12.28.02");
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:统一所有场景的装备对比及穿戴判断机制。</P>";
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>2:完善装备不可穿戴识别，修复不可穿戴装备错误显示提升标记的问题。</P>";
