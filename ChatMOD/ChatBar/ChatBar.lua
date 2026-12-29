@@ -899,14 +899,14 @@ function ChatBar_UpdateButtons()
 				button.Text:SetText("");
 				up:SetTexture("Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Dice");
 				down:SetTexture("Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Dice");
-				up:SetTexCoord(0,1,0,0.5);
-				down:SetTexCoord(0,1,0.5,1);
+				up:SetTexCoord(0,1,0,0.45);
+				down:SetTexCoord(0,1,0,0.45);
 				up:ClearAllPoints();
 				down:ClearAllPoints();
 				up:SetPoint("CENTER",button.Text,"CENTER");
 				down:SetPoint("CENTER",button.Text,"CENTER");
-				up:SetWidth(32); up:SetHeight(16);
-				down:SetWidth(32); down:SetHeight(16);
+				up:SetWidth(40); up:SetHeight(20);
+				down:SetWidth(40); down:SetHeight(20);
 				up:Show(); down:Hide();
 			else
 				button.Text:SetText(ChatBar_ChatTypes[i].shortText());
