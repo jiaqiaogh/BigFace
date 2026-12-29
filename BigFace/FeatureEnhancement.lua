@@ -2857,9 +2857,19 @@ addon.incompleteQuests={}
 local singleDone=false
 local singleProgress=false
 local questNPC
+local attemptedQuests={}
+local function questAttemptKey(title,stage)
+    return (UnitName("npc") or questNPC or "").."\001"..(title or "").."\001"..stage
+end
+local function claimQuestAttempt(title,stage)
+    local key=questAttemptKey(title,stage)
+    if attemptedQuests[key] then return false end
+    attemptedQuests[key]=true
+    return true
+end
 local function syncQuestNPC()
     local name=UnitName("npc")
-    if name~=questNPC then
+    if name and name~=questNPC then
         questNPC=name
         singleDone=false
         singleProgress=false
@@ -2868,7 +2878,6 @@ end
 function addon:QUEST_FINISHED()
     singleDone=false
     singleProgress=false
-    questNPC=nil
 end
 addon.GOSSIP_CLOSED=addon.QUEST_FINISHED
 function addon:stripText(text)
@@ -2884,8 +2893,8 @@ function addon:GOSSIP_SHOW()
         local button=getglobal('GossipTitleButton'..i)
         if button and button:IsVisible() then
             local text=addon:stripText(button:GetText())
-            if button.type=='Available' then button:Click(); return
-            elseif button.type=='Active' and addon.completedQuests[text] then button:Click(); return end
+            if button.type=='Available' and claimQuestAttempt(text,'select') then button:Click(); return
+            elseif button.type=='Active' and addon.completedQuests[text] and claimQuestAttempt(text,'select') then button:Click(); return end
         end
     end
 end
@@ -2896,6 +2905,7 @@ function addon:QUEST_COMPLETE()
             if singleDone then return end
             singleDone=true
         end
+        if not claimQuestAttempt(GetTitleText(),'reward') then return end
         QuestFrameCompleteQuestButton:Click()
     end
 end
@@ -2905,6 +2915,7 @@ function addon:QUEST_DETAIL()
         if singleDone or singleProgress then return end
         singleDone=true
     end
+    if not claimQuestAttempt(GetTitleText(),'accept') then return end
     AcceptQuest()
 end
 function addon:QUEST_GREETING()
@@ -2913,7 +2924,7 @@ function addon:QUEST_GREETING()
         local button=getglobal('QuestTitleButton'..i)
         if button and button:IsVisible() then
             local text=addon:stripText(button:GetText())
-            if addon.completedQuests[text] or not addon.incompleteQuests[text] then button:Click(); return end
+            if (addon.completedQuests[text] or not addon.incompleteQuests[text]) and claimQuestAttempt(text,'select') then button:Click(); return end
         end
     end
 end
@@ -2939,6 +2950,7 @@ function addon:QUEST_PROGRESS()
             if singleDone or singleProgress then return end
             singleProgress=true
         end
+        if not claimQuestAttempt(GetTitleText(),'progress') then return end
         CompleteQuest()
     end
 end
@@ -2947,12 +2959,24 @@ addon:SetScript("OnEvent",function()
     if handler then handler(addon,arg1,arg2,arg3,arg4,arg5,arg6,arg7,arg8,arg9) end
 end)
 local appliedMode
+local questWorldMouse=WorldFrame and WorldFrame:GetScript("OnMouseDown")
+if WorldFrame then
+    WorldFrame:SetScript("OnMouseDown",function()
+        if arg1=="RightButton" then
+            attemptedQuests={}
+            singleDone=false
+            singleProgress=false
+        end
+        if questWorldMouse then questWorldMouse() end
+    end)
+end
 local function applyMode(mode)
     appliedMode=mode
     addon:UnregisterAllEvents()
     singleDone=false
     singleProgress=false
     questNPC=nil
+    attemptedQuests={}
     if mode>=1 then
         addon:RegisterEvent("QUEST_FINISHED")
         addon:RegisterEvent("GOSSIP_CLOSED")
