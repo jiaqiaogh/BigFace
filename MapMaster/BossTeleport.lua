@@ -96,7 +96,7 @@ function MapMaster_RequestCurrentCoordinates(callback)
     stopPositionListener()
 
     local macroName = "获取坐标"
-    local body = '/run local f=UIErrorsFrame;local p="X:12345678,Y:12345678,Z:12345678";f:AddMessage("获取当前坐标>>"..p,1,.82,.2);ChatFrame1:AddMessage("获取当前坐标>>"..p,.5,.88,1)'
+    local body = '/run local f1=UIErrorsFrame;local p="X:12345678,Y:12345678,Z:12345678";f1:AddMessage("获取当前坐标>>"..p,1,.82,.2);ChatFrame1:AddMessage("获取当前坐标>>"..p,.5,.88,1)'
     local macroIndex = GetMacroIndexByName(macroName)
     if not macroIndex or macroIndex == 0 then
         CreateMacro(macroName, 234, body, nil)
