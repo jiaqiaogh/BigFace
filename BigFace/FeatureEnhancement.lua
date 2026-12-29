@@ -2983,10 +2983,17 @@ if mode~=0 and mode~=1 and mode~=2 then mode=2 end
 BigFace_SetModVariable(category,"AutoQuest",mode)
 slider:SetValue(mode)
 BigFaceQuestModeSliderText:SetText("自动交接任务")
+function BigFace_SetAutoQuestMode(value)
+    value=math.floor(value+0.5)
+    if BigFace_GetModVariable(category,"AutoQuest")~=value then
+        BigFace_SetModVariable(category,"AutoQuest",value)
+        applyMode(value)
+    end
+    if slider:GetValue()~=value then slider:SetValue(value) end
+    if BigFace_InfoBar_RefreshQuest then BigFace_InfoBar_RefreshQuest() end
+end
 slider:SetScript("OnValueChanged",function()
-    local value=math.floor(this:GetValue()+0.5)
-    BigFace_SetModVariable(category,"AutoQuest",value)
-    applyMode(value)
+    BigFace_SetAutoQuestMode(this:GetValue())
 end)
 local check=CreateFrame("CheckButton","BigFaceQuestAnnounceCheck",panel,"UICheckButtonTemplate")
 check:SetPoint("TOPLEFT",panel,"TOPLEFT",0,-78)
@@ -2995,8 +3002,13 @@ local enabled=BigFace_GetModVariable(category,"QuestAnnouncer")
 if enabled==nil then enabled=1 end
 BigFace_SetModVariable(category,"QuestAnnouncer",enabled)
 check:SetChecked(enabled)
+function BigFace_SetQuestAnnouncer(value)
+    BigFace_SetModVariable(category,"QuestAnnouncer",value)
+    check:SetChecked(value)
+    if BigFace_InfoBar_RefreshQuest then BigFace_InfoBar_RefreshQuest() end
+end
 check:SetScript("OnClick",function()
-    BigFace_SetModVariable(category,"QuestAnnouncer",this:GetChecked() and 1 or 0)
+    BigFace_SetQuestAnnouncer(this:GetChecked() and 1 or 0)
 end)
 ModManagement_RegisterMod(category,"Interface\\Icons\\INV_Misc_Note_01",category,"",nil,"BigFaceQuestOptions")
 applyMode(mode)
@@ -3575,9 +3587,11 @@ local actions={
     ["副本重置"]=function() ResetInstances() end,
     ["自动交接任务"]=function()
         local mode=BigFace_GetModVariable("任务相关","AutoQuest") or 0
-        BigFaceQuestModeSlider:SetValue(math.mod(mode+1,3))
+        BigFace_SetAutoQuestMode(math.mod(mode+1,3))
     end,
-    ["任务通告"]=function() BigFaceQuestAnnounceCheck:Click() end
+    ["任务通告"]=function()
+        BigFace_SetQuestAnnouncer(BigFace_GetModVariable("任务相关","QuestAnnouncer")==1 and 0 or 1)
+    end
 }
 local labels={}
 local function add(name,side)
@@ -3653,12 +3667,16 @@ local function durability()
 end
 local coords="--,--"
 local currentMap
-local function refresh()
+function BigFace_InfoBar_RefreshQuest()
     local mode=BigFace_GetModVariable("任务相关","AutoQuest") or 0
     local announce=BigFace_GetModVariable("任务相关","QuestAnnouncer")==1
-    set("副本重置","|cffff0066副本重置|r")
     set("自动交接任务",(mode==0 and "|cff00ff66" or "|cffffff00").."任:"..(mode==0 and "关" or mode==1 and "单" or "全").."|r")
     set("任务通告",(announce and "|cffffff00" or "|cff00ff66").."通:"..(announce and "开" or "关").."|r")
+    layout()
+end
+local function refresh()
+    set("副本重置","|cffff0066副本重置|r")
+    BigFace_InfoBar_RefreshQuest()
     set("耐久","耐久 "..durability())
     set("FPS",math.floor(GetFramerate()+0.5).." FPS")
     local _,_,latency=GetNetStats()
