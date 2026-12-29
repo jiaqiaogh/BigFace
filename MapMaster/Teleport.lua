@@ -105,7 +105,7 @@ function MapMaster_Teleport(record)
         return
     end
     lastClickTime=currentTime
- local body="/run 传送:"..x..","..y..","..z
+ local body='/run local f2=UIErrorsFrame;local p="X:'..x..',Y:'..y..',Z:'..z..'";f2:AddMessage("传送到>>"..p,1,.82,.2);ChatFrame1:AddMessage("传送到>>"..p,.5,.88,1)'
  local index=GetMacroIndexByName("传送")
  if not index or index==0 then CreateMacro("传送",234,body,nil) else EditMacro(index,"传送",234,body,nil) end
  index=GetMacroIndexByName("传送")
