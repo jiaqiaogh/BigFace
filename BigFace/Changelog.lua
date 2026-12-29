@@ -18,6 +18,13 @@ function BigFaceChangelog_af()
 end
 
 BigFaceChangelog_ah();
+BigFaceChangelog_at("2026.12.28.02");
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:统一所有场景的装备对比及穿戴判断机制。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>2:完善装备不可穿戴识别，修复不可穿戴装备错误显示提升标记的问题。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>3:修复任务通告因特殊字符可能导致掉线的问题。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>4:修复自动交接任务及状态同步问题，默认开启单个任务模式。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>5:统一所有聊天频道的未满级玩家等级显示格式。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>6:新增WIM历史聊天对象列表，在线玩家白色置顶，离线玩家灰色置底。</P>";
 BigFaceChangelog_at("2026.12.28.01");
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:修复部分服务器非标准聊天链接导致聊天增强报错的问题。</P>";
 BigFaceChangelog_at("2026.12.27.08");
