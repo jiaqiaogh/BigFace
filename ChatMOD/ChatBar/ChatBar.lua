@@ -892,7 +892,26 @@ function ChatBar_UpdateButtons()
 		if (ChatBar_ChatTypes[i].show()) then
 			local info = ChatTypeInfo[ChatBar_ChatTypes[i].type];
 			ChatBar_BarTypes[ChatBar_ChatTypes[i].type] = buttonIndex;
-			getglobal("ChatBarFrameButton".. buttonIndex.."Text"):SetText(ChatBar_ChatTypes[i].shortText());
+			local button = getglobal("ChatBarFrameButton"..buttonIndex);
+			local up = getglobal(button:GetName().."UpTex_Spec");
+			local down = getglobal(button:GetName().."DownTex_Spec");
+			if ChatBar_ChatTypes[i].type == "ROLL" then
+				button.Text:SetText("");
+				up:SetTexture("Interface\\CharacterCreate\\UI-CharacterCreate-Dice");
+				down:SetTexture("Interface\\CharacterCreate\\UI-CharacterCreate-Dice");
+				up:SetTexCoord(0,1,0,0.5);
+				down:SetTexCoord(0,1,0.5,1);
+				up:ClearAllPoints();
+				down:ClearAllPoints();
+				up:SetPoint("CENTER",button.Text,"CENTER");
+				down:SetPoint("CENTER",button.Text,"CENTER");
+				up:SetWidth(20); up:SetHeight(20);
+				down:SetWidth(20); down:SetHeight(20);
+				up:Show(); down:Hide();
+			else
+				button.Text:SetText(ChatBar_ChatTypes[i].shortText());
+				up:SetTexture(nil); down:SetTexture(nil);
+			end
 			
 
 			local r = ChatBar_ChatTypes[i].textColor.r
