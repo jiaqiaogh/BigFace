@@ -1,5 +1,5 @@
 ## Interface: 11200
-## Title: |CFF99FF99大脸插件:|R聊天框增强[1.1-2026.12.28.14]
+## Title: |CFF99FF99大脸插件:|R聊天框增强[1.1-2026.12.28.15]
 ## Notes: |CFF00EEEE插件位置:".\Interface\AddOns\ChatMOD" |CFF00BB00家雀制作(QQ:183855152)
 
 ## SavedVariables: ChatMODSettings
