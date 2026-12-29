@@ -3138,6 +3138,19 @@ local function linked(name,api,a,b)
         paint(button,quality(link))
     end
 end
+local function refreshMerchant()
+    if visible("MerchantFrame") then
+        local page=MerchantFrame.page or 1
+        for i=1,MERCHANT_ITEMS_PER_PAGE or 10 do
+            if visible("MerchantFrameTab2") and MerchantFrame.selectedTab==2 then
+                linked("MerchantItem"..i.."ItemButton",GetBuybackItemLink,i)
+            else
+                linked("MerchantItem"..i.."ItemButton",GetMerchantItemLink,(page-1)*(MERCHANT_ITEMS_PER_PAGE or 10)+i)
+            end
+        end
+        if MerchantFrame.selectedTab~=2 then linked("MerchantBuyBackItemItemButton",GetBuybackItemLink,1) end
+    end
+end
 local function refreshOther()
     if OneView and OneView.frame and OneView.frame:IsVisible() and OneView.frame.bags then
         for bag=-1,10 do
@@ -3183,17 +3196,7 @@ local function refreshOther()
         end
         linked("AuctionsItemButton",GetAuctionSellItemLink,1)
     end
-    if visible("MerchantFrame") then
-        local page=MerchantFrame.page or 1
-        for i=1,MERCHANT_ITEMS_PER_PAGE or 10 do
-            if visible("MerchantFrameTab2") and MerchantFrame.selectedTab==2 then
-                linked("MerchantItem"..i.."ItemButton",GetBuybackItemLink,i)
-            else
-                linked("MerchantItem"..i.."ItemButton",GetMerchantItemLink,(page-1)*(MERCHANT_ITEMS_PER_PAGE or 10)+i)
-            end
-        end
-        if MerchantFrame.selectedTab~=2 then linked("MerchantBuyBackItemItemButton",GetBuybackItemLink,1) end
-    end
+    refreshMerchant()
     if visible("InboxFrame") then
         for i=1,INBOXITEMS_TO_DISPLAY or 7 do
             local button=getglobal("MailItem"..i.."Button")
@@ -3314,6 +3317,20 @@ local function installHooks()
             end
             oneViewHook=wrapper
             OneView.FillBags=wrapper
+        end
+    end
+    for _,name in ipairs({"MerchantPrevPageButton","MerchantNextPageButton"}) do
+        local button=getglobal(name)
+        if button then
+            hookedFrames[button]=hookedFrames[button] or {}
+            if not hookedFrames[button].OnClick then
+                hookedFrames[button].OnClick=true
+                local original=button:GetScript("OnClick")
+                button:SetScript("OnClick",function()
+                    if original then original() end
+                    if enabled then refreshMerchant() end
+                end)
+            end
         end
     end
     if OneView then hookFrame(OneView.frame,"OnShow") end
