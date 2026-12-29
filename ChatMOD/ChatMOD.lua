@@ -675,8 +675,10 @@ function UnlinkMessage(linkedmessage)
 			part2 = strsub (part1,pos+2);
 			part1 = strsub (part1,1,pos-1);
 			pos   = strfind(part2,"|h");
+			if not pos then break end;
 			part2 = strsub (part2,pos+2);
 			pos   = strfind(part2,"|h");
+			if not pos then break end;
 			part3 = strsub (part2,pos+2);
 			part2 = strsub (part2,1,pos-1);
 			message=part1..part2..part3;
