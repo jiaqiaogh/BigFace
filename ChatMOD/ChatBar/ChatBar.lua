@@ -929,6 +929,13 @@ function ChatBar_UpdateButtons()
 		end
 		i = i+1;
 	end
+	if not ChatMODCharacterSettings.ChatBar_VerticalDisplay and not ChatMODCharacterSettings.ChatBar_AlternateOrientation then
+		for j=2,CHAT_BAR_MAX_BUTTONS do
+			local button=getglobal("ChatBarFrameButton"..j);
+			button:ClearAllPoints();
+			button:SetPoint("LEFT","ChatBarFrameButton"..(j-1),"RIGHT",ChatBar_BarTypes.ROLL==j and 10 or 0,0);
+		end
+	end
 	local size = (buttonIndex-1)*25 + 20;
 	if (ChatMODCharacterSettings.ChatBar_VerticalDisplay) then
 		ChatBarFrame:SetWidth(25);
@@ -994,7 +1001,7 @@ function ChatBar_UpdateButtonOrientation()
 			if (ChatMODCharacterSettings.ChatBar_AlternateOrientation) then
 				button:SetPoint("RIGHT", "ChatBarFrameButton"..(i-1), "LEFT");
 			else
-				button:SetPoint("LEFT", "ChatBarFrameButton"..(i-1), "RIGHT");
+				button:SetPoint("LEFT", "ChatBarFrameButton"..(i-1), "RIGHT", ChatBar_BarTypes.ROLL == i and 10 or 0, 0);
 			end
 				button.Text:SetPoint("CENTER", button);
 		end
