@@ -14,7 +14,7 @@ local function position()
     return (x/s-f:GetLeft())/f:GetWidth(),(f:GetTop()-y/s)/f:GetHeight()
 end
 local editor=CreateFrame('Frame','WorldMapPinEditor',WorldMapFrame)
-editor:SetWidth(250) editor:SetHeight(219)
+editor:SetWidth(250) editor:SetHeight(251)
 editor:SetFrameStrata('TOOLTIP') editor:EnableMouse(true)
 editor:SetBackdrop({bgFile='Interface\\DialogFrame\\UI-DialogBox-Background',edgeFile='Interface\\DialogFrame\\UI-DialogBox-Border',tile=true,tileSize=32,edgeSize=24,insets={left=6,right=6,top=6,bottom=6}})
 local title=editor:CreateFontString(nil,'OVERLAY','GameFontNormal')
@@ -31,7 +31,9 @@ for i,label in ipairs({'名称','坐标1','坐标2','坐标3'}) do
 end
 local pasteBox=MapMaster_CreateCoordinatePaste(editor,fields,'WorldMapPinPaste',-64)
 local refresh
+local editorSession=0
 local function open(p)
+    editorSession=editorSession+1
     focus=p
     editor:ClearAllPoints() editor:SetPoint('CENTER',WorldMapFrame,'CENTER',0,0)
     pasteBox:SetText('')
@@ -55,9 +57,20 @@ local function button(name,text,x,fn)
     b:SetText(text) b:SetScript('OnClick',fn)
 end
 button('WorldMapPinSave','保存',-48,save)
+local capture=CreateFrame('Button','WorldMapPinCapture',editor,'UIPanelButtonTemplate')
+capture:SetWidth(126) capture:SetHeight(24)
+capture:SetPoint('BOTTOM',editor,'BOTTOM',0,43)
+capture:SetText('获取当前坐标')
+capture:SetScript('OnClick',function()
+    local session=editorSession
+    MapMaster_RequestCurrentCoordinates(function(x,y,z)
+        if editorSession~=session or not editor:IsVisible() then return end
+        fields[2]:SetText(x) fields[3]:SetText(y) fields[4]:SetText(z)
+    end)
+end)
 MapMaster_BindMarkerEnter(fields,pasteBox,WorldMapPinSave)
 button('WorldMapPinCancel','取消',48,function() editor:Hide() end)
-editor:SetScript('OnHide',function() focus=nil end) editor:Hide()
+editor:SetScript('OnHide',function() editorSession=editorSession+1 focus=nil end) editor:Hide()
 local teleport=MapMaster_Teleport
 local function create(i)
     -- Keep the hit surface above the map detail and mouse layers at any map scale.
