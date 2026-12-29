@@ -905,8 +905,8 @@ function ChatBar_UpdateButtons()
 				down:ClearAllPoints();
 				up:SetPoint("CENTER",button.Text,"CENTER");
 				down:SetPoint("CENTER",button.Text,"CENTER");
-				up:SetWidth(20); up:SetHeight(20);
-				down:SetWidth(20); down:SetHeight(20);
+				up:SetWidth(32); up:SetHeight(16);
+				down:SetWidth(32); down:SetHeight(16);
 				up:Show(); down:Hide();
 			else
 				button.Text:SetText(ChatBar_ChatTypes[i].shortText());
