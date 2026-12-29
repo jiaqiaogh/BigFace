@@ -2860,6 +2860,7 @@ function addon:QUEST_FINISHED()
     singleDone=false
     singleProgress=false
 end
+addon.GOSSIP_CLOSED=addon.QUEST_FINISHED
 function addon:stripText(text)
     if not text then return end
     text=string.gsub(text,'|c%x%x%x%x%x%x%x%x(.-)|r','%1')
@@ -2931,12 +2932,15 @@ addon:SetScript("OnEvent",function()
     local handler=addon[event]
     if handler then handler(addon,arg1,arg2,arg3,arg4,arg5,arg6,arg7,arg8,arg9) end
 end)
+local appliedMode
 local function applyMode(mode)
+    appliedMode=mode
     addon:UnregisterAllEvents()
     singleDone=false
     singleProgress=false
     if mode==1 then
         addon:RegisterEvent("QUEST_FINISHED")
+        addon:RegisterEvent("GOSSIP_CLOSED")
     end
     if mode>=1 then
         addon:RegisterEvent("QUEST_DETAIL")
@@ -3043,8 +3047,8 @@ function BigFace_SetAutoQuestMode(value)
     value=math.floor(value+0.5)
     if BigFace_GetModVariable(category,"AutoQuest")~=value then
         BigFace_SetModVariable(category,"AutoQuest",value)
-        applyMode(value)
     end
+    if appliedMode~=value then applyMode(value) end
     if slider:GetValue()~=value then slider:SetValue(value) end
     if BigFace_InfoBar_RefreshQuest then BigFace_InfoBar_RefreshQuest() end
 end
@@ -3068,6 +3072,18 @@ check:SetScript("OnClick",function()
 end)
 ModManagement_RegisterMod(category,"Interface\\Icons\\INV_Misc_Note_01",category,"",nil,"BigFaceQuestOptions")
 applyMode(mode)
+local loginSync=CreateFrame("Frame")
+loginSync:RegisterEvent("PLAYER_LOGIN")
+loginSync:RegisterEvent("PLAYER_ENTERING_WORLD")
+loginSync:SetScript("OnEvent",function()
+    local saved=tonumber(BigFace_GetModVariable(category,"AutoQuest"))
+    if saved~=0 and saved~=1 and saved~=2 then saved=0 end
+    BigFace_SetAutoQuestMode(saved)
+    applyMode(saved)
+    local announce=BigFace_GetModVariable(category,"QuestAnnouncer")
+    if announce==nil then announce=1 end
+    BigFace_SetQuestAnnouncer(tonumber(announce)==1 and 1 or 0)
+end)
 end
 
 -- 装备品质染色
