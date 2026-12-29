@@ -3001,10 +3001,10 @@ BigFaceQuestAnnounceCheckText:SetText("通告任务进度")
 local enabled=BigFace_GetModVariable(category,"QuestAnnouncer")
 if enabled==nil then enabled=1 end
 BigFace_SetModVariable(category,"QuestAnnouncer",enabled)
-check:SetChecked(enabled)
+check:SetChecked(enabled==1)
 function BigFace_SetQuestAnnouncer(value)
     BigFace_SetModVariable(category,"QuestAnnouncer",value)
-    check:SetChecked(value)
+    check:SetChecked(value==1)
     if BigFace_InfoBar_RefreshQuest then BigFace_InfoBar_RefreshQuest() end
 end
 check:SetScript("OnClick",function()
