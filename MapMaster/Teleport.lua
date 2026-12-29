@@ -66,7 +66,7 @@ function MapMaster_GetMarkerMapName(atlasZone)
 end
 
 -- Shared existing-coordinate picker for both marker editors.
-function MapMaster_CreateExistingCoordinatePicker(editor,fields,name,scope,existingButton)
+function MapMaster_CreateExistingCoordinatePicker(editor,fields,name,scope,existingButton,nativeDropdown)
  local button=existingButton
  if not button then
   button=CreateFrame("Button",name,editor,"UIPanelButtonTemplate")
@@ -220,6 +220,71 @@ function MapMaster_CreateExistingCoordinatePicker(editor,fields,name,scope,exist
   end
   table.sort(result,function(a,b) return a.label<b.label end)
   return result
+ end
+ if nativeDropdown then
+  local watcher=CreateFrame("Frame",nil,editor)
+  local activeRow
+  local function childrenFor(label)
+   local children={}
+   for zone,records in pairs(MapMasterDB.world) do
+    if (worldNames[zone] or zone)==label and type(records)=="table" then
+     for _,r in ipairs(records) do
+      if MapMaster_HasCoordinates(r) then
+       table.insert(children,{label=(r[1] or "")..":"..r[2]..","..r[3]..","..r[4],record=r})
+      end
+     end
+    end
+   end
+   return children
+  end
+  local function clear()
+   second:Hide() activeRow=nil
+  end
+  watcher:SetScript("OnUpdate",function()
+   local list=DropDownList1
+   local open=list and list:IsVisible() and UIDROPDOWNMENU_OPEN_MENU==nativeDropdown
+   local hovered
+   for i=1,(list and list.numButtons or 0) do
+    local row=getglobal("DropDownList1Button"..i)
+    if row then
+     if open and row:IsVisible() then
+      local label=row:GetText()
+      local children=childrenFor(label)
+      if not row.mapMasterArrow then
+       local arrow=row:CreateTexture(nil,"OVERLAY")
+       arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
+       arrow:SetWidth(12) arrow:SetHeight(12)
+       arrow:SetPoint("RIGHT",row,"RIGHT",-4,0)
+       row.mapMasterArrow=arrow
+      end
+      if table.getn(children)>0 then row.mapMasterArrow:SetVertexColor(1,.82,0) else row.mapMasterArrow:SetVertexColor(.45,.45,.45) end
+      row.mapMasterArrow:Show()
+      if MouseIsOver(row) then
+       hovered=row
+       if activeRow~=row then
+        clear() activeRow=row
+        if table.getn(children)>0 then
+         second.offset=0
+         second:ClearAllPoints()
+         second:SetPoint("TOPLEFT",row,"TOPRIGHT",0,4)
+         second:SetFrameLevel(list:GetFrameLevel()+20)
+         second.scrollbar:SetFrameLevel(second:GetFrameLevel()+5)
+         render(second,children,function(child)
+          clear() CloseDropDownMenus() MapMaster_Teleport(child.record)
+         end)
+         second:Show()
+        end
+       end
+      end
+     elseif row.mapMasterArrow then row.mapMasterArrow:Hide() end
+    end
+   end
+   if not open then clear()
+   elseif second:IsShown() and (hovered or MouseIsOver(second)) then
+    if UIDropDownMenu_StopCounting then UIDropDownMenu_StopCounting(list) end
+   end
+  end)
+  return button
  end
  button:SetScript("OnClick",function()
   if first:IsShown() then close() return end

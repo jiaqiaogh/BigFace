@@ -9,11 +9,7 @@ local function UnitColor(unit)
 end
 --参考pfui,Cartographer,Modui
 local WorldMap = CreateFrame("Frame")
-local otherRegion=CreateFrame("Button","MapMasterWorldOtherRegion",WorldMapFrame,"UIPanelButtonTemplate")
-otherRegion:SetWidth(130) otherRegion:SetHeight(24)
-otherRegion:SetPoint("LEFT",WorldMapZoneDropDown,"RIGHT",0,0)
-otherRegion:SetText("传送到其它地区")
-MapMaster_CreateExistingCoordinatePicker(WorldMapFrame,nil,nil,function() return "world",GetCurrentMapContinent() end,otherRegion)
+MapMaster_CreateExistingCoordinatePicker(WorldMapFrame,nil,nil,function() return "world",GetCurrentMapContinent() end,WorldMapZoneDropDown,WorldMapZoneDropDown)
 WorldMap:RegisterEvent("PLAYER_ENTERING_WORLD")
 WorldMap:SetScript("OnEvent", function()
     UIPanelWindows["WorldMapFrame"] = { area = "center" }
