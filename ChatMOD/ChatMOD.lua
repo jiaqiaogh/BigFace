@@ -468,6 +468,34 @@ ChatFrameEditBox:SetScript("OnTabPressed",function()
  ChatMOD_CycleChatChannel()
 end)
 
+local function ChatMOD_AppendSenderLevel(text,sender)
+ if not text or not sender or not ChatMOD_NameEvents[event] or SCCN_SHOWLEVEL~=1 then return text end
+ local level
+ if sender==UnitName("player") then level=UnitLevel("player") end
+ if not level then
+  local key=ChatMOD_prepName(sender)
+  local record=key and ChatMODCharacterSettings.SCCN_storage[key]
+  level=record and record.l
+ end
+ level=tonumber(level)
+ if not level or level<1 or level>=60 then return text end
+ local pos=1
+ while true do
+  local first,last,name,display=string.find(text,"|Hplayer:([^|]+)|h(.-)|h",pos)
+  if not first then return text end
+  if name==sender or string.sub(name,1,string.len(sender)+1)==sender..":" then
+   local a,b=string.find(display,sender,1,true)
+   if a then
+    display=string.sub(display,1,b)..":"..level..string.sub(display,b+1)
+    local _,headerEnd=string.find(text,"|h",first, true)
+    return string.sub(text,1,headerEnd)..display..string.sub(text,last-1)
+   end
+   return text
+  end
+  pos=last+1
+ end
+end
+
 function S_AddMessage(this,text,r,g,b,id)
 	
 	if text and event and string.find(event,"CHAT_MSG") then
@@ -607,18 +635,6 @@ function S_AddMessage(this,text,r,g,b,id)
 		-- color nick's
 		if this.solColorChatNicks_Name and string.len(this.solColorChatNicks_Name) > 2 and text ~= nil and arg2 ~= nil then
 			local outputName = this.solColorChatNicks_Name;
-			if( SCCN_SHOWLEVEL == 1 ) then
-				local LOWname = ChatMOD_prepName(this.solColorChatNicks_Name);
-				local level = nil;
-				if( LOWname ~= nil and string.len(LOWname) > 2 ) then
-					if ( ChatMODCharacterSettings.SCCN_storage[LOWname] ~= nil ) then
-						level = ChatMODCharacterSettings.SCCN_storage[LOWname]["l"];
-					end;
-					if ( level ~= nil and level < 60 and SCCN_SHOWLEVEL == 1) then
-						outputName = this.solColorChatNicks_Name..":"..level;
-					end
-				end;
-			end;
 			local temp = string.lower(this.solColorChatNicks_Name);
 			if SCCN_IGNORE_HNAMES[temp] ~= 1 then
                 if string.len(solColorChatNicks_GetColorFor(this.solColorChatNicks_Name)) > 3 then
@@ -627,6 +643,7 @@ function S_AddMessage(this,text,r,g,b,id)
 			end
 		end
 		this.solColorChatNicks_Name = nil;
+		text = ChatMOD_AppendSenderLevel(text,arg2);
 		
 		-- Timestamp
 		if( ChatMODSettings.SCCN_timestamp == 1 and text ~= nil ) then
