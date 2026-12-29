@@ -3039,7 +3039,7 @@ middle:SetTextColor(1,1,1)
 middle:SetText("单个任务")
 local labels={[0]="关闭",[1]="单个任务",[2]="全部任务"}
 local mode=BigFace_GetModVariable(category,"AutoQuest")
-if mode~=0 and mode~=1 and mode~=2 then mode=0 end
+if mode~=0 and mode~=1 and mode~=2 then mode=1 end
 BigFace_SetModVariable(category,"AutoQuest",mode)
 slider:SetValue(mode)
 BigFaceQuestModeSliderText:SetText("自动交接任务")
@@ -3077,7 +3077,7 @@ loginSync:RegisterEvent("PLAYER_LOGIN")
 loginSync:RegisterEvent("PLAYER_ENTERING_WORLD")
 loginSync:SetScript("OnEvent",function()
     local saved=tonumber(BigFace_GetModVariable(category,"AutoQuest"))
-    if saved~=0 and saved~=1 and saved~=2 then saved=0 end
+    if saved~=0 and saved~=1 and saved~=2 then saved=1 end
     BigFace_SetAutoQuestMode(saved)
     applyMode(saved)
     local announce=BigFace_GetModVariable(category,"QuestAnnouncer")
