@@ -2856,9 +2856,19 @@ addon.completedQuests={}
 addon.incompleteQuests={}
 local singleDone=false
 local singleProgress=false
+local questNPC
+local function syncQuestNPC()
+    local name=UnitName("npc")
+    if name~=questNPC then
+        questNPC=name
+        singleDone=false
+        singleProgress=false
+    end
+end
 function addon:QUEST_FINISHED()
     singleDone=false
     singleProgress=false
+    questNPC=nil
 end
 addon.GOSSIP_CLOSED=addon.QUEST_FINISHED
 function addon:stripText(text)
@@ -2869,16 +2879,18 @@ function addon:stripText(text)
     return text
 end
 function addon:GOSSIP_SHOW()
+    syncQuestNPC()
     for i=1,32 do
         local button=getglobal('GossipTitleButton'..i)
         if button and button:IsVisible() then
             local text=addon:stripText(button:GetText())
-            if button.type=='Available' then button:Click()
-            elseif button.type=='Active' and addon.completedQuests[text] then button:Click() end
+            if button.type=='Available' then button:Click(); return
+            elseif button.type=='Active' and addon.completedQuests[text] then button:Click(); return end
         end
     end
 end
 function addon:QUEST_COMPLETE()
+    syncQuestNPC()
     if GetNumQuestChoices()<=1 then
         if BigFace_GetModVariable(category,"AutoQuest")==1 then
             if singleDone then return end
@@ -2888,6 +2900,7 @@ function addon:QUEST_COMPLETE()
     end
 end
 function addon:QUEST_DETAIL()
+    syncQuestNPC()
     if BigFace_GetModVariable(category,"AutoQuest")==1 then
         if singleDone or singleProgress then return end
         singleDone=true
@@ -2895,11 +2908,12 @@ function addon:QUEST_DETAIL()
     AcceptQuest()
 end
 function addon:QUEST_GREETING()
+    syncQuestNPC()
     for i=1,32 do
         local button=getglobal('QuestTitleButton'..i)
         if button and button:IsVisible() then
             local text=addon:stripText(button:GetText())
-            if addon.completedQuests[text] or not addon.incompleteQuests[text] then button:Click() end
+            if addon.completedQuests[text] or not addon.incompleteQuests[text] then button:Click(); return end
         end
     end
 end
@@ -2911,15 +2925,15 @@ function addon:QUEST_LOG_UPDATE()
     for i=1,numEntries do
         SelectQuestLogEntry(i)
         local title,_,_,_,_,_,isComplete=GetQuestLogTitle(i)
-        local noObjectives=GetNumQuestLeaderBoards(i)==0
         if title then
-            if isComplete or noObjectives then addon.completedQuests[title]=true
+            if isComplete==1 or isComplete==true then addon.completedQuests[title]=true
             else addon.incompleteQuests[title]=true end
         end
     end
     SelectQuestLogEntry(startEntry)
 end
 function addon:QUEST_PROGRESS()
+    syncQuestNPC()
     if IsQuestCompletable() then
         if BigFace_GetModVariable(category,"AutoQuest")==1 then
             if singleDone or singleProgress then return end
@@ -2938,7 +2952,8 @@ local function applyMode(mode)
     addon:UnregisterAllEvents()
     singleDone=false
     singleProgress=false
-    if mode==1 then
+    questNPC=nil
+    if mode>=1 then
         addon:RegisterEvent("QUEST_FINISHED")
         addon:RegisterEvent("GOSSIP_CLOSED")
     end
