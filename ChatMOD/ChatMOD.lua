@@ -615,7 +615,7 @@ function S_AddMessage(this,text,r,g,b,id)
 						level = ChatMODCharacterSettings.SCCN_storage[LOWname]["l"];
 					end;
 					if ( level ~= nil and level < 60 and SCCN_SHOWLEVEL == 1) then
-						outputName = level.." "..this.solColorChatNicks_Name;
+						outputName = this.solColorChatNicks_Name..":"..level;
 					end
 				end;
 			end;
