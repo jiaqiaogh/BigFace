@@ -44,7 +44,7 @@ local function refreshIcons()
         if entry then
             if not entry.expires then entry.expires=GetTime()+30 end
             button:ClearAllPoints()
-            button:SetPoint("CENTER",panel,"CENTER",(i-(count+1)/2)*40,0)
+            button:SetPoint("LEFT",panel,"LEFT",(i-1)*40,0)
             for _,part in ipairs(button.iconParts) do
                 part:SetTexture(entry.texture)
             end
