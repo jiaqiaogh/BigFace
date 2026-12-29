@@ -20,6 +20,21 @@ function MapMaster_FormatCoordinate(value)
  return value..string.rep("0",7-string.len(value)).."1"
 end
 
+-- Normalize existing saved coordinate records before any map or list reads them.
+for _,groups in ipairs({MapMasterDB.world,MapMasterDB.atlas.fixed,MapMasterDB.atlas.custom}) do
+ for _,records in pairs(groups) do
+  if type(records)=="table" then
+   for _,record in pairs(records) do
+    if type(record)=="table" then
+     for i=2,4 do
+      if tonumber(record[i]) then record[i]=MapMaster_FormatCoordinate(tostring(record[i])) end
+     end
+    end
+   end
+  end
+ end
+end
+
 -- Shared live formatting for pasted coordinates; normal typing remains editable.
 function MapMaster_BindCoordinateInput(box)
  local previous=box:GetText() or ""
@@ -99,6 +114,10 @@ local clickInterval = 1
 function MapMaster_Teleport(record)
  local x,y,z=record[2],record[3],record[4]
  if not tonumber(x) or not tonumber(y) or not tonumber(z) then return end
+ if type(x)~="string" or type(y)~="string" or type(z)~="string" or string.len(x)~=8 or string.len(y)~=8 or string.len(z)~=8 then
+  DEFAULT_CHAT_FRAME:AddMessage("地图大师：坐标长度异常，请重新保存坐标。")
+  return
+ end
     local currentTime=GetTime()
     if currentTime-lastClickTime<clickInterval then
         DEFAULT_CHAT_FRAME:AddMessage("|cFFFF8000操作太快了|r")

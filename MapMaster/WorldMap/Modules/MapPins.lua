@@ -189,7 +189,7 @@ function MapMaster_SaveCurrentWorldPosition(worldX, worldY, worldZ)
     if name == "" then name = "当前坐标" end
     local data = db()
     data[mapKey] = data[mapKey] or {}
-    table.insert(data[mapKey], {name, worldX, worldY, worldZ, zone=mapKey, x=x, y=y, saved=true})
+    table.insert(data[mapKey], {name, MapMaster_FormatCoordinate(worldX), MapMaster_FormatCoordinate(worldY), MapMaster_FormatCoordinate(worldZ), zone=mapKey, x=x, y=y, saved=true})
     refresh()
     if MapMaster_RefreshTeleportList then MapMaster_RefreshTeleportList() end
 end
