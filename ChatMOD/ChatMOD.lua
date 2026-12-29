@@ -483,15 +483,21 @@ local ChatMOD_WhoMutedFrames={}
 local function ChatMOD_MuteWhoUI()
  for _,name in ipairs({"FriendsFrame","WhoFrame"}) do
   local frame=getglobal(name)
-  if frame and frame:IsEventRegistered("WHO_LIST_UPDATE") then
-   frame:UnregisterEvent("WHO_LIST_UPDATE")
-   table.insert(ChatMOD_WhoMutedFrames,frame)
+  if frame and frame:GetScript("OnEvent") and not ChatMOD_WhoMutedFrames[frame] then
+   local original=frame:GetScript("OnEvent")
+   local handler=function()
+    if event~="WHO_LIST_UPDATE" then original() end
+   end
+   ChatMOD_WhoMutedFrames[frame]={original=original,handler=handler}
+   frame:SetScript("OnEvent",handler)
   end
  end
 end
 local function ChatMOD_RestoreWhoUI()
- for _,frame in ipairs(ChatMOD_WhoMutedFrames) do
-  frame:RegisterEvent("WHO_LIST_UPDATE")
+ for frame,entry in pairs(ChatMOD_WhoMutedFrames) do
+  if frame:GetScript("OnEvent")==entry.handler then
+   frame:SetScript("OnEvent",entry.original)
+  end
  end
  ChatMOD_WhoMutedFrames={}
 end
