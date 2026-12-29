@@ -2973,6 +2973,10 @@ local recent={}
 local lastSent=-1
 local function queueAnnouncement(message)
     if type(message)~="string" then return end
+    message=string.gsub(message,"|[cC]%x%x%x%x%x%x%x%x","")
+    message=string.gsub(message,"|[rR]","")
+    message=string.gsub(message,"[\r\n\t]"," ")
+    message=string.gsub(message,"%c","")
     local matched=false
     for _,value in ipairs(patterns) do
         if string.find(message,value) then matched=true break end
