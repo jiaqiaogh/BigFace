@@ -39,7 +39,7 @@ WorldMap:SetScript("OnEvent", function()
 		end	
 	end
 	this.playerModel:SetAlpha(1)
-	this.playerModel:SetModelScale(1.3)
+	this.playerModel:SetModelScale(2.6)
 	this.playerModel:SetFrameLevel(3)
 	end)
 
