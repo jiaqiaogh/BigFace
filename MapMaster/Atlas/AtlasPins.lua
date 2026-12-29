@@ -126,8 +126,8 @@ local function setup()
  local function button(name,label,x,fn) local b=CreateFrame('Button',name,editor,'UIPanelButtonTemplate') b:SetWidth(85) b:SetHeight(24) b:SetPoint('BOTTOM',editor,'BOTTOM',x,12) b:SetText(label) b:SetScript('OnClick',fn) end
  button('AtlasPinSave','保存',-48,function() if not focus or fields[1]:GetText()=='' then return end for i=1,4 do if i~=1 or not focus.fixed then focus[i]=fields[i]:GetText() end end if not focus.saved then local d=db() d.custom[key]=d.custom[key] or {} table.insert(d.custom[key],focus) focus.saved=true end editor:Hide() AtlasPins_Refresh(key) if AtlasPins_UpdateListIcons then AtlasPins_UpdateListIcons() end if MapMaster_RefreshTeleportList then MapMaster_RefreshTeleportList() end end)
  local capture=CreateFrame('Button','AtlasPinCapture',editor,'UIPanelButtonTemplate')
- capture:SetWidth(126) capture:SetHeight(24)
- capture:SetPoint('BOTTOM',editor,'BOTTOM',0,43)
+ capture:SetWidth(108) capture:SetHeight(24)
+ capture:SetPoint('BOTTOM',editor,'BOTTOM',-57,43)
  capture:SetText('记录当前坐标')
  capture:SetScript('OnClick',function()
   local session=editorSession
@@ -137,6 +137,7 @@ local function setup()
    AtlasPinSave:Click()
   end)
  end)
+ MapMaster_CreateExistingCoordinatePicker(editor,fields,'AtlasPinExisting')
  MapMaster_BindMarkerEnter(fields,pasteBox,AtlasPinSave)
  button('AtlasPinCancel','取消',48,function() editor:Hide() end) editor:Hide()
 end

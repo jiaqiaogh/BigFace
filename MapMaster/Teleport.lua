@@ -65,6 +65,120 @@ function MapMaster_GetMarkerMapName(atlasZone)
  return ""
 end
 
+-- Shared existing-coordinate picker for both marker editors.
+function MapMaster_CreateExistingCoordinatePicker(editor,fields,name)
+ local button=CreateFrame("Button",name,editor,"UIPanelButtonTemplate")
+ button:SetWidth(108) button:SetHeight(24)
+ button:SetPoint("BOTTOM",editor,"BOTTOM",57,43)
+ button:SetText("使用已有坐标")
+ local function panel(width)
+  local f=CreateFrame("Frame",nil,editor)
+  f:SetWidth(width) f:SetHeight(32)
+  f:SetFrameStrata("TOOLTIP") f:SetFrameLevel(editor:GetFrameLevel()+20)
+  f:SetClampedToScreen(true) f:EnableMouse(true) f:EnableMouseWheel(true)
+  f:SetBackdrop({bgFile="Interface\\DialogFrame\\UI-DialogBox-Background",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",tile=true,tileSize=16,edgeSize=12,insets={left=3,right=3,top=3,bottom=3}})
+  f:SetBackdropColor(0,0,0,1)
+  f.rows={} f.offset=0 f:Hide()
+  return f
+ end
+ local first,second=panel(180),panel(420)
+ local limit=16
+ local function close() first:Hide() second:Hide() end
+ local function render(f,items,action)
+  f.items=items f.action=action
+  local n=table.getn(items)
+  f.offset=math.max(0,math.min(f.offset,math.max(0,n-limit)))
+  f:SetHeight(math.max(1,math.min(n,limit))*22+10)
+  for i=1,limit do
+   local row=f.rows[i]
+   if not row then
+    row=CreateFrame("Button",nil,f)
+    row:SetHeight(22) row:SetWidth(f:GetWidth()-10)
+    row:SetPoint("TOPLEFT",f,"TOPLEFT",5,-5-(i-1)*22)
+    row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+    row.label=row:CreateFontString(nil,"OVERLAY","GameFontNormal")
+    row.label:SetPoint("LEFT",row,"LEFT",4,0)
+    row.label:SetJustifyH("LEFT")
+    f.rows[i]=row
+   end
+   local item=items[f.offset+i]
+   if item then
+    row.label:SetText(item.label)
+    row:SetScript("OnEnter",function() if f==first then action(item,row) end end)
+    row:SetScript("OnClick",function() action(item,row) end)
+    row:Show()
+   else row:Hide() end
+  end
+ end
+ for _,f in ipairs({first,second}) do
+  f:SetScript("OnMouseWheel",function()
+   if this==first then second:Hide() end
+   this.offset=this.offset-arg1*3
+   render(this,this.items,this.action)
+  end)
+ end
+ local worldNames={Elwynn="艾尔文森林",Stormwind="暴风城",Ironforge="铁炉堡",Tanaris="塔纳利斯",Darnassis="达纳苏斯",Darnassus="达纳苏斯",DunMorogh="丹莫罗",Westfall="西部荒野",Redridge="赤脊山",Duskwood="暮色森林",LochModan="洛克莫丹",Wetlands="湿地",Tirisfal="提瑞斯法林地",Silverpine="银松森林",Hillsbrad="希尔斯布莱德丘陵",Alterac="奥特兰克山脉",Arathi="阿拉希高地",Stranglethorn="荆棘谷",SwampOfSorrows="悲伤沼泽",BlastedLands="诅咒之地",Badlands="荒芜之地",SearingGorge="灼热峡谷",BurningSteppes="燃烧平原",EasternPlaguelands="东瘟疫之地",WesternPlaguelands="西瘟疫之地",Hinterlands="辛特兰",DeadwindPass="逆风小径",Durotar="杜隆塔尔",Mulgore="莫高雷",Barrens="贫瘠之地",Ashenvale="灰谷",Darkshore="黑海岸",Teldrassil="泰达希尔",StonetalonMountains="石爪山脉",Desolace="凄凉之地",Feralas="菲拉斯",ThousandNeedles="千针石林",Dustwallow="尘泥沼泽",UnGoroCrater="安戈洛环形山",Silithus="希利苏斯",Felwood="费伍德森林",Winterspring="冬泉谷",Azshara="艾萨拉",Moonglade="月光林地",Orgrimmar="奥格瑞玛",ThunderBluff="雷霆崖",Undercity="幽暗城"}
+ local function groups()
+  local result={}
+  local function add(label,records)
+   local children={}
+   for _,r in ipairs(records) do
+    if MapMaster_HasCoordinates(r) then
+     table.insert(children,{label=(r[1] or "")..":"..r[2]..","..r[3]..","..r[4],record=r})
+    end
+   end
+   if table.getn(children)>0 then table.insert(result,{label=label.."  >",children=children}) end
+  end
+  for zone,records in pairs(MapMasterDB.world) do
+   if type(records)=="table" then add(worldNames[zone] or zone,records) end
+  end
+  local used={}
+  for _,source in ipairs({AtlasEK or {},AtlasKalimdor or {},AtlasBG or {},AtlasFP or {},AtlasDL or {},AtlasRE or {}}) do
+   for zone,info in pairs(source) do
+    if not used[zone] and (MapMaster_AtlasData[zone] or MapMasterDB.atlas.custom[zone]) then
+     used[zone]=true
+     local records={}
+     local fixed=MapMasterDB.atlas.fixed[zone] or {}
+     for i,row in ipairs(MapMaster_AtlasData[zone] or {}) do
+      local r=fixed[i]
+      if not r or (not r[2] and not r[3] and not r[4]) then r={row[3],row[4],row[5],row[6]} end
+      table.insert(records,r)
+     end
+     for _,r in ipairs(MapMasterDB.atlas.custom[zone] or {}) do table.insert(records,r) end
+     add(info.ZoneName or zone,records)
+    end
+   end
+  end
+  table.sort(result,function(a,b) return a.label<b.label end)
+  return result
+ end
+ button:SetScript("OnClick",function()
+  if first:IsShown() then close() return end
+  first.offset=0
+  first:ClearAllPoints() first:SetPoint("TOPLEFT",button,"BOTTOMLEFT",0,0)
+  render(first,groups(),function(item,row)
+   second.offset=0
+   second:ClearAllPoints()
+   local right=first:GetRight()
+   if right and right+second:GetWidth()>UIParent:GetWidth()*UIParent:GetEffectiveScale()/second:GetEffectiveScale() then
+    second:SetPoint("TOPRIGHT",row,"TOPLEFT",-5,5)
+   else second:SetPoint("TOPLEFT",row,"TOPRIGHT",5,5) end
+   render(second,item.children,function(child)
+    local r=child.record
+    fields[2]:SetText(r[2]) fields[3]:SetText(r[3]) fields[4]:SetText(r[4])
+    close()
+   end)
+   second:Show()
+  end)
+  first:Show()
+ end)
+ first:SetScript("OnUpdate",function()
+  if not editor:IsVisible() then close() return end
+  if not MouseIsOver(first) and not MouseIsOver(second) and not MouseIsOver(button) and IsMouseButtonDown and IsMouseButtonDown("LeftButton") then close() end
+ end)
+ return button
+end
+
 -- Enter uses the existing save button action in either marker editor.
 function MapMaster_BindMarkerEnter(fields,pasteBox,saveButton)
  local function submit() saveButton:Click() end
