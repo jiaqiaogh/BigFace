@@ -267,6 +267,7 @@ function WIM_ChatFrame_OnEvent(event)
 			WIM_PostMessage(arg2, msg, 2, UnitName("player") ,arg1);
 		end
 	elseif(event == "CHAT_MSG_SYSTEM") then
+		if WIM_HandleWhoSystem(arg1) then return end
 		local tstart,tfinish = string.find(arg1, "\'(%a+)\'");
 		if(tstart ~= nil and tfinish ~= nil) then
 			user = string.sub(arg1, tstart+1, tfinish-1);
@@ -321,6 +322,7 @@ function WIM_ChatFrameSupressor_OnEvent(event)
 			end
 		end
 	elseif(event == "CHAT_MSG_SYSTEM") then
+		if WIM_HandleWhoSystem(arg1) then return false end
 		local tstart,tfinish = string.find(arg1, "\'(%a+)\'");
 		if(tstart ~= nil and tfinish ~= nil) then
 			user = string.sub(arg1, tstart+1, tfinish-1);
@@ -843,10 +845,60 @@ function WIM_ShowNewMessages()
 end
 
 
+local WIM_WhoSummaryUntil=0
+local WIM_WhoLastLine,WIM_WhoLastTime
+local function WIM_ApplyWho(name,guild,level,race,class)
+ local w=WIM_Windows[name]
+ if not w then return end
+ w.waiting_who=false
+ w.guild=guild or ""
+ w.level=level or ""
+ w.race=race or ""
+ w.class=class or ""
+ WIM_SetWhoInfo(name)
+end
+
 function WIM_SendWho(name)
-	WIM_Windows[name].waiting_who = true;
-	SetWhoToUI(1);
-	SendWho("\""..name.."\"");
+ for i=1,GetNumWhoResults() do
+  local player,guild,level,race,class=GetWhoInfo(i)
+  if player==name then
+   WIM_ApplyWho(name,guild,level,race,class)
+   return
+  end
+ end
+ WIM_Windows[name].waiting_who=GetTime()+15
+ SetWhoToUI(0)
+ SendWho('n-"'..name..'"')
+end
+
+function WIM_HandleWhoSystem(line)
+ if type(line)~="string" then return false end
+ local now=GetTime()
+ if line==WIM_WhoLastLine and now==WIM_WhoLastTime then return true end
+ local plain=string.gsub(line,"|c%x%x%x%x%x%x%x%x","")
+ plain=string.gsub(plain,"|r","")
+ plain=string.gsub(plain,"|H[^|]+|h(.-)|h","%1")
+ local _,_,name,level,details=string.find(plain,"^%[(.-)%]:%s*等级%s*(%d+)%s+(.+)%s+%-%s+.+$")
+ if not name then _,_,name,level,details=string.find(plain,"^%[(.-)%]:%s*Level%s*(%d+)%s+(.+)%s+%-%s+.+$") end
+ local w=name and WIM_Windows[name]
+ if w and type(w.waiting_who)=="number" and now<=w.waiting_who then
+  local _,_,guild=string.find(details,"<([^>]+)>%s*$")
+  details=string.gsub(details,"%s*<[^>]*>%s*$","")
+  local _,_,race,class=string.find(details,"^(.-)%s+(%S+)%s*$")
+  if race and class then
+   WIM_ApplyWho(name,guild,tonumber(level),race,class)
+   WIM_WhoSummaryUntil=now+2
+   WIM_WhoLastLine=line
+   WIM_WhoLastTime=now
+   return true
+  end
+ end
+ if now<=WIM_WhoSummaryUntil and (string.find(plain,"^共计%s*%d+%s*个玩家[。%.]?$") or string.find(plain,"^%d+%s+players? total[%.]?$")) then
+  WIM_WhoLastLine=line
+  WIM_WhoLastTime=now
+  return true
+ end
+ return false
 end
 
 

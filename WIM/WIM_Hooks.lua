@@ -223,34 +223,6 @@ function WIM_EngInventory_ItemButton_OnClick()
 end
 
 
-function WIM_FriendsFrame_OnEvent()
-  if(event == "WHO_LIST_UPDATE") then
-	local numWhos, totalCount = GetNumWhoResults();
-	if(numWhos > 0) then
-		for i=1, numWhos do 
-			local name, guild, level, race, class, zone = GetWhoInfo(i);
-			if(WIM_Windows[name] and name ~= "" and name ~= nil) then
-				if(WIM_Windows[name].waiting_who) then
-					WIM_Windows[name].waiting_who = false;
-					WIM_Windows[name].class = class;
-					WIM_Windows[name].level = level;
-					WIM_Windows[name].race = race;
-					WIM_Windows[name].guild = guild;
-					WIM_SetWhoInfo(name);
-					SetWhoToUI(0);
-					return;
-				end
-			end
-		end
-	else
-		SetWhoToUI(0);
-		return;
-	end
-  end
-  WIM_FriendsFrame_OnEvent_orig(event);
-end
-
-
 function WIM_SetItemRef (link, text, button)
 	if (WIM_isLinkURL(link)) then
 		WIM_DisplayURL(link);
@@ -283,10 +255,6 @@ function WIM_SetUpHooks()
 	--Hook Chat Frame Whisper Parse
 	WIM_ChatEdit_ExtractTellTarget_orig = ChatEdit_ExtractTellTarget;
 	ChatEdit_ExtractTellTarget = WIM_ChatEdit_ExtractTellTarget;
-	
-	--Hook FriendsFrame_OnEvent
-	WIM_FriendsFrame_OnEvent_orig = FriendsFrame_OnEvent;
-	FriendsFrame_OnEvent = WIM_FriendsFrame_OnEvent;
 	
 	--Hook ChatFrame_OnEvent
 	WIM_ChatFrame_OnEvent_orig = ChatFrame_OnEvent;
