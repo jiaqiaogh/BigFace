@@ -78,7 +78,21 @@ function MapMaster_CreateExistingCoordinatePicker(editor,fields,name)
   f:SetClampedToScreen(true) f:EnableMouse(true) f:EnableMouseWheel(true)
   f:SetBackdrop({bgFile="Interface\\DialogFrame\\UI-DialogBox-Background",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",tile=true,tileSize=16,edgeSize=12,insets={left=3,right=3,top=3,bottom=3}})
   f:SetBackdropColor(0,0,0,1)
-  f.rows={} f.offset=0 f:Hide()
+  f.rows={} f.offset=0
+  local bar=CreateFrame("Slider",nil,f)
+  bar:SetOrientation("VERTICAL")
+  bar:SetWidth(6)
+  bar:SetPoint("TOPRIGHT",f,"TOPRIGHT",-4,-5)
+  bar:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-4,5)
+  bar:SetMinMaxValues(0,1) bar:SetValueStep(1)
+  bar:SetFrameLevel(f:GetFrameLevel()+5)
+  local track=bar:CreateTexture(nil,"BACKGROUND")
+  track:SetAllPoints(bar) track:SetTexture(.22,.17,.08,.45)
+  local thumb=bar:CreateTexture(nil,"ARTWORK")
+  thumb:SetTexture(.68,.53,.25,.85) thumb:SetWidth(6) thumb:SetHeight(24)
+  bar:SetThumbTexture(thumb)
+  f.scrollbar=bar f.scrollthumb=thumb
+  bar:Hide() f:Hide()
   return f
  end
  local first,second=panel(180),panel(420)
@@ -89,6 +103,14 @@ function MapMaster_CreateExistingCoordinatePicker(editor,fields,name)
   local n=table.getn(items)
   f.offset=math.max(0,math.min(f.offset,math.max(0,n-limit)))
   f:SetHeight(math.max(1,math.min(n,limit))*22+10)
+  f.syncScroll=true
+  if n>limit then
+   f.scrollbar:SetMinMaxValues(0,n-limit)
+   f.scrollthumb:SetHeight(math.max(18,(f:GetHeight()-10)*limit/n))
+   f.scrollbar:SetValue(f.offset)
+   f.scrollbar:Show()
+  else f.scrollbar:Hide() end
+  f.syncScroll=nil
   for i=1,limit do
    local row=f.rows[i]
    if not row then
@@ -101,6 +123,7 @@ function MapMaster_CreateExistingCoordinatePicker(editor,fields,name)
     row.label:SetJustifyH("LEFT")
     f.rows[i]=row
    end
+   row:SetWidth(f:GetWidth()-(n>limit and 18 or 10))
    local item=items[f.offset+i]
    if item then
     row.label:SetText(item.label)
@@ -111,6 +134,15 @@ function MapMaster_CreateExistingCoordinatePicker(editor,fields,name)
   end
  end
  for _,f in ipairs({first,second}) do
+  f.scrollbar:SetScript("OnValueChanged",function()
+   local menu=this:GetParent()
+   if menu.syncScroll or not menu.items then return end
+   local offset=math.floor(this:GetValue()+.5)
+   if offset==menu.offset then return end
+   if menu==first then second:Hide() end
+   menu.offset=offset
+   render(menu,menu.items,menu.action)
+  end)
   f:SetScript("OnMouseWheel",function()
    if this==first then second:Hide() end
    this.offset=this.offset-arg1*3
