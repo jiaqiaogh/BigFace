@@ -2956,7 +2956,7 @@ local function applyMode(mode)
 end
 local patterns={}
 if GetLocale()=="zhCN" then
-    patterns={"^(.+): %s*[-%d]+%s*/%s*[-%d]+%s*$","^(.+)%(已完成%)%s$","^(.+)完成。$","^(.+)%(完成%)%s$","^接受任务：.+$"}
+    patterns={"^(.+): %s*[-%d]+%s*/%s*[-%d]+%s*$","^(.+)%(已完成%)%s$","^(.+)完成。$","^(.+)%(完成%)%s$","^接受任务：.+$","^获得经验值.+$","^发现.+$"}
 end
 local announcer={}
 local events=CreateFrame("Frame")
@@ -2968,49 +2968,31 @@ function announcer:CHAT_MSG_ADDON(prefix,message,mode,sender)
         if display=="chat" or display=="both" then self:Print(sender..": "..message) end
     end
 end
-local pending={}
-local recent={}
-local lastSent=-1
-local function queueAnnouncement(message)
+local function cleanAnnouncement(message)
     if type(message)~="string" then return end
     message=string.gsub(message,"|[cC]%x%x%x%x%x%x%x%x","")
     message=string.gsub(message,"|[rR]","")
     message=string.gsub(message,"[\r\n\t]"," ")
     message=string.gsub(message,"%c","")
-    local matched=false
-    for _,value in ipairs(patterns) do
-        if string.find(message,value) then matched=true break end
-    end
-    if not matched then return end
-    local now=GetTime()
-    for key,stamp in pairs(recent) do
-        if now-stamp>=3 then recent[key]=nil end
-    end
-    local key=string.gsub(message,"%s+","")
-    if recent[key] then return end
-    recent[key]=now
-    if table.getn(pending)<20 then table.insert(pending,message) end
+    return message
 end
 function announcer:CHAT_MSG_SYSTEM(message)
-    queueAnnouncement(message)
+    message=cleanAnnouncement(message)
+    if not message then return end
+    local chatType=GetNumPartyMembers()==0 and "SAY" or "PARTY"
+    for _,value in ipairs(patterns) do
+        if string.find(message,value) then SendChatMessage(message,chatType) break end
+    end
 end
 function announcer:UI_INFO_MESSAGE(message)
+    local chatType=GetNumPartyMembers()==0 and "SAY" or "PARTY"
     if self.db.profile.showDebug then self:Print(message) end
     local kind=self.db.profile.announcet
-    if kind=="chat" or kind=="both" then queueAnnouncement(message) end
+    if kind=="chat" or kind=="both" then
+        message=cleanAnnouncement(message)
+        if message then SendChatMessage(message,chatType) end
+    end
 end
-events:SetScript("OnUpdate",function()
-    if BigFace_GetModVariable(category,"QuestAnnouncer")~=1 then
-        pending={}
-        recent={}
-        return
-    end
-    local now=GetTime()
-    if table.getn(pending)>0 and now-lastSent>=1 then
-        lastSent=now
-        SendChatMessage(table.remove(pending,1),GetNumPartyMembers()==0 and "SAY" or "PARTY")
-    end
-end)
 QuestAnnouncerDB=QuestAnnouncerDB or {}
 QuestAnnouncerDB.profile=QuestAnnouncerDB.profile or (QuestAnnouncerDB.profiles and QuestAnnouncerDB.profiles.Default) or {}
 announcer.db=QuestAnnouncerDB
