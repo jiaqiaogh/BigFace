@@ -18,6 +18,11 @@ function BigFaceChangelog_af()
 end
 
 BigFaceChangelog_ah();
+BigFaceChangelog_at("2026.12.29.02 更新如下传送坐标点");
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:西部荒野（16个坐标点）</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>2:暮色森林（14个坐标点）</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>3:荆棘谷-藏宝海湾</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>4:艾尔文森林-西部荒野</P>";
 BigFaceChangelog_at("2026.12.29.01");
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:统一地图大师坐标保存及读取机制。</P>";
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>2:取消坐标自动修正机制，仅保留自定义坐标粘贴框的8位格式化功能。</P>";
