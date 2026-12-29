@@ -3113,11 +3113,14 @@ local function paint(button,quality)
         edge:Show()
     end
 end
+local qualityCache={}
 local function quality(link)
     if not link then return end
     local _,_,id=string.find(link,"item:(%d+)")
     if id then
+        if qualityCache[id]~=nil then return qualityCache[id] end
         local _,_,q=GetItemInfo(tonumber(id))
+        if q~=nil then qualityCache[id]=q end
         return q
     end
 end
@@ -3138,8 +3141,18 @@ local function linked(name,api,a,b)
         paint(button,quality(link))
     end
 end
+local function preload(api,count,method,kind)
+    if not api then return end
+    for i=1,count or 0 do
+        local link
+        if kind then link=api(kind,i) else link=api(i) end
+        if link then quality(link) end
+    end
+end
 local function refreshMerchant()
     if visible("MerchantFrame") then
+        preload(GetMerchantItemLink,GetMerchantNumItems(),"SetMerchantItem")
+        if GetNumBuybackItems then preload(GetBuybackItemLink,GetNumBuybackItems(),"SetBuybackItem") end
         local page=MerchantFrame.page or 1
         for i=1,MERCHANT_ITEMS_PER_PAGE or 10 do
             if visible("MerchantFrameTab2") and MerchantFrame.selectedTab==2 then
@@ -3180,6 +3193,9 @@ local function refreshOther()
         end
     end
     if visible("AuctionFrame") then
+        for _,kind in ipairs({"list","bidder","owner"}) do
+            preload(GetAuctionItemLink,GetNumAuctionItems(kind),"SetAuctionItem",kind)
+        end
         local lists={{"Browse","list",NUM_BROWSE_TO_DISPLAY or 8},{"Bid","bidder",NUM_BIDS_TO_DISPLAY or 8},{"Auctions","owner",NUM_AUCTIONS_TO_DISPLAY or 8}}
         for _,v in ipairs(lists) do
             local scroll=getglobal(v[1].."ScrollFrame")
@@ -3198,6 +3214,7 @@ local function refreshOther()
     end
     refreshMerchant()
     if visible("InboxFrame") then
+        preload(GetInboxItemLink,GetInboxNumItems(),"SetInboxItem")
         for i=1,INBOXITEMS_TO_DISPLAY or 7 do
             local button=getglobal("MailItem"..i.."Button")
             if button and button:IsVisible() then
@@ -3227,6 +3244,7 @@ local function refreshOther()
         end
     end
     if visible("LootFrame") then
+        preload(GetLootSlotLink,GetNumLootItems(),"SetLootItem")
         local page=LootFrame.page or 1
         for i=1,LOOTFRAME_NUMBUTTONS or 4 do
             local button=getglobal("LootButton"..i)
@@ -3236,6 +3254,8 @@ local function refreshOther()
         end
     end
     if visible("QuestFrame") then
+        if GetNumQuestRewards then preload(GetQuestItemLink,GetNumQuestRewards(),"SetQuestItem","reward") end
+        if GetNumQuestChoices then preload(GetQuestItemLink,GetNumQuestChoices(),"SetQuestItem","choice") end
         for i=1,6 do
             local button=getglobal("QuestInfoItem"..i)
             if button and button:IsVisible() and button.type then linked("QuestInfoItem"..i,GetQuestItemLink,button.type,button:GetID()) end
@@ -3276,6 +3296,22 @@ local function refresh()
     end
     if bankOpen then
         for slot=1,24 do bagButton(getglobal("BankFrameItem"..slot),-1,slot) end
+    end
+    for bag=0,4 do
+        for slot=1,GetContainerNumSlots(bag) do
+            local link=GetContainerItemLink(bag,slot)
+            if link then quality(link) end
+        end
+    end
+    if bankOpen then
+        for bag=-1,10 do
+            if bag==-1 or bag>=5 then
+                for slot=1,GetContainerNumSlots(bag) do
+                    local link=GetContainerItemLink(bag,slot)
+                    if link then quality(link) end
+                end
+            end
+        end
     end
     refreshOther()
 end

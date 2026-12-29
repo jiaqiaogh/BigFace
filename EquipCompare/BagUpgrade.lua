@@ -106,11 +106,12 @@ local function comparison(key,bag,slot,link,method,a,c)
         cache[key]=nil
         return
     end
+    if bag==nil then key=(method or "link")..":"..link end
     local record=cache[key]
     if not record or record.link~=link then
         local delta=compare(bag,slot,link,method,a,c)
         record={link=link,delta=delta}
-        cache[key]=record
+        if delta~=nil then cache[key]=record end
     end
     return record.delta
 end
@@ -196,8 +197,18 @@ local function linked(name,api,a,c,method)
     end
     paint(button,nil,nil,link,method,a,c)
 end
+local function preload(api,count,method,kind)
+    if not api then return end
+    for i=1,count or 0 do
+        local link
+        if kind then link=api(kind,i) else link=api(i) end
+        if link then if kind then comparison(nil,nil,nil,link,method,kind,i) else comparison(nil,nil,nil,link,method,i) end end
+    end
+end
 local function refreshMerchant()
     if visible("MerchantFrame") then
+        preload(GetMerchantItemLink,GetMerchantNumItems(),"SetMerchantItem")
+        if GetNumBuybackItems then preload(GetBuybackItemLink,GetNumBuybackItems(),"SetBuybackItem") end
         local page=MerchantFrame.page or 1
         for i=1,MERCHANT_ITEMS_PER_PAGE or 10 do
             if MerchantFrame.selectedTab==2 then linked("MerchantItem"..i.."ItemButton",GetBuybackItemLink,i,nil,"SetBuybackItem")
@@ -244,6 +255,7 @@ local function refreshOther()
         linked("OpenMailPackageButton",GetInboxItemLink,OpenMailFrame.openMailID or 1,nil,"SetInboxItem")
     end
     if visible("InboxFrame") then
+        preload(GetInboxItemLink,GetInboxNumItems(),"SetInboxItem")
         for i=1,INBOXITEMS_TO_DISPLAY or 7 do
             local button=getglobal("MailItem"..i.."Button")
             if button then linked(button:GetName(),GetInboxItemLink,button.index or ((InboxFrame.pageNum or 1)-1)*(INBOXITEMS_TO_DISPLAY or 7)+i,nil,"SetInboxItem") end
@@ -256,6 +268,9 @@ local function refreshOther()
         end
     end
     if visible("AuctionFrame") then
+        for _,kind in ipairs({"list","bidder","owner"}) do
+            preload(GetAuctionItemLink,GetNumAuctionItems(kind),"SetAuctionItem",kind)
+        end
         for _,v in ipairs({{"Browse","list",NUM_BROWSE_TO_DISPLAY or 8},{"Bid","bidder",NUM_BIDS_TO_DISPLAY or 8},{"Auctions","owner",NUM_AUCTIONS_TO_DISPLAY or 8}}) do
             local scroll=getglobal(v[1].."ScrollFrame")
             local offset=scroll and FauxScrollFrame_GetOffset(scroll) or 0
@@ -265,12 +280,15 @@ local function refreshOther()
     end
     refreshMerchant()
     if visible("LootFrame") then
+        preload(GetLootSlotLink,GetNumLootItems(),"SetLootItem")
         for i=1,LOOTFRAME_NUMBUTTONS or 4 do
             local button=getglobal("LootButton"..i)
             if button then linked(button:GetName(),GetLootSlotLink,button.slot or ((LootFrame.page or 1)-1)*(LOOTFRAME_NUMBUTTONS or 4)+i,nil,"SetLootItem") end
         end
     end
     if visible("QuestFrame") then
+        if GetNumQuestRewards then preload(GetQuestItemLink,GetNumQuestRewards(),"SetQuestItem","reward") end
+        if GetNumQuestChoices then preload(GetQuestItemLink,GetNumQuestChoices(),"SetQuestItem","choice") end
         for i=1,6 do
             local button=getglobal("QuestInfoItem"..i)
             if button and button.type then linked(button:GetName(),GetQuestItemLink,button.type,button:GetID(),"SetQuestItem") end
@@ -426,6 +444,22 @@ local function refresh()
         for bag,slots in pairs(OneBag.frame.bags) do
             if type(bag)=="number" and bag>=0 and bag<=4 then
                 for slot=1,GetContainerNumSlots(bag) do paint(slots[slot],bag,slot) end
+            end
+        end
+    end
+    for bag=0,4 do
+        for slot=1,GetContainerNumSlots(bag) do
+            local link=GetContainerItemLink(bag,slot)
+            if link then comparison(bag..":"..slot,bag,slot,link) end
+        end
+    end
+    if visible("BankFrame") then
+        for bag=-1,10 do
+            if bag==-1 or bag>=5 then
+                for slot=1,GetContainerNumSlots(bag) do
+                    local link=GetContainerItemLink(bag,slot)
+                    if link then comparison(bag..":"..slot,bag,slot,link) end
+                end
             end
         end
     end
