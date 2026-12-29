@@ -897,8 +897,8 @@ function ChatBar_UpdateButtons()
 			local down = getglobal(button:GetName().."DownTex_Spec");
 			if ChatBar_ChatTypes[i].type == "ROLL" then
 				button.Text:SetText("");
-				up:SetTexture("Interface\\CharacterCreate\\UI-CharacterCreate-Dice");
-				down:SetTexture("Interface\\CharacterCreate\\UI-CharacterCreate-Dice");
+				up:SetTexture("Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Dice");
+				down:SetTexture("Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Dice");
 				up:SetTexCoord(0,1,0,0.5);
 				down:SetTexCoord(0,1,0.5,1);
 				up:ClearAllPoints();
