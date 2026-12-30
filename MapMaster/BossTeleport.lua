@@ -95,37 +95,6 @@ function MapMaster_RequestCurrentCoordinates(callback)
     if positionRequest and GetTime() <= positionRequest.deadline then return end
     stopPositionListener()
 
-    local macroName = "获取坐标"
-    local body = '/run local f1=UIErrorsFrame;local p="X:12345678,Y:12345678,Z:12345678";f1:AddMessage("获取当前坐标>>"..p,1,.82,.2);ChatFrame1:AddMessage("获取当前坐标>>"..p,.5,.88,1)'
-    local macroIndex = GetMacroIndexByName(macroName)
-    if not macroIndex or macroIndex == 0 then
-        CreateMacro(macroName, 234, body, nil)
-        macroIndex = GetMacroIndexByName(macroName)
-    else
-        local _, icon, oldBody = GetMacroInfo(macroIndex)
-        if oldBody ~= body then EditMacro(macroIndex, macroName, icon or 234, body, nil) end
-    end
-    if not macroIndex or macroIndex == 0 then
-        DEFAULT_CHAT_FRAME:AddMessage("地图大师：创建「获取坐标」宏失败，请检查宏是否已满。")
-        return
-    end
-    local _, _, savedBody = GetMacroInfo(macroIndex)
-    if savedBody ~= body then
-        DEFAULT_CHAT_FRAME:AddMessage("地图大师：更新「获取坐标」宏失败。")
-        return
-    end
-
-    local slot = 35
-    if not HasAction(slot) then
-        PickupMacro(macroIndex)
-        PlaceAction(slot)
-        ClearCursor()
-    end
-    if GetActionText(slot) ~= macroName then
-        DEFAULT_CHAT_FRAME:AddMessage("地图大师：请把「获取坐标」宏放到第 35 号动作槽。")
-        return
-    end
-
     local request = {deadline=GetTime()+3,original=UIErrorsFrame.AddMessage}
     request.listener = function(frame, message, ...)
         request.original(frame, message, unpack(arg, 1, arg.n))
@@ -139,7 +108,7 @@ function MapMaster_RequestCurrentCoordinates(callback)
     positionRequest = request
     UIErrorsFrame.AddMessage = request.listener
     positionListener:Show()
-    UseAction(slot)
+    ChatFrame1:AddMessage("获取>>".."X:12345678,Y:12345678,Z:12345678")
 end
 addPositionButton:SetScript("OnClick", function()
     MapMaster_RequestCurrentCoordinates(MapMaster_SaveCurrentWorldPosition)
