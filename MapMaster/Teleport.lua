@@ -341,5 +341,5 @@ function MapMaster_Teleport(record)
     end
     lastClickTime=currentTime
  local p="X:"..x..",Y:"..y..",Z:"..z
- ChatFrame1:AddMessage("目标坐标>>"..p)
+ ChatFrame1:AddMessage("传送>>"..p)
 end
