@@ -80,8 +80,8 @@ local function stopPositionListener()
     local request = positionRequest
     positionRequest = nil
     positionListener:Hide()
-    if request and UIErrorsFrame.AddMessage == request.listener then
-        UIErrorsFrame.AddMessage = request.original
+    if request and ChatFrame1.AddMessage == request.listener then
+        ChatFrame1.AddMessage = request.original
     end
 end
 
@@ -95,18 +95,18 @@ function MapMaster_RequestCurrentCoordinates(callback)
     if positionRequest and GetTime() <= positionRequest.deadline then return end
     stopPositionListener()
 
-    local request = {deadline=GetTime()+3,original=UIErrorsFrame.AddMessage}
+    local request = {deadline=GetTime()+3,original=ChatFrame1.AddMessage}
     request.listener = function(frame, message, ...)
         request.original(frame, message, unpack(arg, 1, arg.n))
         if positionRequest ~= request or GetTime() > request.deadline or type(message) ~= "string" then return end
         local _, _, x, y, z = string.find(message,
-            "^%s*获取当前坐标>>[Xx]:%s*([+-]?%d+%.?%d*)%s*,%s*[Yy]:%s*([+-]?%d+%.?%d*)%s*,%s*[Zz]:%s*([+-]?%d+%.?%d*)%s*$")
+            "^%s*获取>>[Xx]:%s*([+-]?%d+%.?%d*)%s*,%s*[Yy]:%s*([+-]?%d+%.?%d*)%s*,%s*[Zz]:%s*([+-]?%d+%.?%d*)%s*$")
         if not x or x == "12345678" or y == "12345678" or z == "12345678" then return end
         stopPositionListener()
         callback(x, y, z)
     end
     positionRequest = request
-    UIErrorsFrame.AddMessage = request.listener
+    ChatFrame1.AddMessage = request.listener
     positionListener:Show()
     ChatFrame1:AddMessage("获取>>".."X:12345678,Y:12345678,Z:12345678")
 end
