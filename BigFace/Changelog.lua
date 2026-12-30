@@ -18,6 +18,10 @@ function BigFaceChangelog_af()
 end
 
 BigFaceChangelog_ah();
+BigFaceChangelog_at("2026.12.30.01");
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:聊天框增强取消玩家所在地名显示及后台WHO查询。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>2:恢复玩家等级缓存机制，聊天消息即时显示。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>3:获取玩家最新等级后自动更新缓存。</P>";
 BigFaceChangelog_at("2026.12.29.02 更新如下传送坐标点");
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:西部荒野（16个坐标点）</P>";
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>2:暮色森林（14个坐标点）</P>";
