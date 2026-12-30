@@ -127,7 +127,7 @@ function solColorChatNicks_OnLoad()
 		this:RegisterEvent("CHAT_MSG_RAID_LEADER");
 		this:RegisterEvent("UNIT_FOCUS");
 		this:RegisterEvent("PLAYER_TARGET_CHANGED");
-		if ChatMODSettings.SCCN_disablewhocheck == 1 then this:RegisterEvent("WHO_LIST_UPDATE") end;
+		this:RegisterEvent("WHO_LIST_UPDATE");
 		this:RegisterEvent("CHAT_MSG_SYSTEM");
 		table.insert(UISpecialFrames, "SCCNConfigForm")
 	--聊天框初始默认位置
@@ -235,9 +235,9 @@ function solColorChatNicks_OnEvent(event)
 	SCCN_BG_AutoMap();
  elseif event == "UNIT_FOCUS" or event == "PLAYER_TARGET_CHANGED" then
 		solColorChatNicks_InsertTarget();
- elseif event == "WHO_LIST_UPDATE" and ChatMODSettings.SCCN_disablewhocheck == 1 then
+ elseif event == "WHO_LIST_UPDATE" then
 		solColorChatNicks_InsertWhoList();
- elseif event == "CHAT_MSG_SYSTEM" and ChatMODSettings.SCCN_disablewhocheck == 1 then
+ elseif event == "CHAT_MSG_SYSTEM" then
 		solColorChatNicks_InsertWhoText(arg1);
  end
 end
@@ -334,7 +334,6 @@ function SCCNnofade()
 end
 
 function solColorChatNicks_ChatFrame_OnEvent(event)
-        if event=="CHAT_MSG_SYSTEM" and ChatMOD_HandleWhoSystem and ChatMOD_HandleWhoSystem(arg1) then return end
 		if( not this.ORG_AddMessage ) then
 			this.ORG_AddMessage = this.AddMessage
 			this.AddMessage = S_AddMessage
@@ -444,7 +443,8 @@ ChatFrameEditBox:SetScript("OnTabPressed",function()
  ChatMOD_CycleChatChannel()
 end)
 
-local function ChatMOD_AppendSenderLevel(text,sender,level,zone,classname)
+local ChatMOD_PlayerCache={}
+local function ChatMOD_AppendSenderLevel(text,sender,level,classname)
  if not text or not sender then return text end
  level=tonumber(level)
  local classColor
@@ -453,10 +453,6 @@ local function ChatMOD_AppendSenderLevel(text,sender,level,zone,classname)
   if c>0 then classColor=solColorChatNicks_GetClassColor(c) end
  end
  local suffix=""
- if SCCN_SHOWLEVEL==1 and zone and zone~="" then
-  local color=zone==GetZoneText() and "|cff00ff00" or "|cffffffff"
-  suffix=color.."("..zone..")|r"
- end
  if SCCN_SHOWLEVEL==1 and level and level>=1 and level<60 then suffix=suffix..":"..level end
  if suffix=="" and not classColor then return text end
  local pos=1
@@ -476,77 +472,21 @@ local function ChatMOD_AppendSenderLevel(text,sender,level,zone,classname)
  end
 end
 
-local ChatMOD_WhoQueue={}
-local ChatMOD_WhoActive
-local ChatMOD_WhoNext=0
-local ChatMOD_WhoFrame=CreateFrame("Frame")
-local function ChatMOD_OutputMessage(m,level,zone,classname)
- local text=ChatMOD_AppendSenderLevel(m.text,m.sender,level,zone,classname)
+local function ChatMOD_OutputMessage(m,level,classname)
+ local text=ChatMOD_AppendSenderLevel(m.text,m.sender,level,classname)
  if m.timestamp then
   text="|CFF33CCFF|Hezc:"..UnlinkMessage(text).."|h["..m.timestamp.."]|h |r"..text
  end
  m.frame:ORG_AddMessage(text,m.r,m.g,m.b,m.id)
 end
-local function ChatMOD_FinishWho(level,zone,classname)
- local m=ChatMOD_WhoActive
- ChatMOD_WhoActive=nil
- if m then ChatMOD_OutputMessage(m,level,zone,classname) end
+local function ChatMOD_CachePlayer(name,level,class)
+ level=tonumber(level)
+ if not name or name=="" or not level or level<1 or level>60 then return end
+ local key=ChatMOD_prepName(name)
+ local old=ChatMOD_PlayerCache[key]
+ ChatMOD_PlayerCache[key]={level=level,classname=class or (old and old.classname)}
 end
-local ChatMOD_LastWhoLine,ChatMOD_LastWhoTime
-local ChatMOD_WhoSummaryUntil=0
-local ChatMOD_NativeSendWho=SendWho
--- Manual WHO requests take precedence over the background request.
-if type(ChatMOD_NativeSendWho)=="function" then
- SendWho=function(query)
-  if ChatMOD_WhoActive then ChatMOD_FinishWho() end
-  ChatMOD_WhoSummaryUntil=0
-  ChatMOD_LastWhoLine=nil
-  ChatMOD_WhoNext=GetTime()+5
-  return ChatMOD_NativeSendWho(query)
- end
-end
-function ChatMOD_HandleWhoSystem(line)
- if type(line)~="string" then return false end
- local now=GetTime()
- if line==ChatMOD_LastWhoLine and ChatMOD_LastWhoTime==now then return true end
- local plain=string.gsub(line,"|c%x%x%x%x%x%x%x%x","")
- plain=string.gsub(plain,"|r","")
- plain=string.gsub(plain,"|H[^|]+|h(.-)|h","%1")
- if ChatMOD_WhoActive then
-  local _,_,name,level,details,zone=string.find(plain,"^%[(.-)%]:%s*等级%s*(%d+)%s+(.+)%s+%-%s+(.+)$")
-  if not name then _,_,name,level,details,zone=string.find(plain,"^%[(.-)%]:%s*Level%s*(%d+)%s+(.+)%s+%-%s+(.+)$") end
-  if name and ChatMOD_prepName(name)==ChatMOD_prepName(ChatMOD_WhoActive.sender) then
-   details=string.gsub(details,"%s*<[^>]*>%s*$","")
-   local _,_,classname=string.find(details,"(%S+)%s*$")
-   ChatMOD_LastWhoLine=line
-   ChatMOD_LastWhoTime=now
-   ChatMOD_WhoSummaryUntil=now+2
-   ChatMOD_FinishWho(tonumber(level),zone,classname)
-   return true
-  end
- end
- if now<=ChatMOD_WhoSummaryUntil and (string.find(plain,"^共计%s*%d+%s*个玩家[。%.]?$") or string.find(plain,"^%d+%s+players? total[%.]?$")) then
-  ChatMOD_LastWhoLine=line
-  ChatMOD_LastWhoTime=now
-  return true
- end
- return false
-end
-ChatMOD_WhoFrame:SetScript("OnUpdate",function()
- local now=GetTime()
- if ChatMOD_WhoActive and now>=ChatMOD_WhoActive.deadline then ChatMOD_FinishWho() end
- while ChatMOD_WhoQueue[1] and now>=ChatMOD_WhoQueue[1].deadline do
-  ChatMOD_OutputMessage(table.remove(ChatMOD_WhoQueue,1))
- end
- if not ChatMOD_WhoActive and ChatMOD_WhoQueue[1] and now>=ChatMOD_WhoNext then
-  ChatMOD_WhoActive=table.remove(ChatMOD_WhoQueue,1)
-  ChatMOD_WhoNext=now+5
-  SetWhoToUI(0)
-  ChatMOD_NativeSendWho('n-"'..ChatMOD_WhoActive.sender..'"')
- end
- if not ChatMOD_WhoActive and not ChatMOD_WhoQueue[1] then this:Hide() end
-end)
-ChatMOD_WhoFrame:Hide()
+
 
 function S_AddMessage(this,text,r,g,b,id)
 	
@@ -696,19 +636,17 @@ function S_AddMessage(this,text,r,g,b,id)
 		end
 		this.solColorChatNicks_Name = nil;
 		if text and arg2 and ChatMOD_NameEvents[event] and (SCCN_SHOWLEVEL==1 or ChatMODSettings.SCCN_colornicks==1) then
-            local m={frame=this,text=text,sender=arg2,r=r,g=g,b=b,id=id,deadline=GetTime()+15}
+            local m={frame=this,text=text,sender=arg2,r=r,g=g,b=b,id=id}
             if ChatMODSettings.SCCN_timestamp==1 then
                 local hour,minute=GetGameTime()
                 m.timestamp=format("%02d:%02d",hour,minute)
             end
             if arg2==UnitName("player") then
                 local _,classname=UnitClass("player")
-                ChatMOD_OutputMessage(m,UnitLevel("player"),GetZoneText(),classname)
-            elseif type(SendWho)=="function" and type(SetWhoToUI)=="function" and not string.find(arg2,'["%c]') then
-                table.insert(ChatMOD_WhoQueue,m)
-                ChatMOD_WhoFrame:Show()
+                ChatMOD_OutputMessage(m,UnitLevel("player"),classname)
             else
-                ChatMOD_OutputMessage(m)
+                local cached=ChatMOD_PlayerCache[ChatMOD_prepName(arg2)]
+                ChatMOD_OutputMessage(m,cached and cached.level,cached and cached.classname)
             end
             return
         end
@@ -992,14 +930,46 @@ function solColorChatNicks_GetColorFor(name)
  return ""
 end
 
--- Retain legacy entry points without collecting or saving player records.
-function solColorChatNicks_InsertFriends() end
-function solColorChatNicks_InsertGuildMembers() end
+-- Passive session cache; no active WHO or zone storage.
+function solColorChatNicks_InsertFriends()
+ for i=1,GetNumFriends() do
+  local name,level,class=GetFriendInfo(i)
+  ChatMOD_CachePlayer(name,level,class)
+ end
+end
+function solColorChatNicks_InsertGuildMembers()
+ for i=1,GetNumGuildMembers() do
+  local name,_,_,level,class=GetGuildRosterInfo(i)
+  ChatMOD_CachePlayer(name,level,class)
+ end
+end
 function solColorChatNicks_InsertRaidMembers() end
 function solColorChatNicks_InsertPartyMembers() end
-function solColorChatNicks_InsertTarget() end
-function solColorChatNicks_InsertWhoList() end
-function solColorChatNicks_InsertWhoText(arg) end
+function solColorChatNicks_InsertTarget()
+ if UnitIsPlayer("target") then
+  local _,class=UnitClass("target")
+  ChatMOD_CachePlayer(UnitName("target"),UnitLevel("target"),class)
+ end
+end
+function solColorChatNicks_InsertWhoList()
+ for i=1,GetNumWhoResults() do
+  local name,_,level,_,class=GetWhoInfo(i)
+  ChatMOD_CachePlayer(name,level,class)
+ end
+end
+function solColorChatNicks_InsertWhoText(arg)
+ if type(arg)~="string" then return end
+ local plain=string.gsub(arg,"|c%x%x%x%x%x%x%x%x","")
+ plain=string.gsub(plain,"|r","")
+ plain=string.gsub(plain,"|H[^|]+|h(.-)|h","%1")
+ local _,_,name,level,details=string.find(plain,"^%[(.-)%]:%s*等级%s*(%d+)%s+(.+)%s+%-%s+.+$")
+ if not name then _,_,name,level,details=string.find(plain,"^%[(.-)%]:%s*Level%s*(%d+)%s+(.+)%s+%-%s+.+$") end
+ if name then
+  details=string.gsub(details,"%s*<[^>]*>%s*$","")
+  local _,_,class=string.find(details,"(%S+)%s*$")
+  ChatMOD_CachePlayer(name,level,class)
+ end
+end
 
 -------------------------------------------------
 -- CONVERTER / GET FROM ARRAY   FUNCTIONS
@@ -1242,7 +1212,7 @@ function SCCN_ApplyOption(cmd)
 		else
 			ChatMODSettings.SCCN_disablewhocheck = 1;
 			SCCN_write("Disable Who Check:".."|cff00ff00".." ON");
-			this:UnregisterEvent("WHO_LIST_UPDATE")
+			this:RegisterEvent("WHO_LIST_UPDATE")
 		end		
 	elseif( cmd == "highlight" ) then
 		if(ChatMODSettings.SCCN_Highlight == 1) then
