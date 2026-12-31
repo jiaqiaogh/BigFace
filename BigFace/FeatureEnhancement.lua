@@ -3484,18 +3484,8 @@ function BigFace_ClassColorEnabled()
     if value~=nil then return value==1 or value==true end
     return enabled
 end
-local lastRosterRequest
-local function requestRoster()
-    if not IsInGuild() then return end
-    local now=GetTime()
-    if not lastRosterRequest or now-lastRosterRequest>=30 then
-        lastRosterRequest=now
-        GuildRoster()
-    end
-end
 function BigFace_GetPlayerClassColor(name)
     if not BigFace_ClassColorEnabled() or not name or name=="" then return nil end
-    requestRoster()
     local key=string.lower(name)
     local function match(n) return n and string.lower(n)==key end
     local function unitColor(unit)
@@ -3698,7 +3688,7 @@ watcher:RegisterEvent("PLAYER_LOGIN")
 watcher:SetScript("OnEvent",function()
     if event=="PLAYER_LOGIN" then
         enabled=BigFace_ClassColorEnabled()
-        if enabled then requestRoster() end
+        if enabled and IsInGuild() then GuildRoster() end
     end
     installHooks()
     refreshAll()
