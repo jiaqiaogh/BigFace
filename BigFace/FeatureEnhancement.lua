@@ -3515,6 +3515,44 @@ function BigFace_GetPlayerClassColor(name)
         if match(n) then color=classColor(class) if color then return colorCode(color) end end
     end
 end
+-- Read only existing roster data; never issue a WHO request.
+function BigFace_GetPlayerZone(name)
+    if not enabled or not name or name=="" then return nil end
+    local key=string.lower(name)
+    local function match(n,zone) return n and string.lower(n)==key and zone and zone~="" and zone end
+    local zone
+    if match(UnitName("player"),GetRealZoneText()) then
+        zone=GetRealZoneText()
+    end
+    if not zone then
+        for i=1,GetNumRaidMembers() do
+            local n,_,_,_,_,_,area,online=GetRaidRosterInfo(i)
+            if online and match(n,area) then zone=area break end
+        end
+    end
+    if not zone then
+        for i=1,GetNumGuildMembers() do
+            local n,_,_,_,_,area,_,_,online=GetGuildRosterInfo(i)
+            if online and match(n,area) then zone=area break end
+        end
+    end
+    if not zone then
+        for i=1,GetNumFriends() do
+            local n,_,_,area,online=GetFriendInfo(i)
+            if online and match(n,area) then zone=area break end
+        end
+    end
+    if not zone then
+        for i=1,GetNumWhoResults() do
+            local n,_,_,_,_,area=GetWhoInfo(i)
+            if match(n,area) then zone=area break end
+        end
+    end
+    if zone then
+        local r,g,b=zoneColor(zone)
+        return zone,colorCode({r=r,g=g,b=b})
+    end
+end
 local function refreshFriends()
     if not enabled or not FriendsListFrame or not FriendsListFrame:IsVisible() then return end
     for i=1,FRIENDS_TO_DISPLAY or 10 do

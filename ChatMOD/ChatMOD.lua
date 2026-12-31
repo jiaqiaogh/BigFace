@@ -437,6 +437,10 @@ local function ChatMOD_AppendSenderLevel(text,sender,level,classname)
   classColor=BigFace_GetPlayerClassColor(sender)
  end
  local suffix=""
+ if BigFace_GetPlayerZone then
+  local zone,zoneCode=BigFace_GetPlayerZone(sender)
+  if zone and zoneCode then suffix="("..zoneCode..zone.."|r)" end
+ end
  if SCCN_SHOWLEVEL==1 and level and level>=1 and level<60 then suffix=suffix..":"..level end
  if suffix=="" and not classColor then return text end
  local pos=1
