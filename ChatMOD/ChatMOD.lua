@@ -9,7 +9,7 @@ SCCN_PURGEWEEKS = 4;
 	if( not ChatMODSettings.SCCN_mousescroll ) then ChatMODSettings.SCCN_mousescroll   = 1; end;
 	if( not ChatMODSettings.SCCN_hidechanname ) then ChatMODSettings.SCCN_hidechanname = 0; end;
 	if( not ChatMODSettings.SCCN_shortchanname ) then ChatMODSettings.SCCN_shortchanname = 1; end;
-	if( not ChatMODSettings.SCCN_colornicks ) then ChatMODSettings.SCCN_colornicks   = 1; end;
+
 	if( not ChatMODSettings.SCCN_topeditbox ) then ChatMODSettings.SCCN_topeditbox   = 0; end;
 	if( not ChatMODSettings.SCCN_timestamp ) then ChatMODSettings.SCCN_timestamp     = 1; end;
 	if( not ChatMODSettings.SCCN_hyperlinker )  then ChatMODSettings.SCCN_hyperlinker = 1; end;
@@ -82,18 +82,6 @@ SCCN_PURGEWEEKS = 4;
 	SCCN_EntrysConverted = 0;
 	SCCN_INVITEFOUND = nil;
 	
--- because RAID_CLASS_COLORS is not working always as intended (dont figured out why exactly) I using this.
-	local SCCN_RAID_COLORS = {
-		HUNTER = "|cffABD473",
-		WARLOCK = "|cff9482C9",
-		PRIEST = "|cffFFFFFF",
-		PALADIN = "|cffF58CBA",
-		MAGE = "|cff69CCFF",
-		ROGUE = "|cffFFF569",
-		DRUID = "|cffFF7D0A",
-		SHAMAN = "|cff2773FF",
-		WARRIOR = "|cffC79C6E",
-		DEFAULT = "|cffa0a0a0"};
 -- Some Colors
 	local COLOR = { 
 		RED     = "|cffff0000",
@@ -338,9 +326,6 @@ function solColorChatNicks_ChatFrame_OnEvent(event)
 			this.ORG_AddMessage = this.AddMessage
 			this.AddMessage = S_AddMessage
 		end;
-		if ChatMODSettings.SCCN_colornicks == 1 then 
-			this.solColorChatNicks_Name = arg2;
-		end
 		-- Strip channel name
 		if arg9 and event ~= nil and event ~= "CHAT_MSG_CHANNEL_NOTICE" then
 			local _, _, strippedChannelName = string.find(arg9, "(.-)%s.*");
@@ -448,9 +433,8 @@ local function ChatMOD_AppendSenderLevel(text,sender,level,classname)
  if not text or not sender then return text end
  level=tonumber(level)
  local classColor
- if ChatMODSettings.SCCN_colornicks==1 and SCCN_IGNORE_HNAMES[ChatMOD_prepName(sender)]~=1 and classname then
-  local c=solColorChatNicks_ClassToNum(classname)
-  if c>0 then classColor=solColorChatNicks_GetClassColor(c) end
+ if BigFace_GetPlayerClassColor and SCCN_IGNORE_HNAMES[ChatMOD_prepName(sender)]~=1 then
+  classColor=BigFace_GetPlayerClassColor(sender)
  end
  local suffix=""
  if SCCN_SHOWLEVEL==1 and level and level>=1 and level<60 then suffix=suffix..":"..level end
@@ -624,18 +608,7 @@ function S_AddMessage(this,text,r,g,b,id)
 		if SCCN_Custom_Highlighted == false then text = SCCN_CustomHighlightProcessor(text,ChatMODSettings.SCCN_Highlight_Text[2]); end;
 		if SCCN_Custom_Highlighted == false then text = SCCN_CustomHighlightProcessor(text,ChatMODSettings.SCCN_Highlight_Text[3]); end;
 			
-		-- color nick's
-		if this.solColorChatNicks_Name and string.len(this.solColorChatNicks_Name) > 2 and text ~= nil and arg2 ~= nil then
-			local outputName = this.solColorChatNicks_Name;
-			local temp = string.lower(this.solColorChatNicks_Name);
-			if SCCN_IGNORE_HNAMES[temp] ~= 1 then
-                if string.len(solColorChatNicks_GetColorFor(this.solColorChatNicks_Name)) > 3 then
-			       text = string.gsub(text, "(.-)"..this.solColorChatNicks_Name .. "([%]%s].*)", "%1|r"..solColorChatNicks_GetColorFor(this.solColorChatNicks_Name)..outputName.."|r%2", 1);
-				end;
-			end
-		end
-		this.solColorChatNicks_Name = nil;
-		if text and arg2 and ChatMOD_NameEvents[event] and (SCCN_SHOWLEVEL==1 or ChatMODSettings.SCCN_colornicks==1) then
+		if text and arg2 and ChatMOD_NameEvents[event] and (SCCN_SHOWLEVEL==1 or (BigFace_ClassColorEnabled and BigFace_ClassColorEnabled())) then
             local m={frame=this,text=text,sender=arg2,r=r,g=g,b=b,id=id}
             if ChatMODSettings.SCCN_timestamp==1 then
                 local hour,minute=GetGameTime()
@@ -910,8 +883,8 @@ end
 function SCCN_ForgottenChatNickName(Name)
 	if Name then
 		local FCcolor = solColorChatNicks_GetColorFor(Name);
-		if( FCcolor ~= nil ) then
-			return solColorChatNicks_GetColorFor(Name)..Name.."|r";
+		if FCcolor and FCcolor~="" then
+			return FCcolor..Name.."|r";
 		else
 			return Name;
 		end
@@ -923,11 +896,7 @@ end
 -------------------------------------------------
 -- Color management
 function solColorChatNicks_GetColorFor(name)
- if name==UnitName("player") then
-  local _,class=UnitClass("player")
-  return solColorChatNicks_GetClassColor(solColorChatNicks_ClassToNum(class))
- end
- return ""
+ return BigFace_GetPlayerClassColor and BigFace_GetPlayerClassColor(name) or ""
 end
 
 -- Passive session cache; no active WHO or zone storage.
@@ -974,56 +943,6 @@ end
 -------------------------------------------------
 -- CONVERTER / GET FROM ARRAY   FUNCTIONS
 -------------------------------------------------
-function solColorChatNicks_ClassToNum(class)
-	if(class == "WARLOCK" or class == SCCN_LOCAL_CLASS["WARLOCK"]) then
-		return 1;
-	elseif(class == "HUNTER" or class == SCCN_LOCAL_CLASS["HUNTER"]) then
-		return 2;
-	elseif(class == "PRIEST" or class == SCCN_LOCAL_CLASS["PRIEST"]) then
-		return 3;
-	elseif(class == "PALADIN" or class == SCCN_LOCAL_CLASS["PALADIN"]) then		
-		return 4;
-	elseif(class == "MAGE" or class == SCCN_LOCAL_CLASS["MAGE"]) then	
-		return 5;
-	elseif(class == "ROGUE" or class == SCCN_LOCAL_CLASS["ROGUE"]) then
-		return 6;
-	elseif(class == "DRUID" or class == SCCN_LOCAL_CLASS["DRUID"]) then
-		return 7;
-	elseif(class == "SHAMAN" or class == SCCN_LOCAL_CLASS["SHAMAN"]) then
-		return 8;
-	elseif(class == "WARRIOR" or class == SCCN_LOCAL_CLASS["WARRIOR"]) then
-		return 9;
-	end
-	return 0;
-end
-
-function solColorChatNicks_ClassNumToRGB(classnum)
-	if(classnum == 1) then return {r=100,g=0,b=112}
-	elseif(classnum == 2) then return {r=81,g=140,b=11}
-	elseif(classnum == 3) then return {r=1,g=1,b=1}
-	elseif(classnum == 4) then return {r=255,g=0,b=255}
-	elseif(classnum == 5) then return {r=0,g=180,b=240}
-	elseif(classnum == 6) then return {r=220,g=200,b=0}
-	elseif(classnum == 7) then return {r=240,g=136,b=0}
-	elseif(classnum == 8) then return {r=255,g=0,b=255}
-	elseif(classnum == 9) then return {r=147,g=112,b=67}
-	else return {r=0,g=0,b=0}; end
-end
-
-function solColorChatNicks_GetClassColor(class)
-	if(class == 1) 		then return SCCN_RAID_COLORS["WARLOCK"];
-	elseif(class == 2) 	then return SCCN_RAID_COLORS["HUNTER"];
-	elseif(class == 3) 	then return SCCN_RAID_COLORS["PRIEST"];
-	elseif(class == 4) 	then return SCCN_RAID_COLORS["PALADIN"];
-	elseif(class == 5) 	then return SCCN_RAID_COLORS["MAGE"];
-	elseif(class == 6) 	then return SCCN_RAID_COLORS["ROGUE"];
-	elseif(class == 7) 	then return SCCN_RAID_COLORS["DRUID"];
-	elseif(class == 8) 	then return SCCN_RAID_COLORS["SHAMAN"];
-	elseif(class == 9) 	then return SCCN_RAID_COLORS["WARRIOR"];
-	end
-	return SCCN_RAID_COLORS["DEFAULT"];
-end
-
 function SCCN_BG_AutoMap(event)
 	if( ChatMODSettings.SCCN_AutoBGMap == 1 ) then
 	local zone_text = GetZoneText()
@@ -1101,14 +1020,6 @@ function SCCN_ApplyOption(cmd)
 		else 
 			ChatMODSettings.SCCN_hidechanname = 0; 
 			SCCN_write(SCCN_CMDSTATUS[1].."|cffff0000".." OFF");
-		end;
-	elseif( cmd == "colornicks") then
-		if ChatMODSettings.SCCN_colornicks == 0 then 
-			ChatMODSettings.SCCN_colornicks = 1;
-			SCCN_write(SCCN_CMDSTATUS[2].."|cff00ff00".." ON");
-		else 
-			ChatMODSettings.SCCN_colornicks = 0; 
-			SCCN_write(SCCN_CMDSTATUS[2].."|cffff0000".." OFF");
 		end;
 	elseif( cmd == "mousescroll") then
 		if ChatMODSettings.SCCN_mousescroll == 0 then 
@@ -1281,7 +1192,8 @@ function SCCN_Config_OnLoad()
 	-- * Button Config auslesen und setzen
 	SCCN_Config_SetButtonState(ChatMODSettings.SCCN_hidechanname,1);
 	SCCN_Config_SetButtonState(ChatMODSettings.SCCN_shortchanname,7);
-	SCCN_Config_SetButtonState(ChatMODSettings.SCCN_colornicks,2);
+	SCCN_Config_SetButtonState(BigFace_ClassColorEnabled and BigFace_ClassColorEnabled(),2);
+	SCCN_CONF_CHK2:Disable();
 	SCCN_Config_SetButtonState(ChatMODSettings.SCCN_mousescroll,3);
 	SCCN_Config_SetButtonState(ChatMODSettings.SCCN_topeditbox,4);
 	SCCN_Config_SetButtonState(ChatMODSettings.SCCN_timestamp,5);

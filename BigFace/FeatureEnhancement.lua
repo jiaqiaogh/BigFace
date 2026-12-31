@@ -3469,7 +3469,6 @@ local function tint(font,r,g,b)
 end
 local function classColor(class)
     local token=classes[class] or class
-    if token=="SHAMAN" then return {r=0,g=112/255,b=222/255} end
     return token and RAID_CLASS_COLORS and RAID_CLASS_COLORS[token]
 end
 local function zoneColor(zone)
@@ -3478,6 +3477,43 @@ local function zoneColor(zone)
 end
 local function colorCode(color)
     return string.format("|cff%02x%02x%02x",math.floor(color.r*255+0.5),math.floor(color.g*255+0.5),math.floor(color.b*255+0.5))
+end
+-- Shared native class-color provider for optional consumers.
+function BigFace_ClassColorEnabled()
+    return enabled
+end
+function BigFace_GetPlayerClassColor(name)
+    if not enabled or not name or name=="" then return nil end
+    local key=string.lower(name)
+    local function match(n) return n and string.lower(n)==key end
+    local function unitColor(unit)
+        if UnitIsPlayer(unit) and match(UnitName(unit)) then
+            local localized,token=UnitClass(unit)
+            return classColor(token or localized)
+        end
+    end
+    local color=unitColor("player") or unitColor("target")
+    if color then return colorCode(color) end
+    for i=1,GetNumPartyMembers() do
+        color=unitColor("party"..i)
+        if color then return colorCode(color) end
+    end
+    for i=1,GetNumRaidMembers() do
+        local n,_,_,_,class,token=GetRaidRosterInfo(i)
+        if match(n) then color=classColor(token or class) if color then return colorCode(color) end end
+    end
+    for i=1,GetNumGuildMembers() do
+        local n,_,_,_,class=GetGuildRosterInfo(i)
+        if match(n) then color=classColor(class) if color then return colorCode(color) end end
+    end
+    for i=1,GetNumFriends() do
+        local n,_,class=GetFriendInfo(i)
+        if match(n) then color=classColor(class) if color then return colorCode(color) end end
+    end
+    for i=1,GetNumWhoResults() do
+        local n,_,_,_,class=GetWhoInfo(i)
+        if match(n) then color=classColor(class) if color then return colorCode(color) end end
+    end
 end
 local function refreshFriends()
     if not enabled or not FriendsListFrame or not FriendsListFrame:IsVisible() then return end

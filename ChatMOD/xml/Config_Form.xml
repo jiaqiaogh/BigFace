@@ -179,12 +179,12 @@
         </Layers>
         <Scripts>
 			<OnClick>
-				SCCN_ApplyOption('colornicks');
+				SCCN_Config_OnLoad();
 			</OnClick>
 			<OnEnter>
 				GameTooltip:SetOwner(this, "ANCHOR_RIGHT");
 				GameTooltip:AddLine("姓名着色");
-				GameTooltip:AddLine("按职业着色姓名", 0, .85, .85);
+				GameTooltip:AddLine("由大脸职业染色统一控制", 0, .85, .85);
 				GameTooltip:Show();
 			</OnEnter>
 			<OnLeave>
