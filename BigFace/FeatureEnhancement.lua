@@ -110,6 +110,29 @@ local function BigFace_CreateBuffQueryUI()
     addText("Missing", "未找到：nil；武器查询为 false。", -251, 15, 12, 1, 1, 1)
 end
 
+local function BigFace_AutoResetEnabled()
+    return BigFace_GetModVariable("ResetReload","AutoResetInstances")==1
+end
+
+local function BigFace_SetAutoResetInstances(value)
+    BigFace_SetModVariable("ResetReload","AutoResetInstances",value)
+    if BigFace_InfoBar_RefreshReset then BigFace_InfoBar_RefreshReset() end
+end
+
+local function BigFace_InitAutoResetInstances()
+    local wasInInstance
+    local watcher=CreateFrame("Frame")
+    watcher:RegisterEvent("PLAYER_ENTERING_WORLD")
+    watcher:SetScript("OnEvent",function()
+        if not IsInInstance then return end
+        local inside=IsInInstance()
+        inside=inside==true or inside==1
+        local leaving=wasInInstance and not inside
+        wasInInstance=inside
+        if leaving and BigFace_AutoResetEnabled() then ResetInstances() end
+    end)
+end
+
 function BigFace_InitFeatureEnhancement()
 ModManagement_RegisterMod("RightClickEnhance", "Interface\\Icons\\INV_Misc_Coin_01", "右键增强", "", nil)
 ModManagement_RegisterCheckBox("RightClickEnhance", "邮件", nil, "Mail", 1, nil)
@@ -119,6 +142,8 @@ ModManagement_RegisterMod("BuffQuery", "Interface\\Icons\\Spell_Holy_MagicalSent
 ModManagement_RegisterMod("ResetReload", "Interface\\Icons\\INV_Misc_Gear_01", "重置重载", "", nil)
 ModManagement_RegisterButton("ResetReload", "重载界面", function() ReloadUI() end)
 ModManagement_RegisterButton("ResetReload", "副本重置", function() ResetInstances() end)
+ModManagement_RegisterCheckBox("ResetReload","自动重置副本",nil,"AutoResetInstances",0,BigFace_SetAutoResetInstances)
+BigFace_InitAutoResetInstances()
 BigFace_InitResetReload()
 end
 
@@ -3815,7 +3840,17 @@ local actions={
     ["耐久"]=function() ToggleCharacter("PaperDollFrame") end,
     ["好友"]=function() ToggleFriendsFrame(1) end,
     ["背包"]=function() ToggleBackpack() end,
-    ["副本重置"]=function() ResetInstances() end,
+    ["副本重置"]=function()
+        BigFace_SetAutoResetInstances(BigFace_AutoResetEnabled() and 0 or 1)
+        if ModManagementFrame and ModManagementFrame:IsVisible() then
+            for i=1,20 do
+                local check=getglobal("ModOptionCheckButton"..i)
+                if check and check:IsShown() and check.mod=="ResetReload" and check.variable=="AutoResetInstances" then
+                    check:SetChecked(BigFace_AutoResetEnabled() and 1 or 0)
+                end
+            end
+        end
+    end,
     ["自动交接任务"]=function()
         local mode=BigFace_GetModVariable("任务相关","AutoQuest") or 0
         BigFace_SetAutoQuestMode(math.mod(mode+1,3))
@@ -3862,7 +3897,9 @@ local function tooltip(name,title,description)
     item.frame:SetScript("OnLeave",function() GameTooltip:Hide() end)
 end
 local questModes={[0]="关闭",[1]="单个任务",[2]="全部任务"}
-tooltip("副本重置","副本重置",function() return "点击重置副本" end)
+tooltip("副本重置","自动重置副本",function()
+    return "当前:"..(BigFace_AutoResetEnabled() and "开启" or "关闭").."，点击切换"
+end)
 tooltip("自动交接任务","自动交接任务",function()
     return "当前:"..(questModes[BigFace_GetModVariable("任务相关","AutoQuest")] or "关闭")
 end)
@@ -3905,8 +3942,13 @@ function BigFace_InfoBar_RefreshQuest()
     set("任务通告",(announce and "|cffffff00" or "|cff00ff66").."通:"..(announce and "开" or "关").."|r")
     layout()
 end
+function BigFace_InfoBar_RefreshReset()
+    local enabled=BigFace_AutoResetEnabled()
+    set("副本重置",(enabled and "|cff00ff00" or "|cffff0066").."重置副本:"..(enabled and "开" or "关").."|r")
+    layout()
+end
 local function refresh()
-    set("副本重置","|cffff0066副本重置|r")
+    BigFace_InfoBar_RefreshReset()
     BigFace_InfoBar_RefreshQuest()
     set("耐久","耐久 "..durability())
     set("FPS",math.floor(GetFramerate()+0.5).." FPS")
