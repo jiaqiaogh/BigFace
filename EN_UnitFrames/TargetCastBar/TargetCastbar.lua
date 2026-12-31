@@ -130,6 +130,7 @@ f:SetScript("OnEvent", function()
 end)
 
 function EUF_SimulateTargetCast()
+ SetCVar("CombatDamage", "1")
  if not UnitExists("target") then return end
  local now=GetTime()
  simulatedCast={spell="寒冰箭",icon="Interface\\Icons\\Spell_frost_frostbolt02",timeStart=now,timeEnd=now+3}
