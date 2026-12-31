@@ -62,7 +62,7 @@ listFrame:SetPoint("BOTTOM", BossTeleportFrame, "BOTTOM", 0, 5)
 listFrame:SetWidth(180)
 
 -- ========== 重置副本按钮 ==========
-local button1 = aNewButton2("刷新按钮", frame1, 60, 16, "TOPLEFT", frame1, "TOPLEFT", 5, -5, "重置副本", "重置副本", 0.2, 0.8, 0.2, 0.8)
+local button1 = aNewButton2("刷新按钮", frame1, 16, 16, "TOPLEFT", frame1, "TOPLEFT", 5, -5, "R", "重置副本", 0.2, 0.8, 0.2, 0.8)
 button1:SetScript("OnClick", function()
     ResetInstances()
 end)
