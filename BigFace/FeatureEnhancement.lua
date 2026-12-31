@@ -3898,7 +3898,7 @@ local function tooltip(name,title,description)
 end
 local questModes={[0]="关闭",[1]="单个任务",[2]="全部任务"}
 tooltip("副本重置","自动重置副本",function()
-    return "当前:"..(BigFace_AutoResetEnabled() and "开启" or "关闭").."，点击切换"
+    return "当前:"..(BigFace_AutoResetEnabled() and "开启" or "关闭")
 end)
 tooltip("自动交接任务","自动交接任务",function()
     return "当前:"..(questModes[BigFace_GetModVariable("任务相关","AutoQuest")] or "关闭")
