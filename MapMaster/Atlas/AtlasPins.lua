@@ -134,6 +134,7 @@ local function setup()
   MapMaster_RequestCurrentCoordinates(function(x,y,z)
    if editorSession~=session or not editor:IsVisible() then return end
    fields[2]:SetText(x) fields[3]:SetText(y) fields[4]:SetText(z)
+   AtlasPinSave:Click()
   end)
  end)
  MapMaster_CreateExistingCoordinatePicker(editor,fields,'AtlasPinExisting',function() return 'atlas',key end)
