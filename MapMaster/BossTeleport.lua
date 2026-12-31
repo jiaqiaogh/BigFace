@@ -359,15 +359,27 @@ BossTeleportFrame:RegisterEvent("ZONE_CHANGED_INDOORS")
 BossTeleportFrame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 BossTeleportFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 local visibilityRestored=false
+local lastAutoInstanceZone
 BossTeleportFrame:SetScript(
 "OnEvent", function()
     if event=="PLAYER_ENTERING_WORLD" and not visibilityRestored then
         visibilityRestored=true
         if MapMasterDB.TeleportListShown then frame1:Show() else frame1:Hide() end
     end
-    if BossTeleportFrame:IsVisible() then
-        SimpleDelay( UpdateBossList )
-    end
+    SimpleDelay(function()
+        if BossTeleportFrame:IsVisible() then UpdateBossList() end
+        local zone=(Atlas_GetFixedZoneText and Atlas_GetFixedZoneText()) or GetRealZoneText()
+        if not zone or zone=="" then return end
+        if zone==lastAutoInstanceZone then return end
+        lastAutoInstanceZone=zone
+        if not MapMasterDB.DefaultInstancePoint or not MapMasterDB.DefaultInstancePoint[zone] then return end
+        for _,record in ipairs(MapMaster_ListCurrent()) do
+            if isSelected(record) then
+                OnBossClick(record)
+                break
+            end
+        end
+    end)
 end)
 
 -- 初始化：等待保存变量加载后恢复上次开关状态。
