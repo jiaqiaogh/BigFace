@@ -258,10 +258,20 @@ local function GetButton()
         btn.text = text
         btn:SetScript("OnEnter", function()
             paintRow(btn,true)
+            if btn.record then
+                GameTooltip:SetOwner(btn, "ANCHOR_LEFT")
+                GameTooltip:SetText(btn.record[1] or "")
+                GameTooltip:AddLine("左键: 传送至此",1,1,1)
+                if selectionZone(btn.record) then
+                    GameTooltip:AddLine("右键: 进入副本自动传送到此处",1,1,1)
+                end
+                GameTooltip:Show()
+            end
             if AtlasPins_HighlightRecords then AtlasPins_HighlightRecords({btn.record}) end
         end)
         btn:SetScript( "OnLeave", function()
             paintRow(btn,false)
+            GameTooltip:Hide()
             if AtlasPins_HighlightRecords then AtlasPins_HighlightRecords(nil) end
         end)
     end
