@@ -446,9 +446,19 @@ local function ChatMOD_AppendSenderLevel(text,sender,level,classname)
  local pos=1
  while true do
   local first,last,name,display=string.find(text,"|Hplayer:([^|]+)|h(.-)|h",pos)
-  if not first then return text end
-  if name==sender or string.sub(name,1,string.len(sender)+1)==sender..":" then
-   local a,b=string.find(display,sender,1,true)
+  if not first then
+   -- Some chat formats expose a plain bracketed sender rather than a player link.
+   local a,b=string.find(text,"["..sender.."]",1,true)
+   if a then
+    local tail=string.sub(text,b+1)
+    if string.find(tail,"^%s*:") or string.find(tail,"^%s*：") or string.find(tail,"^%s*说") then
+     return string.sub(text,1,a)..(classColor or "")..sender..(classColor and "|r" or "")..suffix..string.sub(text,b)
+    end
+   end
+   return text
+  end
+  if string.lower(name)==string.lower(sender) or string.lower(string.sub(name,1,string.len(sender)+1))==string.lower(sender)..":" then
+   local a,b=string.find(string.lower(display),string.lower(sender),1,true)
    if a then
     display=string.sub(display,1,a-1)..(classColor or "")..string.sub(display,a,b)..(classColor and "|r" or "")..suffix..string.sub(display,b+1)
     local _,headerEnd=string.find(text,"|h",first, true)
@@ -623,6 +633,10 @@ function S_AddMessage(this,text,r,g,b,id)
                 ChatMOD_OutputMessage(m,UnitLevel("player"),classname)
             else
                 local cached=ChatMOD_PlayerCache[ChatMOD_prepName(arg2)]
+                if not cached and event=="CHAT_MSG_GUILD" then
+                    solColorChatNicks_InsertGuildMembers()
+                    cached=ChatMOD_PlayerCache[ChatMOD_prepName(arg2)]
+                end
                 ChatMOD_OutputMessage(m,cached and cached.level,cached and cached.classname)
             end
             return

@@ -3480,10 +3480,22 @@ local function colorCode(color)
 end
 -- Shared native class-color provider for optional consumers.
 function BigFace_ClassColorEnabled()
+    local value=BigFace_GetModVariable("染色相关","ClassColor")
+    if value~=nil then return value==1 or value==true end
     return enabled
 end
+local lastRosterRequest
+local function requestRoster()
+    if not IsInGuild() then return end
+    local now=GetTime()
+    if not lastRosterRequest or now-lastRosterRequest>=30 then
+        lastRosterRequest=now
+        GuildRoster()
+    end
+end
 function BigFace_GetPlayerClassColor(name)
-    if not enabled or not name or name=="" then return nil end
+    if not BigFace_ClassColorEnabled() or not name or name=="" then return nil end
+    requestRoster()
     local key=string.lower(name)
     local function match(n) return n and string.lower(n)==key end
     local function unitColor(unit)
@@ -3517,7 +3529,7 @@ function BigFace_GetPlayerClassColor(name)
 end
 -- Read only existing roster data; never issue a WHO request.
 function BigFace_GetPlayerZone(name)
-    if not enabled or not name or name=="" then return nil end
+    if not BigFace_ClassColorEnabled() or not name or name=="" then return nil end
     local key=string.lower(name)
     local function match(n,zone) return n and string.lower(n)==key and zone and zone~="" and zone end
     local zone
@@ -3682,7 +3694,12 @@ local watcher=CreateFrame("Frame")
 watcher:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 watcher:RegisterEvent("ZONE_CHANGED")
 watcher:RegisterEvent("ADDON_LOADED")
+watcher:RegisterEvent("PLAYER_LOGIN")
 watcher:SetScript("OnEvent",function()
+    if event=="PLAYER_LOGIN" then
+        enabled=BigFace_ClassColorEnabled()
+        if enabled then requestRoster() end
+    end
     installHooks()
     refreshAll()
 end)
