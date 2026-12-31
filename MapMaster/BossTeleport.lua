@@ -208,6 +208,39 @@ local function OnBossClick(boss)
     MapMaster_Teleport(boss)
 end
 
+-- Saved single selection per instance; display only.
+local function selectionZone(record)
+    if not record or not record.zone or not MapMaster_AtlasData[record.zone] then return end
+    return (Atlas_GetFixedZoneText and Atlas_GetFixedZoneText()) or GetRealZoneText()
+end
+local function selectionKey(record)
+    return table.concat({record.zone,record[1],record[2],record[3],record[4]},"|")
+end
+local function isSelected(record)
+    local zone=selectionZone(record)
+    return zone and MapMasterDB.DefaultInstancePoint and MapMasterDB.DefaultInstancePoint[zone]==selectionKey(record)
+end
+local function paintRow(btn,hover)
+    if isSelected(btn.record) then
+        btn.bg:SetTexture(0.13,0.52,0.13)
+    elseif hover then
+        btn.bg:SetTexture(0.3,0.3,0.5)
+    else
+        btn.bg:SetTexture(0.2,0.2,0.3)
+    end
+end
+local function toggleSelection(record)
+    local zone=selectionZone(record)
+    if not zone then return end
+    MapMasterDB.DefaultInstancePoint=MapMasterDB.DefaultInstancePoint or {}
+    if isSelected(record) then
+        MapMasterDB.DefaultInstancePoint[zone]=nil
+    else
+        MapMasterDB.DefaultInstancePoint[zone]=selectionKey(record)
+    end
+    UpdateBossList()
+end
+
 -- ========== 获取按钮 ==========
 local function GetButton()
     local btn = table.remove(buttonPool)
@@ -224,11 +257,11 @@ local function GetButton()
         text:SetFontObject(GameFontNormalSmall)
         btn.text = text
         btn:SetScript("OnEnter", function()
-            btn.bg:SetTexture( 0.3, 0.3, 0.5 )
+            paintRow(btn,true)
             if AtlasPins_HighlightRecords then AtlasPins_HighlightRecords({btn.record}) end
         end)
         btn:SetScript( "OnLeave", function()
-            btn.bg:SetTexture( 0.2, 0.2, 0.3 )
+            paintRow(btn,false)
             if AtlasPins_HighlightRecords then AtlasPins_HighlightRecords(nil) end
         end)
     end
@@ -270,6 +303,8 @@ function UpdateBossList()
         end
         local btn = GetButton()
         btn.record=boss
+        paintRow(btn,false)
+        btn:RegisterForClicks("LeftButtonUp","RightButtonUp")
         btn:SetParent(listFrame)
         btn:SetPoint("TOP", listFrame, "TOP", 0, y)
         btn.text:SetText(boss[1] or "")
@@ -284,7 +319,11 @@ function UpdateBossList()
             maxWidth = textWidth
         end
         btn:SetScript("OnClick", function()
-            OnBossClick(boss) 
+            if arg1=="RightButton" then
+                toggleSelection(boss)
+            else
+                OnBossClick(boss)
+            end
         end)
         btn:Show()
         buttonCount = buttonCount + 1
