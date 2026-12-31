@@ -225,7 +225,7 @@ function BSM_loadVariables()
         --BSM_Save.I.totals: enables/disables displaying the total slots on the labels
         BSM_Save.I.totals = true;
         --BSM_Save.I.slots: determines whether to use free or used slots in the labels
-        BSM_Save.I.slots = BSM_SLOTS_FREE;
+        BSM_Save.I.slots = BSM_SLOTS_USED;
         --BSM_Save.O.enable: enables/disables the entire overall meter
         BSM_Save.O.enable = true;
         --BSM_Save.O.title: enables/disables displaying the title over the overall meter
