@@ -61,15 +61,14 @@ listFrame:SetPoint("TOP", BossTeleportFrame, "TOP", 0, -5)
 listFrame:SetPoint("BOTTOM", BossTeleportFrame, "BOTTOM", 0, 5)
 listFrame:SetWidth(180)
 
--- ========== 刷新按钮 ==========
-local button1 = aNewButton2("刷新按钮", frame1, 16, 16, "TOPLEFT", frame1, "TOPLEFT", 5, -5, "R", "刷新按钮", 0.2, 0.8, 0.2, 0.8)
-button1:SetScript("OnClick", function() 
-    UpdateBossList()
-    DEFAULT_CHAT_FRAME:AddMessage( "|cFF00FF00列表已刷新|r" ) 
+-- ========== 重置副本按钮 ==========
+local button1 = aNewButton2("刷新按钮", frame1, 60, 16, "TOPLEFT", frame1, "TOPLEFT", 5, -5, "重置副本", "重置副本", 0.2, 0.8, 0.2, 0.8)
+button1:SetScript("OnClick", function()
+    ResetInstances()
 end)
 
 -- ========== 自动点击按钮 ==========
-local autoButton = aNewButton2("自动点击按钮", frame1, 16, 16, "TOPLEFT", frame1, "TOPLEFT", 25, -5, "A", "自动按顺序瞬移", 0.8, 0.8, 0.2, 0.8)
+local autoButton = aNewButton2("自动点击按钮", frame1, 16, 16, "LEFT", button1, "RIGHT", 4, 0, "A", "自动按顺序瞬移", 0.8, 0.8, 0.2, 0.8)
 
 local addPositionButton = aNewButton2("MapMasterAddCurrentPosition", frame1, 16, 16, "LEFT", autoButton, "RIGHT", 4, 0, "+", "添加当前坐标", 128/255, 85/255, 176/255, 0.8)
 local positionRequest
