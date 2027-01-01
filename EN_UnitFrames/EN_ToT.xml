@@ -4,14 +4,14 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 	<Frame name="ETT_GENERAL" parent="UIParent">
 		<Scripts><OnUpdate>ETT_OnUpdate(event);</OnUpdate></Scripts>
 	</Frame>
-	<Button name="ETT_TargetTargetFrame" parent="TargetFrame" hidden="true">
+	<Button name="ETT_TargetTargetFrame" parent="TargetFrame" hidden="true" enableMouse="true">
 		<Size><AbsDimension x="327" y="128"/></Size>
 		<Anchors><Anchor point="TOPLEFT" relativeTo="TargetFrame" relativePoint="BOTTOMRIGHT"><Offset><AbsDimension x="-95" y="30"/></Offset></Anchor></Anchors>
 		<Layers>
 			<Layer level="BACKGROUND">
 				<Texture name="$parentBackground">
-					<Size><AbsDimension x="142" y="42"/></Size>
-					<Anchors><Anchor point="TOPLEFT"><Offset><AbsDimension x="-13" y="-8"/></Offset></Anchor></Anchors>
+					<Size><AbsDimension x="120" y="42"/></Size>
+					<Anchors><Anchor point="TOPLEFT"><Offset><AbsDimension x="-15" y="-8"/></Offset></Anchor></Anchors>
 					<Color r="0" g="0" b="0" a="0.5"/>
 				</Texture>
 				<Texture name="$parentPortrait">
@@ -29,18 +29,18 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 			<Layer level="OVERLAY">
 				<FontString name="$parentName" inherits="GameFontNormal" justifyH="CENTER">
 					<Size><AbsDimension x="142" y="16"/></Size>
-					<Anchors><Anchor point="TOPLEFT"><Offset><AbsDimension x="-13" y="-10"/></Offset></Anchor></Anchors>
+					<Anchors><Anchor point="TOP" relativeTo="ETT_TargetTargetFrameTexture" relativePoint="TOP"><Offset><AbsDimension x="39" y="-23"/></Offset></Anchor></Anchors>
 				</FontString>
 				<FontString name="$parentLevel" inherits="GameFontNormal">
 					<Anchors><Anchor point="CENTER" relativeTo="ETT_TargetTargetFrame" relativePoint="TOPLEFT"><Offset><AbsDimension x="-70" y="-56"/></Offset></Anchor></Anchors>
 				</FontString>
 				<Texture name="$parentClassIcon" hidden="true">
 					<Size><AbsDimension x="20" y="20"/></Size>
-					<Anchors><Anchor point="TOPLEFT"><Offset><AbsDimension x="-92" y="8"/></Offset></Anchor></Anchors>
+					<Anchors><Anchor point="TOPLEFT"><Offset><AbsDimension x="-82" y="8"/></Offset></Anchor></Anchors>
 				</Texture>
 				<Texture name="$parentClassBorder" file="Interface\Minimap\MiniMap-TrackingBorder" hidden="true">
 					<Size><AbsDimension x="52" y="52"/></Size>
-					<Anchors><Anchor point="TOPLEFT" relativeTo="ETT_TargetTargetFrameClassIcon" relativePoint="TOPLEFT"><Offset><AbsDimension x="-5" y="5"/></Offset></Anchor></Anchors>
+					<Anchors><Anchor point="TOPLEFT" relativeTo="ETT_TargetTargetFrame" relativePoint="TOPLEFT"><Offset><AbsDimension x="-87" y="13"/></Offset></Anchor></Anchors>
 				</Texture>
 			</Layer>
 		</Layers>
@@ -53,17 +53,17 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 				<Layers><Layer level="OVERLAY"><FontString name="$parentPercent" inherits="GameFontNormalSmall"><Anchors><Anchor point="CENTER"/></Anchors></FontString></Layer></Layers>
 			</StatusBar>
 			<StatusBar name="$parentManaBar" minValue="0" maxValue="100" defaultValue="0">
-				<Size><AbsDimension x="142" y="9"/></Size>
-				<Anchors><Anchor point="TOPLEFT"><Offset><AbsDimension x="-13" y="-39"/></Offset></Anchor></Anchors>
+				<Size><AbsDimension x="118" y="9"/></Size>
+				<Anchors><Anchor point="TOPLEFT"><Offset><AbsDimension x="-12" y="-40"/></Offset></Anchor></Anchors>
 				<BarTexture file="Interface\TargetingFrame\UI-StatusBar"/>
 				<BarColor r="0" g="0" b="1"/>
 				<Layers><Layer level="OVERLAY"><FontString name="$parentPercent" inherits="GameFontNormalSmall"><Anchors><Anchor point="CENTER"/></Anchors></FontString></Layer></Layers>
 			</StatusBar>
 		</Frames>
 		<Scripts>
-			<OnLoad>this:SetScale(0.65);</OnLoad>
+			<OnLoad>this:SetScale(0.65); this:SetHitRectInsets(-100,195,-10,64); this:RegisterForClicks("LeftButtonUp");</OnLoad>
 			<OnUpdate>ETT_TargetTargetFrame_OnUpdate();</OnUpdate>
-			<OnMouseDown>TargetUnit("targettarget");</OnMouseDown>
+			<OnClick>if UnitExists("targettarget") then TargetUnit("targettarget"); end</OnClick>
 		</Scripts>
 	</Button>
 </Ui>
