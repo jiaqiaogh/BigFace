@@ -84,3 +84,84 @@ function EUF_GetUnitInfoString(unit, withLevel, withLevelTag, withRace, withClas
 
 	return tempstring;
 end
+
+-- Target facing error: shake the complete TargetFrame and pulse a red overlay.
+-- Keep the existing target layout, health/mana colors and names unchanged.
+local EUF_FacingAlert = CreateFrame("Frame", nil, UIParent)
+local EUF_FacingAlertOverlay = CreateFrame("Frame", nil, TargetFrame)
+EUF_FacingAlertOverlay:SetAllPoints(TargetFrame)
+EUF_FacingAlertOverlay:SetFrameLevel(TargetFrame:GetFrameLevel() + 15)
+EUF_FacingAlertOverlay:EnableMouse(false)
+local EUF_FacingAlertRed = EUF_FacingAlertOverlay:CreateTexture(nil, "OVERLAY")
+EUF_FacingAlertRed:SetAllPoints(EUF_FacingAlertOverlay)
+EUF_FacingAlertRed:SetTexture(1, 0, 0)
+EUF_FacingAlertRed:SetBlendMode("ADD")
+EUF_FacingAlertOverlay:Hide()
+
+local EUF_FacingAlertPoints = {}
+local EUF_FacingAlertActive = false
+local EUF_FacingAlertShaking = false
+local EUF_FacingAlertStart = 0
+
+local function EUF_FacingAlertSavePoints()
+ EUF_FacingAlertPoints = {}
+ for i = 1, TargetFrame:GetNumPoints() do
+  local point, relative, relativePoint, x, y = TargetFrame:GetPoint(i)
+  table.insert(EUF_FacingAlertPoints, {point, relative, relativePoint, x or 0, y or 0})
+ end
+end
+
+local function EUF_FacingAlertMove(offset)
+ if table.getn(EUF_FacingAlertPoints) == 0 then return end
+ TargetFrame:ClearAllPoints()
+ for _, p in ipairs(EUF_FacingAlertPoints) do
+  TargetFrame:SetPoint(p[1], p[2] or UIParent, p[3] or p[1], p[4] + offset, p[5])
+ end
+end
+
+local function EUF_FacingAlertStop()
+ if EUF_FacingAlertShaking then EUF_FacingAlertMove(0) end
+ EUF_FacingAlertActive = false
+ EUF_FacingAlertShaking = false
+ EUF_FacingAlertOverlay:Hide()
+ EUF_FacingAlert:SetScript("OnUpdate", nil)
+end
+
+local function EUF_FacingAlertUpdate()
+ if not TargetFrame:IsShown() or not UnitExists("target") then
+  EUF_FacingAlertStop()
+  return
+ end
+ local elapsed = GetTime() - EUF_FacingAlertStart
+ if elapsed < 0.4 then
+  local offset = math.sin(elapsed * 85) * 8 * (1 - elapsed / 0.4)
+  EUF_FacingAlertMove(offset)
+ elseif EUF_FacingAlertShaking then
+  EUF_FacingAlertMove(0)
+  EUF_FacingAlertShaking = false
+ end
+ if elapsed >= 2 then
+  EUF_FacingAlertStop()
+  return
+ end
+ local fade = math.min(1, (2 - elapsed) / 0.3)
+ local breath = (1 - math.cos(elapsed * math.pi * 3)) / 2
+ EUF_FacingAlertRed:SetAlpha((0.12 + breath * 0.4) * fade)
+end
+
+EUF_FacingAlert:RegisterEvent("UI_ERROR_MESSAGE")
+EUF_FacingAlert:RegisterEvent("PLAYER_TARGET_CHANGED")
+EUF_FacingAlert:SetScript("OnEvent", function()
+ if event == "PLAYER_TARGET_CHANGED" then
+  EUF_FacingAlertStop()
+  return
+ end
+ if arg1 ~= "你必须面对目标" or not UnitExists("target") or not TargetFrame:IsShown() then return end
+ if not EUF_FacingAlertActive then EUF_FacingAlertSavePoints() end
+ EUF_FacingAlertActive = true
+ EUF_FacingAlertShaking = true
+ EUF_FacingAlertStart = GetTime()
+ EUF_FacingAlertOverlay:Show()
+ EUF_FacingAlert:SetScript("OnUpdate", EUF_FacingAlertUpdate)
+ EUF_FacingAlertUpdate()
+end)
