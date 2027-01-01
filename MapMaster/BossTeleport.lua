@@ -290,6 +290,24 @@ end
 -- ========== 刷新列表 ==========
 function UpdateBossList()
     local zone = GetRealZoneText() or ""
+    local instanceZone = (Atlas_GetFixedZoneText and Atlas_GetFixedZoneText()) or zone
+    local inInstance = false
+    for _, maps in ipairs({AtlasEK or {}, AtlasKalimdor or {}}) do
+        for _, info in pairs(maps) do
+            if info.ZoneName == instanceZone then
+                inInstance = true
+                break
+            end
+        end
+        if inInstance then break end
+    end
+    if inInstance then
+        addPositionButton:Hide()
+        addPositionButton:Disable()
+    else
+        addPositionButton:Enable()
+        addPositionButton:Show()
+    end
     zoneText:SetText("|cFFFFFF00" .. zone .. "|r")
     -- 清理旧按钮
     for i = 1, buttonCount do
