@@ -48,7 +48,7 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 					<Anchors>
 						<Anchor point="TOPLEFT" relativeTo="TargetFrame" relativePoint="TOPLEFT">
 							<Offset>
-								<AbsDimension x="125" y="-7" />
+								<AbsDimension x="128" y="-60" />
 							</Offset>
 						</Anchor>
 					</Anchors>
