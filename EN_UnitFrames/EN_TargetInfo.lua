@@ -85,18 +85,67 @@ function EUF_GetUnitInfoString(unit, withLevel, withLevelTag, withRace, withClas
 	return tempstring;
 end
 
--- Target facing error: shake the complete TargetFrame and pulse a red overlay.
+-- Target facing error: shake the complete TargetFrame and pulse existing regions red.
 -- Keep the existing target layout, health/mana colors and names unchanged.
 local EUF_FacingAlert = CreateFrame("Frame", nil, UIParent)
-local EUF_FacingAlertOverlay = CreateFrame("Frame", nil, TargetFrame)
-EUF_FacingAlertOverlay:SetAllPoints(TargetFrame)
-EUF_FacingAlertOverlay:SetFrameLevel(TargetFrame:GetFrameLevel() + 15)
-EUF_FacingAlertOverlay:EnableMouse(false)
-local EUF_FacingAlertRed = EUF_FacingAlertOverlay:CreateTexture(nil, "OVERLAY")
-EUF_FacingAlertRed:SetAllPoints(EUF_FacingAlertOverlay)
-EUF_FacingAlertRed:SetTexture(1, 0, 0)
-EUF_FacingAlertRed:SetBlendMode("ADD")
-EUF_FacingAlertOverlay:Hide()
+local EUF_FacingAlertColors = {}
+
+-- Tint existing regions only; never draw a rectangular overlay.
+local function EUF_FacingAlertAdd(object, getter, setter)
+ if not object or not object[getter] or not object[setter] or EUF_FacingAlertColors[object] then return end
+ local r, g, b, a = object[getter](object)
+ if type(r) ~= "number" or type(g) ~= "number" or type(b) ~= "number" then return end
+ EUF_FacingAlertColors[object] = {getter=getter, setter=setter, r=r, g=g, b=b, a=a}
+end
+
+local function EUF_FacingAlertRegions(frame)
+ if not frame then return end
+ for _, region in ipairs({frame:GetRegions()}) do
+  if region:IsObjectType("Texture") then
+   EUF_FacingAlertAdd(region, "GetVertexColor", "SetVertexColor")
+  elseif region:IsObjectType("FontString") then
+   EUF_FacingAlertAdd(region, "GetTextColor", "SetTextColor")
+  end
+ end
+end
+
+local function EUF_FacingAlertCollect()
+ EUF_FacingAlertRegions(TargetFrame)
+ EUF_FacingAlertRegions(TargetFrameTextureFrame)
+ EUF_FacingAlertRegions(EUF_TargetFrame)
+ EUF_FacingAlertAdd(TargetFrameHealthBar, "GetStatusBarColor", "SetStatusBarColor")
+ EUF_FacingAlertAdd(TargetFrameManaBar, "GetStatusBarColor", "SetStatusBarColor")
+ EUF_FacingAlertAdd(TargetName, "GetTextColor", "SetTextColor")
+ EUF_FacingAlertAdd(TargetLevelText, "GetTextColor", "SetTextColor")
+ EUF_FacingAlertAdd(EUF_TargetInfo, "GetTextColor", "SetTextColor")
+ EUF_FacingAlertAdd(EUF_TargetFrameHPPercent, "GetTextColor", "SetTextColor")
+ EUF_FacingAlertAdd(EUF_TargetFrameMPPercent, "GetTextColor", "SetTextColor")
+ EUF_FacingAlertAdd(TargetFramePortrait, "GetVertexColor", "SetVertexColor")
+end
+
+local function EUF_FacingAlertApply(amount)
+ for object, color in pairs(EUF_FacingAlertColors) do
+  local r, g, b, a = object[color.getter](object)
+  -- Keep live health/class color changes made during the animation.
+  if not color.lastR or math.abs(r-color.lastR)>0.005 or math.abs(g-color.lastG)>0.005 or math.abs(b-color.lastB)>0.005 or a~=color.lastA then
+   color.r, color.g, color.b, color.a = r, g, b, a
+  end
+  local nr = color.r + (1-color.r)*amount
+  local ng = color.g*(1-amount)
+  local nb = color.b*(1-amount)
+  if color.a ~= nil then
+   object[color.setter](object, nr, ng, nb, color.a)
+  else
+   object[color.setter](object, nr, ng, nb)
+  end
+  color.lastR, color.lastG, color.lastB, color.lastA = object[color.getter](object)
+ end
+end
+
+local function EUF_FacingAlertRestore()
+ EUF_FacingAlertApply(0)
+ EUF_FacingAlertColors = {}
+end
 
 local EUF_FacingAlertPoints = {}
 local EUF_FacingAlertActive = false
@@ -123,7 +172,7 @@ local function EUF_FacingAlertStop()
  if EUF_FacingAlertShaking then EUF_FacingAlertMove(0) end
  EUF_FacingAlertActive = false
  EUF_FacingAlertShaking = false
- EUF_FacingAlertOverlay:Hide()
+ EUF_FacingAlertRestore()
  EUF_FacingAlert:SetScript("OnUpdate", nil)
 end
 
@@ -146,7 +195,7 @@ local function EUF_FacingAlertUpdate()
  end
  local fade = math.min(1, (2 - elapsed) / 0.3)
  local breath = (1 - math.cos(elapsed * math.pi * 3)) / 2
- EUF_FacingAlertRed:SetAlpha((0.12 + breath * 0.4) * fade)
+ EUF_FacingAlertApply((0.12 + breath * 0.65) * fade)
 end
 
 EUF_FacingAlert:RegisterEvent("UI_ERROR_MESSAGE")
@@ -161,7 +210,7 @@ EUF_FacingAlert:SetScript("OnEvent", function()
  EUF_FacingAlertActive = true
  EUF_FacingAlertShaking = true
  EUF_FacingAlertStart = GetTime()
- EUF_FacingAlertOverlay:Show()
+ EUF_FacingAlertCollect()
  EUF_FacingAlert:SetScript("OnUpdate", EUF_FacingAlertUpdate)
  EUF_FacingAlertUpdate()
 end)
