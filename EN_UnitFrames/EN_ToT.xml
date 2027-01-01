@@ -36,11 +36,11 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 				</FontString>
 				<Texture name="$parentClassIcon" hidden="true">
 					<Size><AbsDimension x="20" y="20"/></Size>
-					<Anchors><Anchor point="TOPLEFT"><Offset><AbsDimension x="-82" y="8"/></Offset></Anchor></Anchors>
+					<Anchors><Anchor point="BOTTOMRIGHT" relativeTo="ETT_TargetTargetFrame" relativePoint="BOTTOMRIGHT"><Offset><AbsDimension x="-336.1" y="65.2"/></Offset></Anchor></Anchors>
 				</Texture>
 				<Texture name="$parentClassBorder" file="Interface\Minimap\MiniMap-TrackingBorder" hidden="true">
 					<Size><AbsDimension x="52" y="52"/></Size>
-					<Anchors><Anchor point="TOPLEFT" relativeTo="ETT_TargetTargetFrame" relativePoint="TOPLEFT"><Offset><AbsDimension x="-87" y="13"/></Offset></Anchor></Anchors>
+					<Anchors><Anchor point="BOTTOMRIGHT" relativeTo="ETT_TargetTargetFrame" relativePoint="BOTTOMRIGHT"><Offset><AbsDimension x="-310" y="40"/></Offset></Anchor></Anchors>
 				</Texture>
 			</Layer>
 		</Layers>
