@@ -62,6 +62,9 @@ function EUF_HpMpXp_OnEvent(event)
 end;
 
 function EUF_HpMpXp_Init()
+	TargetName:ClearAllPoints();
+	TargetName:SetPoint("CENTER", TargetFrameTextureFrame, "CENTER", -52.2, 19);
+	TargetName:SetHeight(17);
 	TargetLevelText:ClearAllPoints();
 	TargetLevelText:SetPoint("CENTER", TargetFrameTextureFrame, "CENTER", 63, -15.6);
 	PetFrame:SetPoint("TOPLEFT","PlayerFrame","TOPLEFT",72,-72); 

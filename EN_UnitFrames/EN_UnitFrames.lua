@@ -55,7 +55,11 @@ function EUF_FitUnitName(label, name, availableWidth)
   EUF_NameMeasure:SetFont(font, size, flags or "")
  end
  label:SetFont(font, size, flags or "")
- label:SetHeight(size + 2)
+ if label == TargetName then
+  label:SetHeight(17)
+ else
+  label:SetHeight(size + 2)
+ end
  label:SetJustifyH("CENTER")
  label:SetText(name)
  EUF_NameFitCache[label] = {name=name, width=width, font=font, size=size, flags=flags}
