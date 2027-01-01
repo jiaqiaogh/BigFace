@@ -3543,6 +3543,10 @@ function BigFace_GetPlayerClassColor(name)
     end
 end
 -- Read only existing roster data; never issue a WHO request.
+local zoneWhoTime
+local zoneWhoEvents=CreateFrame("Frame")
+zoneWhoEvents:RegisterEvent("WHO_LIST_UPDATE")
+zoneWhoEvents:SetScript("OnEvent",function() zoneWhoTime=GetTime() end)
 function BigFace_GetPlayerZone(name)
     if not BigFace_ClassColorEnabled() or not name or name=="" then return nil end
     local key=string.lower(name)
@@ -3553,6 +3557,12 @@ function BigFace_GetPlayerZone(name)
         if UnitExists(unit) and UnitIsPlayer(unit) and UnitIsVisible(unit) and match(UnitName(unit),currentZone) then
             zone=currentZone
             break
+        end
+    end
+    if not zone and zoneWhoTime and GetTime()-zoneWhoTime<=30 then
+        for i=1,GetNumWhoResults() do
+            local n,_,_,_,_,area=GetWhoInfo(i)
+            if match(n,area) then zone=area break end
         end
     end
     if not zone then
