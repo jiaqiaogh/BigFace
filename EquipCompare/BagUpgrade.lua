@@ -128,12 +128,62 @@ local function comparison(key,bag,slot,link,method,a,c)
     return record.delta
 end
 
+-- Class badges use native class atlas or solid-color UI textures.
+local badges={}
+local classCoords={
+    WARRIOR={0,0.25,0,0.25}, MAGE={0.25,0.5,0,0.25},
+    ROGUE={0.5,0.75,0,0.25}, DRUID={0.75,1,0,0.25},
+    HUNTER={0,0.25,0.25,0.5}, SHAMAN={0.25,0.5,0.25,0.5},
+    PRIEST={0.5,0.75,0.25,0.5}, WARLOCK={0.75,1,0.25,0.5},
+    PALADIN={0,0.25,0.5,0.75}
+}
+local function hideBadge(button)
+    local badge=badges[button]
+    if badge then badge:Hide() end
+end
+function EquipCompare_RefreshClassMarks()
+    painted={}
+    for button in pairs(badges) do hideBadge(button) end
+    if schedule then schedule() end
+end
+local function showCircle(button,color)
+    local badge=badges[button]
+    if not badge then
+        badge=CreateFrame("Frame",nil,button)
+        badge:SetWidth(20); badge:SetHeight(20)
+        badge:SetPoint("BOTTOMRIGHT",button,"BOTTOMRIGHT",-1,1)
+        badge:SetFrameLevel(button:GetFrameLevel()+2)
+        badge.rows={}
+        local function disk(radius,layer)
+            for i=1,radius do
+                local y=2*i-radius-1
+                local width=2*math.sqrt(radius*radius-y*y)
+                local row=badge:CreateTexture(nil,layer)
+                row:SetWidth(width); row:SetHeight(2)
+                row:SetPoint("CENTER",badge,"CENTER",0,y)
+                row:SetTexture(0,0,0)
+                if layer=="ARTWORK" then table.insert(badge.rows,row) end
+            end
+        end
+        disk(10,"BACKGROUND")
+        disk(8,"ARTWORK")
+        local x=badge:CreateFontString(nil,"OVERLAY","GameFontNormal")
+        local font=x:GetFont()
+        if font then x:SetFont(font,14,"OUTLINE") end
+        x:SetPoint("CENTER",badge,"CENTER",0,0)
+        x:SetTextColor(1,1,1); x:SetText("X")
+        badges[button]=badge
+    end
+    for _,row in ipairs(badge.rows) do row:SetTexture(color.r,color.g,color.b) end
+    badge:Show()
+end
 local function paintDelta(button,delta)
     if not button then return end
     local mark=marks[button]
     local previous=painted[button]
     if previous and previous.delta==delta then return end
     painted[button]={delta=delta}
+    hideBadge(button)
     if delta==nil then if mark then mark:Hide() end return end
     if not mark then
         mark=button:CreateTexture(nil,"OVERLAY")
@@ -149,9 +199,17 @@ local function paintDelta(button,delta)
         local token=string.sub(delta,9)
         local color=RAID_CLASS_COLORS and RAID_CLASS_COLORS[token]
         mark:SetVertexColor(1,1,1)
-        if color and mark.SetDesaturated then
-            mark:SetDesaturated(true)
-            mark:SetVertexColor(color.r,color.g,color.b)
+        if color then
+            local coords=classCoords[token]
+            if EquipCompareSettings and EquipCompareSettings.classIcon and coords then
+                mark:SetTexture("Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes")
+                mark:SetTexCoord(coords[1],coords[2],coords[3],coords[4])
+                mark:SetWidth(20); mark:SetHeight(20)
+            else
+                mark:Hide()
+                showCircle(button,color)
+                return
+            end
         end
     elseif delta==0 then
         mark:SetTexture("Interface\\PvPRankBadges\\PvPRank04")
@@ -444,7 +502,7 @@ end
 local function refresh()
     refreshUpgrades()
     if not EquipCompare_Enabled then
-        for button,mark in pairs(marks) do mark:Hide(); painted[button]=nil end
+        for button,mark in pairs(marks) do mark:Hide(); hideBadge(button); painted[button]=nil end
         return
     end
     for i=1,NUM_CONTAINER_FRAMES or 12 do
