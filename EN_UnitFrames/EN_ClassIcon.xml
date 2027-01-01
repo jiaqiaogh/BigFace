@@ -55,14 +55,14 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 				</Texture>
 			</Layer>
 			<Layer level="OVERLAY">
-				<Texture file="Interface\Minimap\MiniMap-TrackingBorder">
+				<Texture name="$parentBorder" file="Interface\Minimap\MiniMap-TrackingBorder">
 					<Size>
 						<AbsDimension x="52" y="52" />
 					</Size>
 					<Anchors>
-						<Anchor point="TOPLEFT" relativeTo="TargetFrame" relativePoint="TOPLEFT">
+						<Anchor point="TOPLEFT" relativeTo="EUF_TargetFramePortraitIcon" relativePoint="TOPLEFT">
 							<Offset>
-								<AbsDimension x="120" y="-2" />
+								<AbsDimension x="-5" y="5" />
 							</Offset>
 						</Anchor>
 					</Anchors>
