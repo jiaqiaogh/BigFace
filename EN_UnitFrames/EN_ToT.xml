@@ -61,10 +61,10 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 			</StatusBar>
 		</Frames>
 		<Scripts>
-			<OnLoad>this:SetScale(0.65); this:SetHitRectInsets(-100,195,-10,64); this:RegisterForClicks("LeftButtonUp");</OnLoad>
+			<OnLoad>this:SetScale(0.65); this:SetHitRectInsets(-100,195,-10,64); this:RegisterForClicks("LeftButtonUp"); this.unit = "targettarget";</OnLoad>
 			<OnUpdate>ETT_TargetTargetFrame_OnUpdate();</OnUpdate>
-			<OnEnter>if UnitExists("targettarget") then GameTooltip_SetDefaultAnchor(GameTooltip, this); GameTooltip:SetUnit("targettarget"); end</OnEnter>
-			<OnLeave>GameTooltip:Hide();</OnLeave>
+			<OnEnter>if UnitExists("targettarget") then UnitFrame_OnEnter(); end</OnEnter>
+			<OnLeave>UnitFrame_OnLeave();</OnLeave>
 			<OnClick>if UnitExists("targettarget") then TargetUnit("targettarget"); end</OnClick>
 		</Scripts>
 	</Button>
