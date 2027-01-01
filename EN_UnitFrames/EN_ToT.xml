@@ -29,7 +29,7 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 			<Layer level="OVERLAY">
 				<FontString name="$parentName" inherits="GameFontNormal" justifyH="CENTER">
 					<Size><AbsDimension x="142" y="16"/></Size>
-					<Anchors><Anchor point="TOP" relativeTo="ETT_TargetTargetFrameTexture" relativePoint="TOP"><Offset><AbsDimension x="39" y="-23"/></Offset></Anchor></Anchors>
+					<Anchors><Anchor point="TOP" relativeTo="ETT_TargetTargetFrameTexture" relativePoint="TOP"><Offset><AbsDimension x="39" y="-20.8"/></Offset></Anchor></Anchors>
 				</FontString>
 				<FontString name="$parentLevel" inherits="GameFontNormal">
 					<Anchors><Anchor point="CENTER" relativeTo="ETT_TargetTargetFrame" relativePoint="TOPLEFT"><Offset><AbsDimension x="-67" y="-49.5"/></Offset></Anchor></Anchors>
@@ -63,6 +63,8 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 		<Scripts>
 			<OnLoad>this:SetScale(0.65); this:SetHitRectInsets(-100,195,-10,64); this:RegisterForClicks("LeftButtonUp");</OnLoad>
 			<OnUpdate>ETT_TargetTargetFrame_OnUpdate();</OnUpdate>
+			<OnEnter>if UnitExists("targettarget") then GameTooltip_SetDefaultAnchor(GameTooltip, this); GameTooltip:SetUnit("targettarget"); end</OnEnter>
+			<OnLeave>GameTooltip:Hide();</OnLeave>
 			<OnClick>if UnitExists("targettarget") then TargetUnit("targettarget"); end</OnClick>
 		</Scripts>
 	</Button>
