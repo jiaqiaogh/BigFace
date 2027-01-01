@@ -37,6 +37,15 @@ function EquipCompare_IsRestrictedText(text,link,tooltip)
     local _,_,_,_,kind,subType=GetItemInfo(item or tonumber(id))
     return (kind=="武器" or kind=="Weapon" or kind=="武器類" or (ITEM_CLASS_WEAPON and kind==ITEM_CLASS_WEAPON) or kind=="护甲" or kind=="Armor" or kind=="護甲" or (ITEM_CLASS_ARMOR and kind==ITEM_CLASS_ARMOR)) and subType and text==subType
 end
+local classTokens={["战士"]="WARRIOR",["圣骑士"]="PALADIN",["猎人"]="HUNTER",["潜行者"]="ROGUE",["盗贼"]="ROGUE",["牧师"]="PRIEST",["萨满祭司"]="SHAMAN",["萨满"]="SHAMAN",["法师"]="MAGE",["术士"]="WARLOCK",["德鲁伊"]="DRUID",["Warrior"]="WARRIOR",["Paladin"]="PALADIN",["Hunter"]="HUNTER",["Rogue"]="ROGUE",["Priest"]="PRIEST",["Shaman"]="SHAMAN",["Mage"]="MAGE",["Warlock"]="WARLOCK",["Druid"]="DRUID"}
+local function restrictedClass(text)
+    text=string.gsub(text,"|c%x%x%x%x%x%x%x%x","")
+    text=string.gsub(text,"|r","")
+    local _,_,name=string.find(text,"^%s*职业：%s*(.-)%s*$")
+    if not name then _,_,name=string.find(text,"^%s*职业:%s*(.-)%s*$") end
+    if not name then _,_,name=string.find(text,"^%s*Classes:%s*(.-)%s*$") end
+    return name and classTokens[name]
+end
 local function usable(bag,slot,link,method,a,c)
     tip:SetOwner(UIParent,"ANCHOR_NONE")
     tip:ClearLines()
@@ -49,18 +58,20 @@ local function usable(bag,slot,link,method,a,c)
         tip:SetHyperlink(item)
     end
     local ok=true
+    local classToken
     for i=2,tip:NumLines() do
         for _,side in ipairs({"Left","Right"}) do
             local line=getglobal("EquipCompareBagUpgradeScanText"..side..i)
             if line and line:GetText() and line:IsShown() then
                 local r,g,b=line:GetTextColor()
                 local text=line:GetText()
+                classToken=restrictedClass(text) or classToken
                 if r>=0.8 and g<=0.4 and b<=0.4 and EquipCompare_IsRestrictedText(text,link,tip) then ok=false end
             end
         end
     end
     tip:Hide()
-    return ok
+    return ok,classToken
 end
 local function equipped(id)
     return itemScore(GetInventoryItemLink("player",id))
@@ -70,7 +81,8 @@ local function compare(bag,slot,link,method,a,c,inspectSlot)
     local _,_,itemID=string.find(link,"item:(%d+)")
     local _,_,_,_,_,_,_,slotType=GetItemInfo(item or tonumber(itemID))
     if not slotType or slotType=="" or slotType=="INVTYPE_TABARD" then return end
-    if not usable(bag,slot,link,method,a,c) then return "blocked" end
+    local ok,classToken=usable(bag,slot,link,method,a,c)
+    if not ok then return classToken and ("blocked:"..classToken) or "blocked" end
     local score,kind=itemScore(link)
     if not score or not kind or kind=="INVTYPE_TABARD" then return end
     local label=getglobal(kind)
@@ -129,11 +141,18 @@ local function paintDelta(button,delta)
         marks[button]=mark
     end
     mark:SetWidth(16)
-    if delta=="blocked" then
+    if mark.SetDesaturated then mark:SetDesaturated(false) end
+    if type(delta)=="string" and string.find(delta,"^blocked") then
         mark:SetTexture("Interface\\Glues\\LoadingScreens\\DynamicElements")
         mark:SetTexCoord(0,0.5,0,0.5)
         mark:SetHeight(16)
+        local token=string.sub(delta,9)
+        local color=RAID_CLASS_COLORS and RAID_CLASS_COLORS[token]
         mark:SetVertexColor(1,1,1)
+        if color and mark.SetDesaturated then
+            mark:SetDesaturated(true)
+            mark:SetVertexColor(color.r,color.g,color.b)
+        end
     elseif delta==0 then
         mark:SetTexture("Interface\\PvPRankBadges\\PvPRank04")
         mark:SetTexCoord(0.15,0.85,0.72,0.86)
