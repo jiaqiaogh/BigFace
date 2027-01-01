@@ -63,7 +63,7 @@ end;
 
 function EUF_HpMpXp_Init()
 	TargetLevelText:ClearAllPoints();
-	TargetLevelText:SetPoint("CENTER", TargetFrameTextureFrame, "CENTER", 63, -12);
+	TargetLevelText:SetPoint("CENTER", TargetFrameTextureFrame, "CENTER", 63, -15.6);
 	PetFrame:SetPoint("TOPLEFT","PlayerFrame","TOPLEFT",72,-72); 
 	PetName:SetPoint("BOTTOMLEFT","PetFrame","BOTTOMLEFT",50,31); 
 	PartyMemberFrame1:ClearAllPoints();
@@ -187,6 +187,7 @@ function EUF_PlayerFrameHPMP_Update()
 end;
 
 function EUF_TargetFrameHPMP_Update()
+	EUF_FitUnitName(TargetName, UnitName("target"), TargetFrameHealthBar:GetWidth());
 	EUF_HP_Update("target");
 	EUF_MP_Update("target");
 end;

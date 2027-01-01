@@ -7,7 +7,7 @@ function ETT_OnUpdate()
 end;
 
 function ETT_TargetTargetFrame_OnUpdate()
-	ETT_TargetTargetFrameName:SetText(UnitName("targettarget"));
+	EUF_FitUnitName(ETT_TargetTargetFrameName, UnitName("targettarget"), ETT_TargetTargetFrameHealthBar:GetWidth());
 	local level=UnitLevel("targettarget");
 	ETT_TargetTargetFrameLevel:SetText(level and level>0 and level or "??");
 	local _,class=UnitClass("targettarget");
