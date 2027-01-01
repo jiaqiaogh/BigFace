@@ -61,6 +61,51 @@ function EUF_HpMpXp_OnEvent(event)
 	end;
 end;
 
+local EUF_PartyLayoutDebug = true -- temporary layout preview
+local EUF_PartyPreview = CreateFrame("Frame")
+local previewElapsed = 0
+EUF_PartyPreview:SetScript("OnUpdate",function()
+ if not EUF_PartyLayoutDebug then return end
+ previewElapsed=previewElapsed+(arg1 or 0)
+ if previewElapsed<0.2 then return end
+ previewElapsed=0
+ for i=1,4 do
+  local prefix="PartyMemberFrame"..i
+  local f=getglobal(prefix)
+  if not UnitExists("party"..i) then
+   f:Show()
+   SetPortraitTexture(f.portrait,"player")
+   getglobal(prefix.."Name"):SetText("队员 "..i)
+   local hp=getglobal(prefix.."HealthBar")
+   local mp=getglobal(prefix.."ManaBar")
+   hp:SetMinMaxValues(0,100); hp:SetValue(100-i*10); hp:SetStatusBarColor(EUF_GetPercentColor(100-i*10,100))
+   mp:SetMinMaxValues(0,100); mp:SetValue(80); mp:SetStatusBarColor(0,0,1)
+   getglobal("EUF_PartyFrame"..i.."HP"):SetText((100-i*10).."/100")
+   getglobal("EUF_PartyFrame"..i.."MP"):SetText("80/100")
+   local level=getglobal("EUF_PartyInfo"..i.."Level")
+   if level then level:SetText("60") end
+   local class=getglobal("EUF_PartyInfo"..i.."Class")
+   if class then class:SetText(UnitClass("player") or "") end
+   local icon=getglobal("EUF_PartyFrame"..i.."PortraitIcon")
+   local holder=getglobal("EUF_PartyFrame"..i.."Portrait")
+   local _,token=UnitClass("player")
+   if icon and holder and token and EUF_SetPortraitTexture then EUF_SetPortraitTexture(icon,token); holder:Show() end
+  end
+  if not UnitExists("partypet"..i) then
+   local pet=getglobal(prefix.."PetFrame")
+   if pet then
+    pet:Show()
+    local portrait=getglobal(prefix.."PetFramePortrait") or pet.portrait
+    if portrait then SetPortraitTexture(portrait,"player") end
+    local hp=getglobal(prefix.."PetFrameHealthBar") or pet.healthbar
+    if hp then hp:SetMinMaxValues(0,100); hp:SetValue(75) end
+    local name=getglobal(prefix.."PetFrameName")
+    if name then name:SetText("宠物 "..i) end
+   end
+  end
+ end
+end)
+
 function EUF_HpMpXp_Init()
 	PetFrame:SetPoint("TOPLEFT","PlayerFrame","TOPLEFT",72,-72); 
 	PetName:SetPoint("BOTTOMLEFT","PetFrame","BOTTOMLEFT",50,31); 
@@ -72,7 +117,10 @@ function EUF_HpMpXp_Init()
 	        for i = 1, 4 do
 			local f = getglobal("PartyMemberFrame" .. i)
             local ft = getglobal("PartyMemberFrame" .. i .. "Texture")
-			ft:SetTexture("Interface\\Addons\\EN_UnitFrames\\UI-FocusTargetingFrame")
+			ft:SetTexture("Interface\\TargetingFrame\\UI-TargetingFrame")
+			ft:SetTexCoord(1,0,0,1)
+			ft:ClearAllPoints()
+			ft:SetPoint("TOPLEFT",f,"TOPLEFT",-15,6)
 			ft:SetWidth(180)
 			ft:SetHeight(90)
 			f.portrait:SetWidth(48)
@@ -91,6 +139,9 @@ function EUF_HpMpXp_Init()
             fh:SetWidth(100)
             fh:SetHeight(32)
             fh:SetPoint("TOPLEFT",65,-10)
+            local bg=fh:CreateTexture("EUF_PartyFrame"..i.."HealthBackground","BACKGROUND")
+            bg:SetAllPoints(fh)
+            bg:SetTexture(0,0,0,1)
             local fm = getglobal("PartyMemberFrame" .. i .. "ManaBar")
             fm:SetWidth(100)
             fm:SetHeight(10)
