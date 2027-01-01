@@ -3548,8 +3548,12 @@ function BigFace_GetPlayerZone(name)
     local key=string.lower(name)
     local function match(n,zone) return n and string.lower(n)==key and zone and zone~="" and zone end
     local zone
-    if match(UnitName("player"),GetRealZoneText()) then
-        zone=GetRealZoneText()
+    local currentZone=GetRealZoneText()
+    for _,unit in ipairs({"player","target","mouseover","targettarget"}) do
+        if UnitExists(unit) and UnitIsPlayer(unit) and UnitIsVisible(unit) and match(UnitName(unit),currentZone) then
+            zone=currentZone
+            break
+        end
     end
     if not zone then
         for i=1,GetNumRaidMembers() do
@@ -3567,12 +3571,6 @@ function BigFace_GetPlayerZone(name)
         for i=1,GetNumFriends() do
             local n,_,_,area,online=GetFriendInfo(i)
             if online and match(n,area) then zone=area break end
-        end
-    end
-    if not zone then
-        for i=1,GetNumWhoResults() do
-            local n,_,_,_,_,area=GetWhoInfo(i)
-            if match(n,area) then zone=area break end
         end
     end
     if zone then
