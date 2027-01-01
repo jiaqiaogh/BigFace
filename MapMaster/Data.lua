@@ -156,6 +156,13 @@ local MapMaster_WorldDefaults20261231_01={
     {"铁炉堡大门","-4913.60","-957.239","501.4924",x=0.5350631754718805,y=0.3284828440753573,zone='DunMorogh',saved=true},
 }
 
+local MapMaster_WorldDefaults20270101_03={
+    {"纳拉其营地","-2918.63","-262.286","53.39357",x=0.4496745765209198,y=0.7724724411964417,zone='Mulgore',saved=true},
+    {"刺刃峡谷","-3174.11","-953.777","50.34242",x=0.5842714309692383,y=0.8470639586448669,zone='Mulgore',saved=true},
+    {"雷霆崖","-1285.28","138.0549","130.6959",x=0.3627417385578156,y=0.625552237033844,zone='ThunderBluff',saved=true},
+    {"卡拉诺斯","-5655.59","-524.368","401.7729",x=0.4723759591579437,y=0.5416797995567322,zone='DunMorogh',saved=true},
+}
+
 MapMasterDB=MapMasterDB or {}
 if type(MapMasterDB.world)~="table" then
     MapMasterDB.world=type(WorldMapPinsDB)=="table" and WorldMapPinsDB or {}
@@ -192,6 +199,20 @@ if not MapMasterDB.world.DefaultsImported20261231_01 then
         if not found then table.insert(list,r) end
     end
     MapMasterDB.world.DefaultsImported20261231_01=true
+end
+
+-- Import only the new coordinate records, preserving existing saved markers.
+if not MapMasterDB.world.DefaultsImported20270101_03 then
+    for _,r in ipairs(MapMaster_WorldDefaults20270101_03) do
+        local list=MapMasterDB.world[r.zone] or {}
+        MapMasterDB.world[r.zone]=list
+        local found=false
+        for _,v in ipairs(list) do
+            if v[1]==r[1] and ((v.x==r.x and v.y==r.y) or (v[2]==r[2] and v[3]==r[3] and v[4]==r[4])) then found=true break end
+        end
+        if not found then table.insert(list,r) end
+    end
+    MapMasterDB.world.DefaultsImported20270101_03=true
 end
 
 -- Fixed Atlas defaults and custom Atlas markers use the same record table.

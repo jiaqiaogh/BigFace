@@ -18,6 +18,10 @@ function BigFaceChangelog_af()
 end
 
 BigFaceChangelog_ah();
+BigFaceChangelog_at("2027.01.01.01");
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:目标头像新增方向错误警报，支持震动及红色呼吸效果。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>2:优化目标头像警报染色，取消矩形红色背景。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>3:更新地图大师坐标数据（莫高雷-纳拉其营地、刺刃峡谷；雷霆崖；丹莫罗-卡拉诺斯）。</P>";
 BigFaceChangelog_at("2026.12.30.01");
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:聊天框增强取消玩家所在地名显示及后台WHO查询。</P>";
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>2:恢复玩家等级缓存机制，聊天消息即时显示。</P>";
