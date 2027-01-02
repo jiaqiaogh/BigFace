@@ -2,16 +2,72 @@ TargetFrame.TargetHitIndicator = TargetFrame:CreateFontString("TargetHitIndicato
 TargetFrame.TargetHitIndicator:SetFontObject(NumberFontNormalHuge)
 TargetFrame.TargetHitIndicator:SetPoint( "BOTTOM", TargetFrame, "TOP", 50, 0)
 
+-- Match duplicate native/chat feedback without replacing the native animation.
+local EUF_FeedbackRecent={}
+local function EUF_FeedbackDuplicate(source, action, amount)
+ local now=GetTime()
+ local target=UnitName("target")
+ local key=action..":"..tostring(amount or 0)
+ for i=table.getn(EUF_FeedbackRecent),1,-1 do
+  local entry=EUF_FeedbackRecent[i]
+  if now-entry.time>0.2 or entry.target~=target then
+   table.remove(EUF_FeedbackRecent,i)
+  elseif entry.source~=source and entry.key==key then
+   table.remove(EUF_FeedbackRecent,i)
+   return true
+  end
+ end
+ table.insert(EUF_FeedbackRecent,{source=source,key=key,time=now,target=target})
+ return false
+end
+
+local function EUF_SpellFeedback(message)
+ if not message or not UnitExists("target") then return end
+ local _,_,name,amount=string.find(message,"^你的.-致命一击对(.+)造成(%d+)点")
+ local effect="CRITICAL"
+ if not name then
+  _,_,name,amount=string.find(message,"^你的.-击中(.+)造成(%d+)点")
+  effect=""
+ end
+ if not name then
+  _,_,name,amount=string.find(message,"^你的.-对(.+)造成(%d+)点")
+  effect=""
+ end
+ local action="WOUND"
+ if not name then
+  _,_,name=string.find(message,"^你的.-被(.+)抵抗了")
+  action="RESIST"
+ end
+ if not name then
+  _,_,name=string.find(message,"^你的.-失败。(.+)对此免疫")
+  action="IMMUNE"
+ end
+ if not name or name~=UnitName("target") then return end
+ amount=tonumber(amount) or 0
+ if EUF_FeedbackDuplicate("chat",action,amount) then return end
+ CombatFeedback_OnCombatEvent(action,effect,amount,2)
+ this.feedbackText:SetTextColor(1,1,0)
+end
+
 function EUF_TargetInfo_OnLoad()
  this:RegisterEvent("PLAYER_TARGET_CHANGED")
  this:RegisterEvent("PLAYER_ENTERING_WORLD")
 	CombatFeedback_Initialize(TargetHitIndicator, 30)
     this:RegisterEvent("UNIT_COMBAT")
+    this:RegisterEvent("CHAT_MSG_SPELL_SELF_DAMAGE")
 end
 function EUF_TargetInfo_OnEvent(event)
  EUF_TargetInfo:SetText(EUF_GetUnitInfoString("target",1,1,1,1,1))
+	if event == "PLAYER_TARGET_CHANGED" then EUF_FeedbackRecent={} end
+	if event == "CHAT_MSG_SPELL_SELF_DAMAGE" then
+		EUF_SpellFeedback(arg1)
+		return
+	end
 	if ( event == "UNIT_COMBAT" ) then
 		if ( arg1 == "target" ) then
+			local action=arg2
+			if arg2=="WOUND" and arg4==0 and (arg3=="RESIST" or arg3=="IMMUNE") then action=arg3 end
+			if (action=="WOUND" or action=="RESIST" or action=="IMMUNE") and EUF_FeedbackDuplicate("native",action,arg4) then return end
 			CombatFeedback_OnCombatEvent(arg2, arg3, arg4, arg5)
 			-- Native feedback handles damage, healing, energize and critical size.
 			-- Match spell failure text to the world combat text where identifiable.
