@@ -161,7 +161,16 @@ local function paintDelta(button,delta)
     if delta==nil then if mark then mark:Hide() end return end
     if not mark then
         mark=button:CreateTexture(nil,"OVERLAY")
-        mark:SetPoint("BOTTOMRIGHT",button,"BOTTOMRIGHT",-1,1)
+        local anchor=button
+        local name=button:GetName()
+        if name and (string.find(name,"^QuestInfoItem%d+$") or string.find(name,"^QuestRewardItem%d+$") or string.find(name,"^QuestDetailItem%d+$")) then
+            anchor=getglobal(name.."IconTexture") or getglobal(name.."Icon") or button
+        end
+        if anchor==button and name and (string.find(name,"^QuestInfoItem%d+$") or string.find(name,"^QuestRewardItem%d+$") or string.find(name,"^QuestDetailItem%d+$")) then
+            mark:SetPoint("BOTTOMLEFT",button,"BOTTOMLEFT",button:GetHeight()-17,1)
+        else
+            mark:SetPoint("BOTTOMRIGHT",anchor,"BOTTOMRIGHT",-1,1)
+        end
         marks[button]=mark
     end
     mark:SetWidth(16)
