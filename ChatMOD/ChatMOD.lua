@@ -489,6 +489,13 @@ end
 function S_AddMessage(this,text,r,g,b,id)
 	
 	if text and event and string.find(event,"CHAT_MSG") then
+		-- Server announcements must not pass through chat-name/link rewriting.
+		local announcement = string.find(text, "游戏公告", 1, true) and (event == "CHAT_MSG_SYSTEM" or not arg2 or arg2 == "")
+		if announcement then
+			-- Repair a stray player-link opener inside the faction/name display.
+			text = string.gsub(text, "(%[联盟%-)|Hplayer:([^|%]]+)(%])", "%1%2%3")
+			text = string.gsub(text, "(%[部落%-)|Hplayer:([^|%]]+)(%])", "%1%2%3")
+		else
 		text = ChatMOD_NormalizeNameSeparator(text, arg2);
 		-- Check to Ignore / Hide spam of GEM and CTRA / CastParty
 		-- this:ORG_AddMessage(text,r,g,b,id);
@@ -642,6 +649,7 @@ function S_AddMessage(this,text,r,g,b,id)
             return
         end
 		
+		end -- announcement
 		-- Timestamp
 		if( ChatMODSettings.SCCN_timestamp == 1 and text ~= nil ) then
 			local hour, minute = GetGameTime();
