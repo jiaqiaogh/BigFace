@@ -3001,7 +3001,7 @@ function addon:QUEST_LOG_UPDATE()
     addon.incompleteQuests={}
     for i=1,numEntries do
         SelectQuestLogEntry(i)
-        local title,_,_,_,_,_,isComplete=GetQuestLogTitle(i)
+        local title,_,_,_,_,isComplete=GetQuestLogTitle(i)
         if title then
             if isComplete==1 or isComplete==true then addon.completedQuests[title]=true
             else addon.incompleteQuests[title]=true end
@@ -3014,7 +3014,7 @@ local questRowColors=CreateFrame("Frame")
 local function refreshQuestRowColors()
     local completed={}
     for i=1,GetNumQuestLogEntries() do
-        local title,_,_,header,_,_,isComplete=GetQuestLogTitle(i)
+        local title,_,_,header,_,isComplete=GetQuestLogTitle(i)
         if title and not header and (isComplete==1 or isComplete==true) then
             completed[addon:stripText(title)]=true
         end
