@@ -2,6 +2,51 @@ TargetFrame.TargetHitIndicator = TargetFrame:CreateFontString("TargetHitIndicato
 TargetFrame.TargetHitIndicator:SetFontObject(NumberFontNormalHuge)
 TargetFrame.TargetHitIndicator:SetPoint( "BOTTOM", TargetFrame, "TOP", 50, 0)
 
+-- Independent native combat feedback slots; reuse the existing animation.
+local EUF_FeedbackSlots={}
+local EUF_FeedbackOffsets={{0,0},{-42,30},{42,30},{-84,60},{0,60},{84,60},{-42,90},{42,90}}
+local function EUF_InitFeedbackSlots()
+ local previous=this
+ for i=1,8 do
+  local slot=CreateFrame("Frame",nil,TargetFrame)
+  slot:SetAllPoints(TargetFrame)
+  slot:SetFrameLevel(TargetFrame:GetFrameLevel()+5)
+  local label=slot:CreateFontString(nil,"OVERLAY")
+  label:SetFontObject(NumberFontNormalHuge)
+  local offset=EUF_FeedbackOffsets[i]
+  label:SetPoint("BOTTOM",TargetFrame,"TOP",50+offset[1],offset[2])
+  this=slot
+  CombatFeedback_Initialize(label,30)
+  label:Hide()
+  slot:SetScript("OnUpdate",function()
+   if this.feedbackStartTime then CombatFeedback_OnUpdate(arg1) end
+  end)
+  EUF_FeedbackSlots[i]=slot
+ end
+ this=previous
+end
+
+local function EUF_ShowFeedback(action,effect,amount,school,yellow)
+ local slot
+ for _,candidate in ipairs(EUF_FeedbackSlots) do
+  if not candidate.feedbackText:IsShown() then slot=candidate; break end
+  if not slot or (candidate.feedbackStartTime or 0)<(slot.feedbackStartTime or 0) then slot=candidate end
+ end
+ if not slot then return end
+ local previous=this
+ this=slot
+ CombatFeedback_OnCombatEvent(action,effect,amount,school)
+ if yellow then slot.feedbackText:SetTextColor(1,1,0) end
+ this=previous
+end
+
+local function EUF_ClearFeedbackSlots()
+ for _,slot in ipairs(EUF_FeedbackSlots) do
+  slot.feedbackText:Hide()
+  slot.feedbackStartTime=nil
+ end
+end
+
 -- Match duplicate native/chat feedback without replacing the native animation.
 local EUF_FeedbackRecent={}
 local function EUF_FeedbackDuplicate(source, action, amount)
@@ -45,20 +90,20 @@ local function EUF_SpellFeedback(message)
  if not name or name~=UnitName("target") then return end
  amount=tonumber(amount) or 0
  if EUF_FeedbackDuplicate("chat",action,amount) then return end
- CombatFeedback_OnCombatEvent(action,effect,amount,2)
- this.feedbackText:SetTextColor(1,1,0)
+ EUF_ShowFeedback(action,effect,amount,2,true)
 end
 
 function EUF_TargetInfo_OnLoad()
  this:RegisterEvent("PLAYER_TARGET_CHANGED")
  this:RegisterEvent("PLAYER_ENTERING_WORLD")
 	CombatFeedback_Initialize(TargetHitIndicator, 30)
+    EUF_InitFeedbackSlots()
     this:RegisterEvent("UNIT_COMBAT")
     this:RegisterEvent("CHAT_MSG_SPELL_SELF_DAMAGE")
 end
 function EUF_TargetInfo_OnEvent(event)
  EUF_TargetInfo:SetText(EUF_GetUnitInfoString("target",1,1,1,1,1))
-	if event == "PLAYER_TARGET_CHANGED" then EUF_FeedbackRecent={} end
+	if event == "PLAYER_TARGET_CHANGED" then EUF_FeedbackRecent={}; EUF_ClearFeedbackSlots() end
 	if event == "CHAT_MSG_SPELL_SELF_DAMAGE" then
 		EUF_SpellFeedback(arg1)
 		return
@@ -68,14 +113,8 @@ function EUF_TargetInfo_OnEvent(event)
 			local action=arg2
 			if arg2=="WOUND" and arg4==0 and (arg3=="RESIST" or arg3=="IMMUNE") then action=arg3 end
 			if (action=="WOUND" or action=="RESIST" or action=="IMMUNE") and EUF_FeedbackDuplicate("native",action,arg4) then return end
-			CombatFeedback_OnCombatEvent(arg2, arg3, arg4, arg5)
-			-- Native feedback handles damage, healing, energize and critical size.
-			-- Match spell failure text to the world combat text where identifiable.
-			if arg2 == "RESIST" or (arg2 == "WOUND" and arg4 == 0 and arg3 == "RESIST") then
-				this.feedbackText:SetTextColor(1, 1, 0)
-			elseif arg2 ~= "HEAL" and arg2 ~= "ENERGIZE" and tonumber(arg5) and tonumber(arg5) > 0 then
-				this.feedbackText:SetTextColor(1, 1, 0)
-			end
+			local yellow=arg2 == "RESIST" or (arg2 == "WOUND" and arg4 == 0 and arg3 == "RESIST") or (arg2 ~= "HEAL" and arg2 ~= "ENERGIZE" and tonumber(arg5) and tonumber(arg5) > 0)
+			EUF_ShowFeedback(arg2,arg3,arg4,arg5,yellow)
 		end
 		return
 	end
