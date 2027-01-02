@@ -18,6 +18,10 @@ function BigFaceChangelog_af()
 end
 
 BigFaceChangelog_ah();
+BigFaceChangelog_at("2027.01.01.03 更新内容");
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:任务追踪上限由5个提升至20个。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>2:所有新接取的任务自动加入追踪列表。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>3:任务追踪列表支持CTRL+左键放弃任务，并增加操作提示。</P>";
 BigFaceChangelog_at("2027.01.01.02 更新内容");
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:优化职业染色，统一头像、聊天及鼠标提示的职业颜色标准。</P>";
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>2:修复游戏公告中角色名称显示异常的问题。</P>";
