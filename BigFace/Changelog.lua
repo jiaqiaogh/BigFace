@@ -18,6 +18,16 @@ function BigFaceChangelog_af()
 end
 
 BigFaceChangelog_ah();
+BigFaceChangelog_at("2027.01.01.02 更新内容");
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:优化职业染色，统一头像、聊天及鼠标提示的职业颜色标准。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>2:修复游戏公告中角色名称显示异常的问题。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>3:修复装备升级提示，完善任务奖励及战袍的升级箭头显示。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>4:恢复自动接取和交付全部任务的原版机制。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>5:任务日志新增清空任务按钮，支持一键放弃全部任务。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>6:NPC任务列表新增绿色背景，标识已完成且可交付的任务。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>7:目标头像新增距离过远红色警报效果。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>8:修复目标头像法术伤害飘字缺失的问题。</P>";
+BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>9:目标头像支持最多8条战斗飘字同时显示，保留原生颜色及暴击动画。</P>";
 BigFaceChangelog_at("2027.01.01.01");
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>1:目标头像新增方向错误警报，支持震动及红色呼吸效果。</P>";
 BIGFACE_CHANGELOG1 = BIGFACE_CHANGELOG1 .. "<P>2:优化目标头像警报染色，取消矩形红色背景。</P>";
