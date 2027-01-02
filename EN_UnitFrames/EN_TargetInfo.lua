@@ -92,7 +92,7 @@ local EUF_FacingAlertColors = {}
 
 -- Tint existing regions only; never draw a rectangular overlay.
 local function EUF_FacingAlertAdd(object, getter, setter)
- if not object or not object[getter] or not object[setter] or EUF_FacingAlertColors[object] then return end
+ if not object or object == TargetHitIndicator or not object[getter] or not object[setter] or EUF_FacingAlertColors[object] then return end
  local r, g, b, a = object[getter](object)
  if type(r) ~= "number" or type(g) ~= "number" or type(b) ~= "number" then return end
  EUF_FacingAlertColors[object] = {getter=getter, setter=setter, r=r, g=g, b=b, a=a}
