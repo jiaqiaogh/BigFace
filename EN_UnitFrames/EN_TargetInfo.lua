@@ -254,13 +254,12 @@ local function EUF_TargetIsTargetingPlayer()
 end
 
 local function EUF_TargetingAlertCollect()
- EUF_FacingAlertAdd(TargetFrameTextureFrameTexture, "GetVertexColor", "SetVertexColor")
- EUF_FacingAlertAdd(TargetFrameTextureFrameElite, "GetVertexColor", "SetVertexColor")
+ EUF_FacingAlertAdd(TargetFrameTexture, "GetVertexColor", "SetVertexColor")
 end
 
 local function EUF_TargetingAlertPulse()
- local breath = (1 - math.cos(GetTime() * math.pi * 3)) / 2
- EUF_FacingAlertApply(0.12 + breath * 0.65)
+ local breath = (1 - math.cos(GetTime() * 12)) / 2
+ EUF_FacingAlertApply(breath)
 end
 
 local function EUF_FacingAlertSavePoints()
