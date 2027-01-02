@@ -80,11 +80,11 @@ local function compare(bag,slot,link,method,a,c,inspectSlot)
     local _,_,item=string.find(link,"(item:%d+:%d+:%d+:%d+)")
     local _,_,itemID=string.find(link,"item:(%d+)")
     local _,_,_,_,_,_,_,slotType=GetItemInfo(item or tonumber(itemID))
-    if not slotType or slotType=="" or slotType=="INVTYPE_TABARD" then return end
+    if not slotType or slotType=="" then return end
     local ok,classToken=usable(bag,slot,link,method,a,c)
     if not ok then return classToken and ("blocked:"..classToken) or "blocked" end
     local score,kind=itemScore(link)
-    if not score or not kind or kind=="INVTYPE_TABARD" then return end
+    if not score or not kind then return end
     local label=getglobal(kind)
     local id=inspectSlot or (label and EquipCompare_ItemTypes[label])
     if not id or id==0 then return end
@@ -232,7 +232,7 @@ local function refreshInspect()
             local delta
             local id=GetInventorySlotInfo(name.."Slot")
             local link=valid and id and GetInventoryItemLink(unit,id)
-            if link and name~="Tabard" then
+            if link then
                 delta=compare(nil,nil,link,nil,nil,nil,id)
             end
             paintDelta(button,delta)
