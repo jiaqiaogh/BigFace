@@ -45,6 +45,9 @@ local function ShowTooltip()
       end
     end
 
+    if tracker.mode == "QUEST_TRACKING" and this.questid and pfQuest.questlog[this.questid] then
+      GameTooltip:AddLine("CTRL+左键：放弃任务", 1,1,0)
+    end
     GameTooltip:AddLine(this.tooltip, 1,1,1)
     GameTooltip:Show()
   end
@@ -252,6 +255,21 @@ function tracker.ButtonClick()
         ShowUIPanel(QuestLogFrame)
         break
       end
+    end
+  elseif arg1 == "LeftButton" and IsControlKeyDown() and tracker.mode == "QUEST_TRACKING" then
+    local data = pfQuest.questlog[this.questid]
+    if not data then return end
+    local title = compat.GetQuestLogTitle(data.qlogid)
+    if title ~= data.title then return end
+    SelectQuestLogEntry(data.qlogid)
+    QuestLog_Update()
+    if QuestLogFrameAbandonButton then
+      QuestLogFrameAbandonButton:Click()
+    elseif QuestLogAbandonButton_OnClick then
+      QuestLogAbandonButton_OnClick()
+    else
+      SetAbandonQuest()
+      StaticPopup_Show("ABANDON_QUEST", GetAbandonQuestName())
     end
   elseif IsShiftKeyDown() then
     -- mark as done if node is quest and not in questlog
@@ -474,6 +492,7 @@ function tracker.ButtonAdd(title, node)
   if tracker.mode == "QUEST_TRACKING" then -- skip everything that isn't in questlog
     if node.addon ~= "PFQUEST" then return end
     if not pfQuest.questlog or not pfQuest.questlog[questid] then return end
+    if not IsQuestWatched(pfQuest.questlog[questid].qlogid) then return end
   elseif tracker.mode == "GIVER_TRACKING" then -- skip everything that isn't a questgiver
     if node.addon ~= "PFQUEST" then return end
     -- break on already taken quests

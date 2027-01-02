@@ -69,6 +69,45 @@ local function tsize(tbl)
   return c
 end
 
+-- Character-local watch state; leave native watch count and index APIs intact.
+local nativeIsQuestWatched = IsQuestWatched
+local function watchTitle(index)
+  local title, _, _, header = compat.GetQuestLogTitle(index)
+  if title and not header then return title end
+end
+local function watchState()
+  if not pfQuest_config then return end
+  pfQuest_config.extendedwatches = pfQuest_config.extendedwatches or {}
+  return pfQuest_config.extendedwatches
+end
+IsQuestWatched = function(index)
+  local state = watchState()
+  local title = watchTitle(index)
+  if not state or not title then return nativeIsQuestWatched(index) end
+  if state[title] == nil then state[title] = true end
+  if state[title] then return 1 end
+end
+local function syncWatchState()
+  local state = watchState()
+  if not state then return end
+  local entries, total = GetNumQuestLogEntries()
+  local seen, count = {}, 0
+  for i=1,entries do
+    local title = watchTitle(i)
+    if title then
+      seen[title] = true
+      count = count + 1
+      if state[title] == nil then state[title] = true end
+    end
+  end
+  -- Do not discard hidden quests when a quest category is collapsed.
+  if total and count == total then
+    for title in pairs(state) do
+      if not seen[title] then state[title] = nil end
+    end
+  end
+end
+
 local skillstate = ""
 pfQuest:RegisterEvent("QUEST_WATCH_UPDATE")
 pfQuest:RegisterEvent("QUEST_LOG_UPDATE")
@@ -80,6 +119,7 @@ pfQuest:RegisterEvent("ADDON_LOADED")
 pfQuest:SetScript("OnEvent", function()
   if event == "ADDON_LOADED" then
     if arg1 == "pfQuest" or arg1 == "pfQuest-tbc" or arg1 == "pfQuest-wotlk" then
+      MAX_WATCHABLE_QUESTS = 20
       pfQuest:AddQuestLogIntegration()
       pfQuest:AddWorldMapIntegration()
       this.lock = GetTime() + 10
@@ -217,6 +257,7 @@ end)
 
 local questlog_flip, questlog_flop = {}, {}
 function pfQuest:UpdateQuestlog()
+  syncWatchState()
   -- initialize flip flop if not yet defined
   pfQuest.questlog_tmp = pfQuest.questlog_tmp or questlog_flip
 
@@ -560,6 +601,8 @@ end
 -- Set certain events on quest watch
 local pfHookRemoveQuestWatch = RemoveQuestWatch
 RemoveQuestWatch = function(questIndex)
+  local state, name = watchState(), watchTitle(questIndex)
+  if state and name then state[name] = false end
   local ret = pfHookRemoveQuestWatch(questIndex)
   local title, _, _, header, _, complete = compat.GetQuestLogTitle(questIndex)
   pfMap:DeleteNode("PFQUEST", title)
@@ -571,6 +614,8 @@ end
 -- Set certain events on quest unwatch
 local pfHookAddQuestWatch = AddQuestWatch
 AddQuestWatch = function(questIndex)
+  local state, name = watchState(), watchTitle(questIndex)
+  if state and name then state[name] = true end
   local ret = pfHookAddQuestWatch(questIndex)
   pfQuest.updateQuestLog = true
   pfQuest.updateQuestGivers = true
