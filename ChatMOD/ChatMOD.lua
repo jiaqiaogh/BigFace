@@ -1339,7 +1339,8 @@ local function ChatMOD_OpenChatHistory(frame)
  EasyCopyText:SetMultiLine(true)
  local lines = {}
  for _,message in ipairs(frame.ChatMOD_CopyHistory) do
-  table.insert(lines,gsub(gsub(UnlinkMessage(message),"/2","|"),"/1","/"))
+  local plain = gsub(gsub(UnlinkMessage(message),"/2","|"),"/1","/")
+  table.insert(lines,plain)
  end
  EasyCopyText:SetText(table.concat(lines,"\n"))
  EasyCopy:Show()
