@@ -990,6 +990,7 @@ end
 --------------------------------------------------
 function SCCN_HyperlinkWindow(url)
 	if( url ~= nil ) then
+		if EasyCopy.ChatMOD_CopyHistoryMode then EasyCopy:Hide() end
 		EasyCopyText:SetText(url)
 		EasyCopy:Show()
 	end
@@ -1009,6 +1010,7 @@ function SCCN_SetItemRef(link, text, button)
 	elseif (string.sub(link, 1 , 3) == "scn") then 
 		SCCN_write(string.sub(link,5));	
 	elseif (string.sub(link, 1 , 3) == "ezc") then 
+		if EasyCopy.ChatMOD_CopyHistoryMode then EasyCopy:Hide() end
 		EasyCopyText:SetText(gsub(gsub(strsub(link,5),"/2","|"),"/1","/"));	
 		EasyCopy:Show();
 	else
@@ -1309,4 +1311,78 @@ function ErrorRedirect_AddMessage(objData, msg, r, g, b, a, holdTime)
   else
     ErrorRedirect_Org_AddMessage(objData, msg, r, g, b, a, holdTime);
   end
+end
+
+-- Copy the displayed chat history through the existing EasyCopy window.
+local function ChatMOD_OpenChatHistory(frame)
+ if EasyCopy:IsShown() then EasyCopy:Hide() end
+ local oldHide = EasyCopy:GetScript("OnHide")
+ local width,height = EasyCopy:GetWidth(),EasyCopy:GetHeight()
+ local textWidth,textHeight = EasyCopyText:GetWidth(),EasyCopyText:GetHeight()
+ EasyCopy.ChatMOD_CopyHistoryMode = true
+ EasyCopy:SetScript("OnHide",function()
+  EasyCopy.ChatMOD_CopyHistoryMode = nil
+  EasyCopyText:ClearFocus()
+  EasyCopyText:SetText("")
+  EasyCopyText:SetMultiLine(false)
+  EasyCopyText:SetWidth(textWidth)
+  EasyCopyText:SetHeight(textHeight)
+  EasyCopy:SetWidth(width)
+  EasyCopy:SetHeight(height)
+  EasyCopy:SetScript("OnHide",oldHide)
+  if oldHide then oldHide() end
+ end)
+ EasyCopy:SetWidth(600)
+ EasyCopy:SetHeight(340)
+ EasyCopyText:SetWidth(590)
+ EasyCopyText:SetHeight(330)
+ EasyCopyText:SetMultiLine(true)
+ local lines = {}
+ for _,message in ipairs(frame.ChatMOD_CopyHistory) do
+  table.insert(lines,gsub(gsub(UnlinkMessage(message),"/2","|"),"/1","/"))
+ end
+ EasyCopyText:SetText(table.concat(lines,"\n"))
+ EasyCopy:Show()
+ EasyCopyText:SetFocus()
+ EasyCopyText:HighlightText()
+end
+
+local function ChatMOD_InstallChatCopy(frame)
+ if not frame or frame.ChatMOD_CopyHistory then return end
+ frame.ChatMOD_CopyHistory = {}
+ local original = frame.ORG_AddMessage or frame.AddMessage
+ local function capture(self,message,r,g,b,id,...)
+  if type(message) == "string" then
+   local lines = self.ChatMOD_CopyHistory
+   table.insert(lines,message)
+   local limit = self.GetMaxLines and self:GetMaxLines() or 128
+   if not limit or limit < 1 then limit = 128 end
+   while table.getn(lines) > limit do table.remove(lines,1) end
+  end
+  return original(self,message,r,g,b,id,unpack(arg))
+ end
+ if frame.ORG_AddMessage then frame.ORG_AddMessage = capture
+ else frame.AddMessage = capture end
+ local clear = frame.Clear
+ frame.Clear = function(self)
+  self.ChatMOD_CopyHistory = {}
+  return clear(self)
+ end
+ local button = CreateFrame("Button",frame:GetName().."ChatMODCopyButton",frame)
+ button:SetWidth(20)
+ button:SetHeight(20)
+ button:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",0,0)
+ button:SetNormalTexture("Interface\\GuildFrame\\UI-GuildButton-PublicNote-Up")
+ button:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight","ADD")
+ button:SetScript("OnClick",function() ChatMOD_OpenChatHistory(frame) end)
+ button:SetScript("OnEnter",function()
+  GameTooltip:SetOwner(this,"ANCHOR_TOP")
+  GameTooltip:AddLine("复制聊天记录")
+  GameTooltip:Show()
+ end)
+ button:SetScript("OnLeave",function() GameTooltip:Hide() end)
+end
+
+for i=1,(NUM_CHAT_WINDOWS or 7) do
+ ChatMOD_InstallChatCopy(getglobal("ChatFrame"..i))
 end
