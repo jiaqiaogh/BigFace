@@ -246,27 +246,21 @@ local EUF_FacingAlertPoints = {}
 local EUF_FacingAlertActive = false
 local EUF_FacingAlertShaking = false
 local EUF_FacingAlertStart = 0
-local EUF_RangeAlertActive = false
-local EUF_RangeAlertNext = 0
-local EUF_RangeBars = {{"ActionButton",0},{"MultiBarBottomLeftButton",60},{"MultiBarBottomRightButton",48},{"MultiBarRightButton",24},{"MultiBarLeftButton",36}}
+local EUF_TargetingAlertActive = false
+local EUF_TargetingAlertNext = 0
 
-local function EUF_TargetOutOfRange()
- if not IsActionInRange or not UnitExists("target") or not UnitCanAttack("player", "target") or not TargetFrame:IsShown() then return false end
- for _, bar in ipairs(EUF_RangeBars) do
-  for i=1,12 do
-   local button = getglobal(bar[1]..i)
-   if button and button:IsVisible() then
-    local slot = button.action
-    if not slot then
-     if bar[2]==0 then
-      if ActionButton_GetPagedID then slot=ActionButton_GetPagedID(button) else slot=i+((GetActionBarPage() or 1)-1)*12 end
-     else slot=i+bar[2] end
-    end
-    if slot and HasAction(slot) and IsActionInRange(slot)==0 then return true end
-   end
-  end
- end
- return false
+local function EUF_TargetIsTargetingPlayer()
+ return TargetFrame:IsShown() and UnitExists("target") and UnitCanAttack("player", "target") and not UnitIsDeadOrGhost("target") and UnitExists("targettarget") and UnitIsUnit("targettarget", "player") and true or false
+end
+
+local function EUF_TargetingAlertCollect()
+ EUF_FacingAlertAdd(TargetFrameTextureFrameTexture, "GetVertexColor", "SetVertexColor")
+ EUF_FacingAlertAdd(TargetFrameTextureFrameElite, "GetVertexColor", "SetVertexColor")
+end
+
+local function EUF_TargetingAlertPulse()
+ local breath = (1 - math.cos(GetTime() * math.pi * 3)) / 2
+ EUF_FacingAlertApply(0.12 + breath * 0.65)
 end
 
 local function EUF_FacingAlertSavePoints()
@@ -289,17 +283,18 @@ local function EUF_FacingAlertStop()
  if EUF_FacingAlertShaking then EUF_FacingAlertMove(0) end
  EUF_FacingAlertActive = false
  EUF_FacingAlertShaking = false
- if not EUF_RangeAlertActive then EUF_FacingAlertRestore() end
+ EUF_FacingAlertRestore()
+ if EUF_TargetingAlertActive then EUF_TargetingAlertCollect() end
 end
 
 local function EUF_FacingAlertUpdate()
  if not TargetFrame:IsShown() or not UnitExists("target") then
-  EUF_RangeAlertActive = false
+  EUF_TargetingAlertActive = false
   EUF_FacingAlertStop()
   return
  end
  if not EUF_FacingAlertActive then
-  if EUF_RangeAlertActive then EUF_FacingAlertApply(0.77) end
+  if EUF_TargetingAlertActive then EUF_TargetingAlertPulse() end
   return
  end
  local elapsed = GetTime() - EUF_FacingAlertStart
@@ -312,7 +307,7 @@ local function EUF_FacingAlertUpdate()
  end
  if elapsed >= 2 then
   EUF_FacingAlertStop()
-  if EUF_RangeAlertActive then EUF_FacingAlertApply(0.77) end
+  if EUF_TargetingAlertActive then EUF_TargetingAlertPulse() end
   return
  end
  local fade = math.min(1, (2 - elapsed) / 0.3)
@@ -324,13 +319,16 @@ EUF_FacingAlert:RegisterEvent("UI_ERROR_MESSAGE")
 EUF_FacingAlert:RegisterEvent("PLAYER_TARGET_CHANGED")
 EUF_FacingAlert:SetScript("OnEvent", function()
  if event == "PLAYER_TARGET_CHANGED" then
-  EUF_RangeAlertActive = false
-  EUF_RangeAlertNext = 0
+  EUF_TargetingAlertActive = false
+  EUF_TargetingAlertNext = 0
   EUF_FacingAlertStop()
   return
  end
- if (arg1 ~= "你必须面对目标" and arg1 ~= "距离太远。" and arg1 ~= "距离太远" and arg1 ~= ERR_OUT_OF_RANGE and arg1 ~= SPELL_FAILED_OUT_OF_RANGE and arg1 ~= ERR_TOO_FAR_TO_ATTACK) or not UnitExists("target") or not TargetFrame:IsShown() then return end
- if not EUF_FacingAlertActive then EUF_FacingAlertSavePoints() end
+ if arg1 ~= "你必须面对目标" or not UnitExists("target") or not TargetFrame:IsShown() then return end
+ if not EUF_FacingAlertActive then
+  EUF_FacingAlertRestore()
+  EUF_FacingAlertSavePoints()
+ end
  EUF_FacingAlertActive = true
  EUF_FacingAlertShaking = true
  EUF_FacingAlertStart = GetTime()
@@ -338,17 +336,19 @@ EUF_FacingAlert:SetScript("OnEvent", function()
  EUF_FacingAlertUpdate()
 end)
 
--- Range tint shares the existing alert colors; only UI errors start shaking.
+-- Target-of-target alert uses only the existing border textures.
 EUF_FacingAlert:SetScript("OnUpdate", function()
  local now=GetTime()
- if now>=EUF_RangeAlertNext then
-  EUF_RangeAlertNext=now+0.15
-  local out=EUF_TargetOutOfRange()
-  if out~=EUF_RangeAlertActive then
-   EUF_RangeAlertActive=out
-   if out then EUF_FacingAlertCollect()
-   elseif not EUF_FacingAlertActive then EUF_FacingAlertRestore() end
+ if now>=EUF_TargetingAlertNext then
+  EUF_TargetingAlertNext=now+0.15
+  local targeting=EUF_TargetIsTargetingPlayer()
+  if targeting~=EUF_TargetingAlertActive then
+   EUF_TargetingAlertActive=targeting
+   if not EUF_FacingAlertActive then
+    if targeting then EUF_TargetingAlertCollect()
+    else EUF_FacingAlertRestore() end
+   end
   end
  end
- if EUF_FacingAlertActive or EUF_RangeAlertActive then EUF_FacingAlertUpdate() end
+ if EUF_FacingAlertActive or EUF_TargetingAlertActive then EUF_FacingAlertUpdate() end
 end)
