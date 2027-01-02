@@ -2883,26 +2883,6 @@ local singleDone=false
 local singleProgress=false
 local questNPC
 local attemptedQuests={}
-local questContinue=CreateFrame("Frame")
-questContinue:Hide()
-local function scheduleQuestContinue()
-    if BigFace_GetModVariable(category,"AutoQuest")~=2 then return end
-    local npc=UnitName("npc") or questNPC
-    if not npc then return end
-    local start=GetTime()
-    questContinue:SetScript("OnUpdate",function()
-        if GetTime()-start<0.25 then return end
-        questContinue:Hide()
-        questContinue:SetScript("OnUpdate",nil)
-        if BigFace_GetModVariable(category,"AutoQuest")~=2 or UnitName("npc")~=npc then return end
-        if GossipFrame and GossipFrame:IsVisible() then
-            addon:GOSSIP_SHOW()
-        elseif QuestFrameGreetingPanel and QuestFrameGreetingPanel:IsVisible() then
-            addon:QUEST_GREETING()
-        end
-    end)
-    questContinue:Show()
-end
 local function questAttemptKey(title,stage)
     return (UnitName("npc") or questNPC or "").."\001"..(title or "").."\001"..stage
 end
@@ -2938,8 +2918,8 @@ function addon:GOSSIP_SHOW()
         local button=getglobal('GossipTitleButton'..i)
         if button and button:IsVisible() then
             local text=addon:stripText(button:GetText())
-            if button.type=='Available' and claimQuestAttempt(text,'select') then button:Click(); return
-            elseif button.type=='Active' and addon.completedQuests[text] and claimQuestAttempt(text,'select') then button:Click(); return end
+            if button.type=='Available' and claimQuestAttempt(text,'select') then button:Click()
+            elseif button.type=='Active' and addon.completedQuests[text] and claimQuestAttempt(text,'select') then button:Click() end
         end
     end
 end
@@ -2952,7 +2932,6 @@ function addon:QUEST_COMPLETE()
         end
         if not claimQuestAttempt(GetTitleText(),'reward') then return end
         QuestFrameCompleteQuestButton:Click()
-        scheduleQuestContinue()
     end
 end
 function addon:QUEST_DETAIL()
@@ -2963,7 +2942,6 @@ function addon:QUEST_DETAIL()
     end
     if not claimQuestAttempt(GetTitleText(),'accept') then return end
     AcceptQuest()
-    scheduleQuestContinue()
 end
 function addon:QUEST_GREETING()
     syncQuestNPC()
@@ -2971,7 +2949,7 @@ function addon:QUEST_GREETING()
         local button=getglobal('QuestTitleButton'..i)
         if button and button:IsVisible() then
             local text=addon:stripText(button:GetText())
-            if (addon.completedQuests[text] or not addon.incompleteQuests[text]) and claimQuestAttempt(text,'select') then button:Click(); return end
+            if (addon.completedQuests[text] or not addon.incompleteQuests[text]) and claimQuestAttempt(text,'select') then button:Click() end
         end
     end
 end
@@ -3019,8 +2997,6 @@ if WorldFrame then
 end
 local function applyMode(mode)
     appliedMode=mode
-    questContinue:Hide()
-    questContinue:SetScript("OnUpdate",nil)
     addon:UnregisterAllEvents()
     singleDone=false
     singleProgress=false
