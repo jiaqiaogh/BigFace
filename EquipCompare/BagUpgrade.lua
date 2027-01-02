@@ -335,11 +335,21 @@ local function refreshOther()
     if visible("QuestFrame") then
         if GetNumQuestRewards then preload(GetQuestItemLink,GetNumQuestRewards(),"SetQuestItem","reward") end
         if GetNumQuestChoices then preload(GetQuestItemLink,GetNumQuestChoices(),"SetQuestItem","choice") end
-        for i=1,6 do
-            local button=getglobal("QuestInfoItem"..i)
-            if button and button.type then linked(button:GetName(),GetQuestItemLink,button.type,button:GetID(),"SetQuestItem") end
-            linked("QuestRewardItem"..i,GetQuestItemLink,"reward",i,"SetQuestItem")
-            linked("QuestDetailItem"..i,GetQuestItemLink,"choice",i,"SetQuestItem")
+        -- Native quest buttons mix choice and guaranteed rewards in one list.
+        local count=(GetNumQuestChoices and GetNumQuestChoices() or 0)+(GetNumQuestRewards and GetNumQuestRewards() or 0)
+        for _,prefix in ipairs({"QuestInfoItem","QuestRewardItem","QuestDetailItem"}) do
+            for i=1,math.max(6,count) do
+                local button=getglobal(prefix..i)
+                if button and button:IsVisible() then
+                    local kind=button.type
+                    local id=button:GetID()
+                    if kind=="choice" or kind=="reward" then
+                        linked(button:GetName(),GetQuestItemLink,kind,id,"SetQuestItem")
+                    else
+                        paintDelta(button,nil)
+                    end
+                end
+            end
         end
     end
 end
