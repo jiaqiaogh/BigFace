@@ -38,18 +38,6 @@ local zPlayerServer = true			-- 是否显示玩家所属服务器. Default: true
 
 local zTargetOfMouse = true			-- 显示对象的目标. Default: true
 
--- 各个职业颜色列表
-local zRAID_CLASS_COLORS = {
-	["HUNTER"] = { r = 0, g = 1, b = 0 },
-	["WARLOCK"] = { r = 0.6, g = 0.33, b = 1 },
-	["PRIEST"] = { r = 1.0, g = 1.0, b = 1.0 },
-	["PALADIN"] = { r = 1, g = 0.5, b = 0.8 },
-	["MAGE"] = { r = 0.0, g = 1, b = 1 },
-	["ROGUE"] = { r = 1, g = 1, b = 0.0 },
-	["DRUID"] = { r = 1.0, g = 0.5, b = 0.0 },
-	["SHAMAN"] = { r = 0.0, g = 0.44, b = 0.87 },
-	["WARRIOR"] = { r = 0.85, g = 0.61, b = 0.43 },
-}
 
 --------------------------------------------------------------------
 -- Don't change these locals here, change them below.
@@ -223,7 +211,7 @@ function zTipFormat(unit)
 			tmp2 = format("%s |cff%s%s|r", tmp2, tmp, UnitRace(unit))
 			-- class
 			_, tmp = UnitClass(unit)
-			tmp = zGetHexColor(zRAID_CLASS_COLORS[(tmp or "")])
+			tmp = zGetHexColor(RAID_CLASS_COLORS[(tmp or "")])
 			tmp2 = format("%s |cff%s%s|r", tmp2, tmp, UnitClass(unit))
 		elseif UnitPlayerControlled(unit) then
 			--creature family, its is a pet
@@ -623,7 +611,7 @@ GameTooltip:SetScript("OnUpdate", function()
 		elseif UnitIsPlayer("mouseovertarget") then
 			tmp, tmp2 = UnitClass("mouseovertarget")
 			tip = format("%s |cffFFFFFF%s|r |cff%s(%s)|r", tip,
-				mouseTarget, zGetHexColor(zRAID_CLASS_COLORS[(tmp2 or "")]), tmp)
+				mouseTarget, zGetHexColor(RAID_CLASS_COLORS[(tmp2 or "")]), tmp)
 		else
 			tip = format("%s |cffFFFFFF%s|r", tip, mouseTarget)
 		end
@@ -731,7 +719,7 @@ local function zTip_CreateMouseoverCastBar(backdrop)
     return bar, watcher
 end
 function zTip_ApplyTooltipEnhancement(arg)
-local rgbhex = function(r, g, b, a) local _r, _g, _b, _a; if type(r) == "table" then if r.r then _r, _g, _b, _a = r.r, r.g, r.b, (r.a or 1) elseif table.getn(r) >= 3 then _r, _g, _b, _a = r[1], r[2], r[3], (r[4] or 1) end elseif tonumber(r) then _r, _g, _b, _a = r, g, b, (a or 1) end if _r and _g and _b and _a then _r = _r + 0 > 1 and 1 or _r + 0 _g = _g + 0 > 1 and 1 or _g + 0 _b = _b + 0 > 1 and 1 or _b + 0 _a = _a + 0 > 1 and 1 or _a + 0 return string.format("|c%02x%02x%02x%02x", _a * 255, _r * 255, _g * 255, _b * 255) end return "" end local backdrop = { edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, tileSize = 8, edgeSize = 12, insets = {left = 3, right = 3, top = 3, bottom = 3} } local units = { "mouseover", "player", "pet", "target", "party", "partypet", "raid", "raidpet" } local current_unit = "none" local function GetUnit() current_unit = "none" if ETT_TargetTargetFrame and zTooltipOwner == ETT_TargetTargetFrame and UnitExists("targettarget") then current_unit = "targettarget" return current_unit end for i, unit in pairs(units) do if unit == "party" or unit == "partypet" then for i = 1, 4 do if UnitExists(unit .. i) and (UnitName(unit .. i) == GameTooltipTextLeft1:GetText() or UnitPVPName(unit .. i) == GameTooltipTextLeft1:GetText()) then current_unit = unit .. i return current_unit end end elseif unit == "raid" or unit == "raidpet" then for i = 1, 40 do if UnitExists(unit .. i) and (UnitName(unit .. i) == GameTooltipTextLeft1:GetText() or UnitPVPName(unit .. i) == GameTooltipTextLeft1:GetText()) then current_unit = unit .. i return current_unit end end else if UnitExists(unit) and (UnitName(unit) == GameTooltipTextLeft1:GetText() or UnitPVPName(unit) == GameTooltipTextLeft1:GetText()) then current_unit = unit return current_unit end end end return current_unit end local function UpdateTooltip() local unit = GetUnit() if unit == "none" then return end local pvpname = UnitPVPName(unit) local name = UnitName(unit) local target = UnitName(unit .. "target") local _, targetClass = UnitClass(unit .. "target") local targetReaction = UnitReaction("player", unit .. "target") local _, class = UnitClass(unit) local guild, rankstr, rankid = GetGuildInfo(unit) local reaction = UnitReaction(unit, "player") local pvptitle = gsub(pvpname or name, " " .. name, "", 1) if name then if UnitIsPlayer(unit) and class then local color = zRAID_CLASS_COLORS[class] or RAID_CLASS_COLORS[class] GameTooltipStatusBar:SetStatusBarColor_orig(color.r, color.g, color.b) if color and color.r then GameTooltipTextLeft1:SetText( rgbhex(color.r, color.g, color.b, color.a) .. name) else GameTooltipTextLeft1:SetText("|cff999999" .. name) end elseif reaction then local color = UnitReactionColor[reaction] GameTooltipStatusBar:SetStatusBarColor_orig(color.r, color.g, color.b) end if pvptitle ~= name then GameTooltip:AppendText(" |cff666666[" .. pvptitle .. "]|r") end end GameTooltip:Show() end if arg == 1 then if enhancementState.active then return end
+local rgbhex = function(r, g, b, a) local _r, _g, _b, _a; if type(r) == "table" then if r.r then _r, _g, _b, _a = r.r, r.g, r.b, (r.a or 1) elseif table.getn(r) >= 3 then _r, _g, _b, _a = r[1], r[2], r[3], (r[4] or 1) end elseif tonumber(r) then _r, _g, _b, _a = r, g, b, (a or 1) end if _r and _g and _b and _a then _r = _r + 0 > 1 and 1 or _r + 0 _g = _g + 0 > 1 and 1 or _g + 0 _b = _b + 0 > 1 and 1 or _b + 0 _a = _a + 0 > 1 and 1 or _a + 0 return string.format("|c%02x%02x%02x%02x", _a * 255, _r * 255, _g * 255, _b * 255) end return "" end local backdrop = { edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, tileSize = 8, edgeSize = 12, insets = {left = 3, right = 3, top = 3, bottom = 3} } local units = { "mouseover", "player", "pet", "target", "party", "partypet", "raid", "raidpet" } local current_unit = "none" local function GetUnit() current_unit = "none" if ETT_TargetTargetFrame and zTooltipOwner == ETT_TargetTargetFrame and UnitExists("targettarget") then current_unit = "targettarget" return current_unit end for i, unit in pairs(units) do if unit == "party" or unit == "partypet" then for i = 1, 4 do if UnitExists(unit .. i) and (UnitName(unit .. i) == GameTooltipTextLeft1:GetText() or UnitPVPName(unit .. i) == GameTooltipTextLeft1:GetText()) then current_unit = unit .. i return current_unit end end elseif unit == "raid" or unit == "raidpet" then for i = 1, 40 do if UnitExists(unit .. i) and (UnitName(unit .. i) == GameTooltipTextLeft1:GetText() or UnitPVPName(unit .. i) == GameTooltipTextLeft1:GetText()) then current_unit = unit .. i return current_unit end end else if UnitExists(unit) and (UnitName(unit) == GameTooltipTextLeft1:GetText() or UnitPVPName(unit) == GameTooltipTextLeft1:GetText()) then current_unit = unit return current_unit end end end return current_unit end local function UpdateTooltip() local unit = GetUnit() if unit == "none" then return end local pvpname = UnitPVPName(unit) local name = UnitName(unit) local target = UnitName(unit .. "target") local _, targetClass = UnitClass(unit .. "target") local targetReaction = UnitReaction("player", unit .. "target") local _, class = UnitClass(unit) local guild, rankstr, rankid = GetGuildInfo(unit) local reaction = UnitReaction(unit, "player") local pvptitle = gsub(pvpname or name, " " .. name, "", 1) if name then if UnitIsPlayer(unit) and class then local color = RAID_CLASS_COLORS[class] GameTooltipStatusBar:SetStatusBarColor_orig(color.r, color.g, color.b) if color and color.r then GameTooltipTextLeft1:SetText( rgbhex(color.r, color.g, color.b, color.a) .. name) else GameTooltipTextLeft1:SetText("|cff999999" .. name) end elseif reaction then local color = UnitReactionColor[reaction] GameTooltipStatusBar:SetStatusBarColor_orig(color.r, color.g, color.b) end if pvptitle ~= name then GameTooltip:AppendText(" |cff666666[" .. pvptitle .. "]|r") end end GameTooltip:Show() end if arg == 1 then if enhancementState.active then return end
     local bar = GameTooltipStatusBar
     enhancementState.height = bar:GetHeight()
     enhancementState.points = {}
