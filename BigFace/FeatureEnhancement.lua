@@ -3016,7 +3016,7 @@ local function refreshQuestRowColors()
     for i=1,GetNumQuestLogEntries() do
         local title,_,_,header,_,_,isComplete=GetQuestLogTitle(i)
         if title and not header and (isComplete==1 or isComplete==true) then
-            completed[title]=true
+            completed[addon:stripText(title)]=true
         end
     end
     for _,prefix in ipairs({"GossipTitleButton","QuestTitleButton"}) do
@@ -3024,13 +3024,13 @@ local function refreshQuestRowColors()
             local button=getglobal(prefix..i)
             if button then
                 local title=button:GetText()
-                if title then title=string.gsub(title,'|c%x%x%x%x%x%x%x%x(.-)|r','%1') end
+                title=addon:stripText(title)
                 local done=button:IsVisible() and (prefix~="GossipTitleButton" or button.type=="Active") and title and completed[title]
                 if done then
                     if not button.BigFaceCompletedBackground then
-                        local bg=button:CreateTexture(nil,"BACKGROUND")
+                        local bg=button:CreateTexture(nil,"ARTWORK")
                         bg:SetAllPoints(button)
-                        bg:SetTexture(0,0.65,0,0.40)
+                        bg:SetTexture(0,1,0,0.5)
                         button.BigFaceCompletedBackground=bg
                     end
                     button.BigFaceCompletedBackground:Show()
