@@ -2873,6 +2873,45 @@ end)
 end)
 end
 
+-- 清空任务
+do
+    local button=CreateFrame("Button","BigFaceClearQuestButton",QuestLogFrame,"UIPanelButtonTemplate")
+    button:SetWidth(72)
+    button:SetHeight(20)
+    button:SetPoint("TOPRIGHT",QuestLogFrame,"TOPRIGHT",-32,-12)
+    button:SetText("清空任务")
+    local function refresh()
+        local _,count=GetNumQuestLogEntries()
+        if count and count>0 then button:Enable() else button:Disable() end
+    end
+    StaticPopupDialogs["BIGFACE_CLEAR_ALL_QUESTS"]={
+        text="确定放弃全部任务？",
+        button1="确定",
+        button2="取消",
+        OnAccept=function()
+            ExpandQuestHeader(0)
+            for i=GetNumQuestLogEntries(),1,-1 do
+                local title,_,_,header=GetQuestLogTitle(i)
+                if title and not header then
+                    SelectQuestLogEntry(i)
+                    SetAbandonQuest()
+                    AbandonQuest()
+                end
+            end
+            refresh()
+        end,
+        timeout=0,
+        whileDead=1,
+        hideOnEscape=1
+    }
+    button:SetScript("OnClick",function() StaticPopup_Show("BIGFACE_CLEAR_ALL_QUESTS") end)
+    button:SetScript("OnShow",refresh)
+    button:SetScript("OnEvent",refresh)
+    button:RegisterEvent("QUEST_LOG_UPDATE")
+    button:RegisterEvent("PLAYER_ENTERING_WORLD")
+    button:Disable()
+end
+
 -- 任务相关
 do
 local category="任务相关"
