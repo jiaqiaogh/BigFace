@@ -2876,10 +2876,12 @@ end
 -- 清空任务
 do
     local button=CreateFrame("Button","BigFaceClearQuestButton",QuestLogFrame,"UIPanelButtonTemplate")
-    button:SetWidth(72)
+    button:SetWidth(80)
     button:SetHeight(20)
-    button:SetPoint("TOPRIGHT",QuestLogFrame,"TOPRIGHT",-32,-12)
+    button:SetPoint("TOPRIGHT",QuestLogFrame,"TOPRIGHT",-80,-14)
     button:SetText("清空任务")
+    BigFaceClearQuestButtonText:SetWidth(64)
+    BigFaceClearQuestButtonText:SetHeight(12)
     local function refresh()
         local _,count=GetNumQuestLogEntries()
         if count and count>0 then button:Enable() else button:Disable() end
