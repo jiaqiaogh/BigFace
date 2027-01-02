@@ -3009,6 +3009,50 @@ function addon:QUEST_LOG_UPDATE()
     end
     SelectQuestLogEntry(startEntry)
 end
+-- Completed quest row background, independent of automatic quest mode.
+local questRowColors=CreateFrame("Frame")
+local function refreshQuestRowColors()
+    local completed={}
+    for i=1,GetNumQuestLogEntries() do
+        local title,_,_,header,_,_,isComplete=GetQuestLogTitle(i)
+        if title and not header and (isComplete==1 or isComplete==true) then
+            completed[title]=true
+        end
+    end
+    for _,prefix in ipairs({"GossipTitleButton","QuestTitleButton"}) do
+        for i=1,32 do
+            local button=getglobal(prefix..i)
+            if button then
+                local title=button:GetText()
+                if title then title=string.gsub(title,'|c%x%x%x%x%x%x%x%x(.-)|r','%1') end
+                local done=button:IsVisible() and (prefix~="GossipTitleButton" or button.type=="Active") and title and completed[title]
+                if done then
+                    if not button.BigFaceCompletedBackground then
+                        local bg=button:CreateTexture(nil,"BACKGROUND")
+                        bg:SetAllPoints(button)
+                        bg:SetTexture(0,0.65,0,0.40)
+                        button.BigFaceCompletedBackground=bg
+                    end
+                    button.BigFaceCompletedBackground:Show()
+                elseif button.BigFaceCompletedBackground then
+                    button.BigFaceCompletedBackground:Hide()
+                end
+            end
+        end
+    end
+end
+questRowColors:RegisterEvent("GOSSIP_SHOW")
+questRowColors:RegisterEvent("QUEST_GREETING")
+questRowColors:RegisterEvent("QUEST_LOG_UPDATE")
+questRowColors:RegisterEvent("GOSSIP_CLOSED")
+questRowColors:RegisterEvent("QUEST_FINISHED")
+questRowColors:SetScript("OnEvent",function()
+    this:SetScript("OnUpdate",function()
+        this:SetScript("OnUpdate",nil)
+        refreshQuestRowColors()
+    end)
+end)
+
 function addon:QUEST_PROGRESS()
     syncQuestNPC()
     if IsQuestCompletable() then
